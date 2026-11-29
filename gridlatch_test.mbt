@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.5.0")
+  assert_eq(@griddiagnose.version(), "0.5.1")
 }
 
 ///|
@@ -444,7 +444,7 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.5.0")
+  assert_eq(report.version, "0.5.1")
   assert_true(report.critical_count >= 1)
   assert_eq(report.phase.findings[0].kind, "phase_loss")
   assert_eq(report.power_quality.events[0].kind, "voltage_sag")

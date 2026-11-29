@@ -138,7 +138,7 @@ window.GRIDDIAGNOSE_SCENARIOS = [
       }
     ],
     "diagnostic": {
-      "version": "0.5.0",
+      "version": "0.5.1",
       "analysis_time": 500,
       "critical_count": 6,
       "warning_count": 4,

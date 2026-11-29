@@ -1,6 +1,8 @@
 # GridDiagnose
 
-Current release: `0.5.0`
+Current release: `0.5.1`
+
+Minimum toolchain: `moonc 1.0.0-rc1`
 
 GridDiagnose is a MoonBit-native diagnostic engine for low-voltage distribution
 networks. One shared evidence and topology layer supports four different
@@ -35,6 +37,10 @@ GridDiagnose provides a common diagnostic contract:
 The result is useful for utility dispatch, campus and park power systems,
 industrial auxiliary supplies, building electrical operations, microgrids, and
 commissioning teams. It is not limited to one fixed fault workflow.
+
+The repository includes a criterion-by-criterion competition compliance record
+with reproducible evidence:
+[`docs/REQUIREMENT_CHECKLIST.md`](docs/REQUIREMENT_CHECKLIST.md).
 
 ## Diagnostic models
 
@@ -91,12 +97,16 @@ unsafe approximation.
 
 ## Quick start
 
-Install MoonBit, then run:
+Install a MoonBit toolchain whose `moonc` version is at least `1.0.0-rc1`, then
+run:
 
 ```bash
 moon update
+moon build --target wasm-gc --deny-warn
 moon check --target wasm-gc --deny-warn
 moon test --target wasm-gc --deny-warn
+moon build --target js --deny-warn
+moon check --target js --deny-warn
 moon test --target js --deny-warn
 
 # Portable JavaScript backend:

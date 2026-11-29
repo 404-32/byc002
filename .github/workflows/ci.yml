@@ -18,10 +18,14 @@ jobs:
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
+      - name: Check MoonBit toolchain
+        run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
       - name: Check release metadata
         run: python scripts/check_release.py
       - name: Format
         run: moon fmt --check
+      - name: Build
+        run: moon build --target ${{ matrix.target }} --deny-warn
       - name: Check
         run: moon check --target ${{ matrix.target }} --deny-warn
       - name: Test
@@ -35,6 +39,10 @@ jobs:
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
+      - name: Check MoonBit toolchain
+        run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
+      - name: Build native
+        run: moon build cmd/griddiagnose --target native --deny-warn
       - name: Check native
         run: moon check --target native --deny-warn
       - name: Run outage example
@@ -50,6 +58,8 @@ jobs:
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
+      - name: Check MoonBit toolchain
+        run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
       - name: Build JavaScript CLI
         run: moon build cmd/griddiagnose --target js --release
       - name: Run 18-case benchmark

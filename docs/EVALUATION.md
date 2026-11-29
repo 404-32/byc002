@@ -1,7 +1,7 @@
 # Evaluation
 
 GridDiagnose has two benchmark suites: a 36-case outage ranking benchmark and a
-60-case multi-model regression suite.
+72-case multi-model regression suite.
 
 ## Legacy outage benchmark
 
@@ -49,7 +49,7 @@ Overall:
 - Top-3: **94.4%**
 - Mean affected-meter Jaccard: **92.6%**
 - Nearest-outage-edge baseline: **0%**
-- CLI median latency: **89.0 ms** on the current benchmark run
+- CLI median latency: **85.1 ms** on the current benchmark run
 
 ## Interpretation
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 - 2026-11-29
+
+- Require MoonBit compiler `moonc` 1.0.0-rc1 or newer.
+- Add a CI toolchain-version gate so an older compiler cannot pass silently.
+- Add explicit per-backend builds to the CI check, build, and test matrix.
+- Add a criterion-by-criterion submission checklist with reproducible evidence.
+- Rebuild committed examples and demo data with the required compiler.
+
 ## 0.5.0 - 2026-11-18
 
 - Added phase-current consistency as independent evidence for real phase loss.

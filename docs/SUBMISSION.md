@@ -98,7 +98,8 @@ capability is domain-specific evidence orchestration:
 ## Validation
 
 - 26 MoonBit tests pass on `wasm-gc` and `js`.
-- CI also performs a Native smoke test.
+- CI requires `moonc >= 1.0.0-rc1`, builds every package backend explicitly, and
+  also performs a Native smoke test.
 - The legacy outage benchmark contains 36 cases: 91.7% Top-1 accuracy, 94.4%
   Top-3 recall, and 92.6% mean affected-meter Jaccard.
 - The multi-model suite contains 72 deterministic cases, 12 per model, and all
