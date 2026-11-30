@@ -45,8 +45,8 @@ pub fn TopologyLinkObservation::new(
 ///|
 pub struct TelemetryFinding {
   node_id : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   summary : String
   metric : Double
 }
@@ -103,8 +103,8 @@ pub fn diagnose_telemetry(
     if item.samples.length() == 0 {
       findings.push({
         node_id: item.node_id,
-        kind: "missing_series",
-        severity: "warning",
+        kind: MissingSeries,
+        severity: Warning,
         summary: "no telemetry samples are available",
         metric: 0.0,
       })
@@ -119,8 +119,8 @@ pub fn diagnose_telemetry(
     if clock_issues > 0 {
       findings.push({
         node_id: item.node_id,
-        kind: "clock_anomaly",
-        severity: "warning",
+        kind: ClockAnomaly,
+        severity: Warning,
         summary: "timestamps are duplicated or not strictly increasing",
         metric: clock_issues.to_double(),
       })
@@ -131,11 +131,11 @@ pub fn diagnose_telemetry(
     if age > stale_after {
       findings.push({
         node_id: item.node_id,
-        kind: "stale_series",
+        kind: StaleSeries,
         severity: if age > 2.0 * stale_after {
-          "critical"
+          Critical
         } else {
-          "warning"
+          Warning
         },
         summary: "latest telemetry sample is older than the stale threshold",
         metric: age,
@@ -161,8 +161,8 @@ pub fn diagnose_telemetry(
     if stuck_found {
       findings.push({
         node_id: item.node_id,
-        kind: "constant_series",
-        severity: "warning",
+        kind: ConstantSeries,
+        severity: Warning,
         summary: "telemetry value is constant; this alone does not prove sensor failure",
         metric: run_end - run_start,
       })
@@ -172,8 +172,8 @@ pub fn diagnose_telemetry(
     if link.declared_parent_id != link.observed_parent_id {
       findings.push({
         node_id: link.node_id,
-        kind: "topology_mismatch",
-        severity: "critical",
+        kind: TopologyMismatch,
+        severity: Critical,
         summary: "observed upstream relation differs from the registered topology",
         metric: 1.0,
       })

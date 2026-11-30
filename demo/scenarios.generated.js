@@ -139,7 +139,7 @@ window.GRIDDIAGNOSE_SCENARIOS = [
     ],
     "diagnostic": {
       "schema": "griddiagnose.diagnosis.v1",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "analysis_time": 500,
       "critical_count": 6,
       "warning_count": 4,
@@ -369,6 +369,13 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "observed_parent_relation"
         ],
         "undetermined_reasons": []
+      },
+      "provenance": {
+        "contract_version": "griddiagnose.diagnosis.v1",
+        "input_schema": "griddiagnose.input.v1",
+        "engine_version": "0.8.0",
+        "multi_fault_strategy": "greedy",
+        "input_limit_bytes": 2097152
       },
       "topology": {
         "status": "partial",

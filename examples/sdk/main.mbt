@@ -40,10 +40,10 @@ fn main {
   if report.phase.findings.length() == 0 {
     abort("SDK example did not detect the missing phase")
   }
-  if report.arbitration.primary_class != "supply_fault" {
+  if report.arbitration.primary_class.to_string() != "supply_fault" {
     abort(
       "SDK example expected supply_fault, found " +
-      report.arbitration.primary_class,
+      report.arbitration.primary_class.to_string(),
     )
   }
   println(@griddiagnose.diagnostic_json_string(report))

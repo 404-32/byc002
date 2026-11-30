@@ -13,6 +13,7 @@ struct CliOptions {
   error_json : Bool
   output_path : String?
   edge_id : String?
+  multi_fault_strategy : @core.MultiFaultStrategy
   policy : @core.InferencePolicy
 }
 
@@ -113,6 +114,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let mut error_json = false
   let mut output_path : String? = None
   let mut edge_id : String? = None
+  let mut multi_fault_strategy = @core.MultiFaultStrategy::Greedy
   let mut half_life = 120.0
   let mut prior = 0.18
   let mut index = path_index + 1
@@ -131,6 +133,17 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
           return Err(MissingValue("--out"))
         }
         output_path = Some(args[index + 1])
+        index += 2
+      }
+      "--multi-fault-strategy" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--multi-fault-strategy"))
+        }
+        multi_fault_strategy = match args[index + 1] {
+          "greedy" => @core.MultiFaultStrategy::Greedy
+          "set-cover" => @core.MultiFaultStrategy::SetCover
+          _ => return Err(InvalidValue("--multi-fault-strategy"))
+        }
         index += 2
       }
       "--edge" => {
@@ -170,6 +183,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     error_json,
     output_path,
     edge_id,
+    multi_fault_strategy,
     policy: @core.InferencePolicy::balanced(half_life, prior),
   })
 }
@@ -180,7 +194,7 @@ fn usage() -> String {
     #|GridDiagnose - multi-model low-voltage distribution diagnostics
     #|
     #|Usage:
-    #|  griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
+    #|  griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE] [--multi-fault-strategy greedy|set-cover]
     #|  griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] [--half-life SECONDS] [--prior WEIGHT]
     #|  griddiagnose verify  INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
     #|
@@ -283,13 +297,13 @@ fn diagnostic_text(report : @core.DiagnosticReport) -> String {
   output += "Analysis time: " + report.analysis_time.to_string() + " s\n"
   output += "Critical findings: " + report.critical_count.to_string() + "\n"
   output += "Warnings: " + report.warning_count.to_string() + "\n\n"
-  output += "Primary diagnosis: " + report.arbitration.primary_class
+  output += "Primary diagnosis: " + report.arbitration.primary_class.to_string()
   output += " (" + percent(report.arbitration.overall_confidence) + ")\n"
   output += "Decision margin: " +
     percent(report.arbitration.decision_margin) +
     "\n"
   for cause in report.arbitration.causes {
-    output += "  [" + cause.class + "] "
+    output += "  [" + cause.class.to_string() + "] "
     output += percent(cause.confidence) + " -> "
     output += join_ids(cause.subject_ids) + "\n"
   }
@@ -308,7 +322,10 @@ fn diagnostic_text(report : @core.DiagnosticReport) -> String {
   }
   output += "Evidence scoring:\n"
   for contribution in report.arbitration.contributions {
-    output += "  " + contribution.cause_class + "/" + contribution.feature
+    output += "  " +
+      contribution.cause_class.to_string() +
+      "/" +
+      contribution.feature
     output += " = " + contribution.weight.to_string() + "\n"
   }
   output += "\n"
@@ -346,23 +363,34 @@ fn diagnostic_text(report : @core.DiagnosticReport) -> String {
     report.phase.findings.length().to_string() +
     "\n"
   for finding in report.phase.findings {
-    output += "  [" + finding.severity + "] " + finding.node_id + " "
-    output += finding.kind + ": " + finding.summary + "\n"
+    output += "  [" +
+      finding.severity.to_string() +
+      "] " +
+      finding.node_id +
+      " "
+    output += finding.kind.to_string() + ": " + finding.summary + "\n"
   }
   output += "\nPower-quality events: " +
     report.power_quality.events.length().to_string() +
     "\n"
   for event in report.power_quality.events {
-    output += "  [" + event.severity + "] " + event.node_id + " "
-    output += event.kind + " for " + event.duration_sec.to_string() + " s"
+    output += "  [" + event.severity.to_string() + "] " + event.node_id + " "
+    output += event.kind.to_string() +
+      " for " +
+      event.duration_sec.to_string() +
+      " s"
     output += ", deviation " + event.deviation_percent.to_string() + "%\n"
   }
   output += "\nTelemetry findings: " +
     report.telemetry.findings.length().to_string() +
     "\n"
   for finding in report.telemetry.findings {
-    output += "  [" + finding.severity + "] " + finding.node_id + " "
-    output += finding.kind + ": " + finding.summary + "\n"
+    output += "  [" +
+      finding.severity.to_string() +
+      "] " +
+      finding.node_id +
+      " "
+    output += finding.kind.to_string() + ": " + finding.summary + "\n"
   }
   if report.warnings.length() > 0 {
     output += "\nWarnings:\n"
@@ -418,7 +446,10 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
       let input = @core.parse_diagnostic_input(source) catch {
         error => return Err(analysis_failure(error))
       }
-      let report = @core.run_diagnostic(input)
+      let report = @core.run_diagnostic(
+        input,
+        multi_fault_strategy=options.multi_fault_strategy,
+      )
       if options.json_output {
         Ok(@core.diagnostic_json_string(report))
       } else {

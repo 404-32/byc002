@@ -34,6 +34,8 @@ pub fn infer_faults(Network, Array[Observation], Double, policy? : InferencePoli
 
 pub fn infer_multiple_faults(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
 
+pub fn infer_multiple_faults_set_cover(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
+
 pub let input_limit_bytes : Int32
 
 pub fn network_to_json(Network) -> @json.Json
@@ -52,7 +54,7 @@ pub fn result_json_string(InferenceResult) -> String
 
 pub fn result_to_json(InferenceResult) -> @json.Json
 
-pub fn run_diagnostic(DiagnosticInput) -> DiagnosticReport
+pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy) -> DiagnosticReport
 
 pub fn verify_restoration(Network, String, Array[Observation], Double) -> RestoreReport raise AnalysisError
 
@@ -80,7 +82,7 @@ pub struct Candidate {
 }
 
 pub struct CausalArbitration {
-  primary_class : String
+  primary_class : CausalClass
   overall_confidence : Double
   decision_margin : Double
   causes : Array[CauseHypothesis]
@@ -90,8 +92,20 @@ pub struct CausalArbitration {
   undetermined_reasons : Array[String]
 }
 
+#derive(Eq)
+pub(all) enum CausalClass {
+  NoIncident
+  SupplyFault
+  MeasurementIssue
+  TopologyIssue
+  ModelInapplicable
+  Mixed
+  Undetermined
+}
+pub fn CausalClass::to_string(Self) -> String
+
 pub struct CauseHypothesis {
-  class : String
+  class : CausalClass
   raw_score : Double
   mut confidence : Double
   subject_ids : Array[String]
@@ -111,6 +125,14 @@ pub struct DiagnosticInput {
   unknown_topology_edge_ids : Array[String]
 }
 
+pub struct DiagnosticProvenance {
+  contract_version : String
+  input_schema : String
+  engine_version : String
+  multi_fault_strategy : MultiFaultStrategy
+  input_limit_bytes : Int32
+}
+
 pub struct DiagnosticReport {
   version : String
   analysis_time : Double
@@ -123,6 +145,7 @@ pub struct DiagnosticReport {
   warnings : Array[String]
   critical_count : Int32
   warning_count : Int32
+  provenance : DiagnosticProvenance
 }
 
 pub struct Edge {
@@ -134,7 +157,7 @@ pub struct Edge {
 pub fn Edge::new(String, String, String, section? : String) -> Self
 
 pub struct EvidenceContribution {
-  cause_class : String
+  cause_class : CausalClass
   feature : String
   weight : Double
   detail : String
@@ -145,6 +168,22 @@ pub struct FaultHypothesis {
   candidate : Candidate
   newly_explained_meter_ids : Array[String]
 }
+
+#derive(Eq)
+pub(all) enum FindingKind {
+  PhaseLoss
+  VoltageUnbalance
+  Undervoltage
+  Overvoltage
+  VoltageSag
+  VoltageSwell
+  MissingSeries
+  ClockAnomaly
+  StaleSeries
+  ConstantSeries
+  TopologyMismatch
+}
+pub fn FindingKind::to_string(Self) -> String
 
 pub struct InferencePolicy {
   half_life_sec : Double
@@ -176,6 +215,12 @@ pub struct MultiFaultReport {
   iterations : Int32
   warnings : Array[String]
 }
+
+pub(all) enum MultiFaultStrategy {
+  Greedy
+  SetCover
+}
+pub fn MultiFaultStrategy::to_string(Self) -> String
 
 pub struct Network {
   root_id : String
@@ -209,8 +254,8 @@ pub fn Observation::new(String, PowerState, Double, Double) -> Self
 
 pub struct PhaseFinding {
   node_id : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   metric : Double
   affected_phases : Array[String]
   summary : String
@@ -237,8 +282,8 @@ pub struct PowerQualityEvent {
   node_id : String
   source_id : String
   phase : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   start_time : Double
   end_time : Double
   duration_sec : Double
@@ -279,10 +324,17 @@ pub(all) enum RestoreState {
 }
 pub fn RestoreState::to_string(Self) -> String
 
+#derive(Eq)
+pub(all) enum Severity {
+  Warning
+  Critical
+}
+pub fn Severity::to_string(Self) -> String
+
 pub struct TelemetryFinding {
   node_id : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   summary : String
   metric : Double
 }

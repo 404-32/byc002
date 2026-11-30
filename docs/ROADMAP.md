@@ -4,7 +4,7 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
-## Completed in 0.7.0
+## Completed in 0.8.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
 - Duplicate-key and unknown-field rejection.
@@ -17,22 +17,27 @@ existing labels are reliable.
 - Public SDK example and API documentation.
 - CLI new-file delivery, structured errors, and stable exit codes.
 - Normalized AMI CSV ingestion and end-to-end verification.
+- Documented OpenDSS topology subset and end-to-end feeder check.
 - Playwright browser acceptance and a downloadable static-demo CI artifact.
+- Typed severity, finding-kind, and causal-class enums.
+- Greedy and marginal-precision set-cover multi-fault strategies.
+- Generated-network property tests and a 75% coverage floor.
+- Report provenance for contract, schema, engine, strategy, and input limit.
+- Manual GitHub Pages deployment workflow for the tested demo.
 
 ## Next: contract and integration
 
-1. Replace string finding classes and severities with MoonBit enums while
-   preserving the JSON strings through explicit codecs.
-2. Add input-size and elapsed-time reporting to CLI success metadata.
-3. Add an OpenDSS/IEEE test-feeder adapter.
-4. Deploy the browser-tested static demo through GitHub Pages.
-5. Split the root package into public model, analysis, IO, and host packages
-   once the 0.6 API contract is stable.
+1. Add input-size and elapsed-time reporting to CLI success metadata.
+2. Expand the OpenDSS subset to additional standard feeder assets and Redirect
+   file expansion.
+3. Deploy the browser-tested static demo through GitHub Pages.
+4. Split the root package into public model, analysis, IO, and host packages
+   once the 0.8 API contract is stable.
 
 ## Next: diagnostic depth
 
-1. Replace greedy multi-fault decomposition with a weighted set-cover or beam
-   search baseline and compare both on the same 36 cases.
+1. Compare greedy and set-cover strategies across a larger generated
+   multi-fault benchmark.
 2. Add configurable standards profiles for voltage thresholds and unbalance
    definitions.
 3. Run sensitivity analysis on arbitration weights and report configuration
@@ -43,12 +48,10 @@ existing labels are reliable.
 
 ## Next: robustness
 
-1. Add property-based graph and time-series tests.
+1. Add generated time-series property tests.
 2. Add malformed/truncated JSON and resource-boundary tests.
-3. Add coverage budgets and performance regression thresholds.
-4. Add a larger synthetic scale test for gateway deployment.
-5. Add structured incident provenance to reports, including contract,
-   configuration, algorithm, and input identities.
+3. Add a larger synthetic scale test for gateway deployment.
+4. Add input-content digests to report provenance.
 
 ## Explicit non-goals
 

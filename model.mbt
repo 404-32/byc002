@@ -1,4 +1,77 @@
 ///|
+#derive(Eq)
+pub(all) enum Severity {
+  Warning
+  Critical
+}
+
+///|
+pub fn Severity::to_string(self : Severity) -> String {
+  match self {
+    Warning => "warning"
+    Critical => "critical"
+  }
+}
+
+///|
+#derive(Eq)
+pub(all) enum FindingKind {
+  PhaseLoss
+  VoltageUnbalance
+  Undervoltage
+  Overvoltage
+  VoltageSag
+  VoltageSwell
+  MissingSeries
+  ClockAnomaly
+  StaleSeries
+  ConstantSeries
+  TopologyMismatch
+}
+
+///|
+pub fn FindingKind::to_string(self : FindingKind) -> String {
+  match self {
+    PhaseLoss => "phase_loss"
+    VoltageUnbalance => "voltage_unbalance"
+    Undervoltage => "undervoltage"
+    Overvoltage => "overvoltage"
+    VoltageSag => "voltage_sag"
+    VoltageSwell => "voltage_swell"
+    MissingSeries => "missing_series"
+    ClockAnomaly => "clock_anomaly"
+    StaleSeries => "stale_series"
+    ConstantSeries => "constant_series"
+    TopologyMismatch => "topology_mismatch"
+  }
+}
+
+///|
+#derive(Eq)
+pub(all) enum CausalClass {
+  NoIncident
+  SupplyFault
+  MeasurementIssue
+  TopologyIssue
+  ModelInapplicable
+  Mixed
+  Undetermined
+}
+
+///|
+pub fn CausalClass::to_string(self : CausalClass) -> String {
+  match self {
+    NoIncident => "no_incident"
+    SupplyFault => "supply_fault"
+    MeasurementIssue => "measurement_issue"
+    TopologyIssue => "topology_issue"
+    ModelInapplicable => "model_inapplicable"
+    Mixed => "mixed"
+    Undetermined => "undetermined"
+  }
+}
+
+///|
 /// Role of a node in a low-voltage distribution tree.
 pub(all) enum NodeKind {
   Source

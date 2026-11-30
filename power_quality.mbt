@@ -42,8 +42,8 @@ pub struct PowerQualityEvent {
   node_id : String
   source_id : String
   phase : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   start_time : Double
   end_time : Double
   duration_sec : Double
@@ -110,15 +110,18 @@ pub fn diagnose_power_quality(
     while index < points.length() {
       let point = points[index]
       let kind = if point.voltage < 0.9 * nominal {
-        "voltage_sag"
+        Some(VoltageSag)
       } else if point.voltage > 1.1 * nominal {
-        "voltage_swell"
+        Some(VoltageSwell)
       } else {
-        ""
+        None
       }
-      if kind == "" {
-        index += 1
-        continue
+      let kind = match kind {
+        Some(value) => value
+        None => {
+          index += 1
+          continue
+        }
       }
       let start = point.timestamp
       let mut end = point.timestamp
@@ -128,7 +131,7 @@ pub fn diagnose_power_quality(
       let mut next = index + 1
       while next < points.length() {
         let next_point = points[next]
-        let same_kind = if kind == "voltage_sag" {
+        let same_kind = if kind is VoltageSag {
           next_point.voltage < 0.9 * nominal
         } else {
           next_point.voltage > 1.1 * nominal
@@ -143,25 +146,25 @@ pub fn diagnose_power_quality(
         if next_point.voltage > event_max {
           event_max = next_point.voltage
         }
-        if kind == "voltage_sag" && next_point.voltage < extreme {
+        if kind is VoltageSag && next_point.voltage < extreme {
           extreme = next_point.voltage
         }
-        if kind == "voltage_swell" && next_point.voltage > extreme {
+        if kind is VoltageSwell && next_point.voltage > extreme {
           extreme = next_point.voltage
         }
         next += 1
       }
       let duration = end - start + sample_period
       if duration + 1.0e-9 >= minimum_duration {
-        let deviation = if kind == "voltage_sag" {
+        let deviation = if kind is VoltageSag {
           100.0 * (1.0 - extreme / nominal)
         } else {
           100.0 * (extreme / nominal - 1.0)
         }
         let severity = if duration >= 1.0 || deviation >= 20.0 {
-          "critical"
+          Critical
         } else {
-          "warning"
+          Warning
         }
         events.push({
           node_id: item.node_id,

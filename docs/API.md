@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.7.0
+moon add 404-32/griddiagnose@0.8.0
 ```
 
 Consumer `moon.pkg`:
@@ -82,11 +82,12 @@ Current limits:
 | Function | Purpose |
 |---|---|
 | `parse_diagnostic_input` | Strictly decode the unified contract |
-| `run_diagnostic` | Run topology, outage, phase, power-quality, telemetry, and arbitration |
+| `run_diagnostic` | Run all models with optional greedy/set-cover strategy |
 | `diagnostic_to_json` | Convert a report to a JSON value |
 | `diagnostic_json_string` | Serialize a report with indentation |
 | `infer_faults` | Rank outage candidates for one snapshot |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
+| `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
 | `verify_restoration` | Compare expected and observed restoration |
 | `diagnose_phase` | Diagnose the latest per-node phase snapshot |
 | `diagnose_power_quality` | Detect sustained sag and swell events |
@@ -98,6 +99,9 @@ Current limits:
 come from `voltage_series` and include start time, end time, duration, extreme
 value, and deviation.
 
+The SDK exposes typed `Severity`, `FindingKind`, and `CausalClass` enums.
+`to_string()` is the explicit boundary used by the JSON contract.
+
 ## Report contract
 
 Combined reports use:
@@ -105,7 +109,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.7.0"
+  "version": "0.8.0"
 }
 ```
 
@@ -117,6 +121,9 @@ power-quality events, telemetry findings, causal arbitration, warnings, and
 severity counts. Causal arbitration contains typed category strings in the JSON
 contract, evidence contributions, independent evidence sources, conflicts,
 decision margin, and explicit undetermined reasons.
+
+`provenance` records the output contract, input schema, engine version,
+multi-fault strategy, and input-size limit used for that report.
 
 ## Errors
 

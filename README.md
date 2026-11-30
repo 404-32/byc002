@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.7.0`
+Current release: `0.8.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -141,7 +141,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.7.0
+moon add 404-32/griddiagnose@0.8.0
 ```
 
 Import the package in `moon.pkg`:
@@ -238,6 +238,20 @@ moon run cmd/griddiagnose --target js -- diagnose ami-snapshot.json --json
 The CSV contract and stale-data rules are documented in
 [`docs/AMI_ADAPTER.md`](docs/AMI_ADAPTER.md).
 
+## OpenDSS topology adapter
+
+The documented OpenDSS subset imports Circuit, Line, Transformer, Load, and
+EnergyMeter topology commands without pretending to execute OpenDSS load flow.
+
+```bash
+python scripts/opendss_topology_to_griddiagnose.py \
+  examples/lv_feeder.dss \
+  --out lv-network.json
+```
+
+Supported syntax, normalization, and explicit limitations are documented in
+[`docs/OPENDSS_ADAPTER.md`](docs/OPENDSS_ADAPTER.md).
+
 ## CLI delivery
 
 `--out NEW_FILE` writes the complete result only after a successful command and
@@ -249,6 +263,16 @@ griddiagnose diagnose input.json --json --out diagnosis.json --error-json
 ```
 
 See [`docs/CLI.md`](docs/CLI.md) for command, output, and exit-code contracts.
+
+Multi-fault decomposition supports both the compatible greedy baseline and a
+marginal-coverage set-cover strategy:
+
+```bash
+griddiagnose diagnose input.json --json --multi-fault-strategy set-cover
+```
+
+See [`docs/MULTIFAULT.md`](docs/MULTIFAULT.md) for the algorithm boundary and
+comparison test.
 
 The older outage-only contract remains available at
 [`schema/gridlatch-input.schema.json`](schema/gridlatch-input.schema.json).
@@ -386,9 +410,9 @@ demonstrate behavior and regression safety, not field accuracy on a specific
 utility network.
 
 CI runs both complete suites on Windows and Linux. The outage benchmark has
-minimum quality gates of 90% Top-1 and 93% Top-3. A separate Python graph oracle
-recomputes outage truth and every candidate's downstream meter set without
-using the MoonBit implementation.
+minimum quality gates of 90% Top-1, 93% Top-3, and 250 ms median process-level
+latency. A separate Python graph oracle recomputes outage truth and every
+candidate's downstream meter set without using the MoonBit implementation.
 
 Reproduce both:
 
@@ -418,6 +442,12 @@ python scripts/verify_arbitration_oracle.py \
 
 python scripts/verify_ami_adapter.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+
+python scripts/verify_opendss_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+
+python scripts/verify_multifault_strategies.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 ## Interactive demo
@@ -439,6 +469,9 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 pnpm test:browser
 ```
+
+After enabling GitHub Pages with "GitHub Actions" as the source, manually run
+the `Demo Pages` workflow to publish the same browser-tested static bundle.
 
 ## Relationship to existing MoonBit projects
 
@@ -486,12 +519,16 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 - `examples/`: hand-checkable legacy and combined scenarios.
 - `examples/sdk`: self-contained public-API example for `wasm-gc` and `js`.
 - `examples/ami_timeseries.csv`: normalized AMI adapter sample.
+- `examples/lv_feeder.dss`: OpenDSS topology-subset sample.
 - `demo/`: interactive multi-model dashboard.
 - `tests/browser/`: Playwright acceptance tests for the dashboard.
+- `gridlatch_property_test.mbt`: generated radial-network invariants.
 - `scripts/`: adapters, generators, benchmarks, independent oracles, release
-  checks, and the demo builder.
+  checks, coverage gates, and the demo builder.
 
 See [`docs/API.md`](docs/API.md), [`docs/VERIFICATION.md`](docs/VERIFICATION.md),
+[`docs/MULTIFAULT.md`](docs/MULTIFAULT.md),
+[`docs/OPENDSS_ADAPTER.md`](docs/OPENDSS_ADAPTER.md),
 [`docs/ROADMAP.md`](docs/ROADMAP.md), and
 [`docs/RELEASING.md`](docs/RELEASING.md) for integration, validation, roadmap,
 and release details.

@@ -98,7 +98,7 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 29 core MoonBit tests pass on `wasm-gc` and `js`; 3 CLI contract tests pass
+- 32 core MoonBit tests pass on `wasm-gc` and `js`; 4 CLI contract tests pass
   on JS, and CI builds and tests the Native module.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.
@@ -113,6 +113,12 @@ capability is domain-specific evidence orchestration:
 - An arbitration oracle classifies all committed contrast inputs from physical
   current, voltage, and topology evidence before comparing the CLI.
 - A normalized AMI CSV adapter is exercised end to end through the real CLI.
+- A documented OpenDSS topology subset is checked against a low-voltage feeder
+  sample and outage localization.
+- Multi-fault decomposition includes compatible greedy and marginal set-cover
+  strategies with a deterministic two-component comparison.
+- Generated-network property tests cover varying radial topologies and CI
+  enforces a 75% core coverage floor.
 - CLI output uses a new-file delivery contract with stable structured errors
   and exit codes; dedicated MoonBit tests cover parsing and failure mapping.
 - Playwright tests cover the interactive scenes, diagnosis and restoration

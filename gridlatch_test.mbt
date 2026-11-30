@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.7.0")
+  assert_eq(@griddiagnose.version(), "0.8.0")
 }
 
 ///|
@@ -381,9 +381,9 @@ test "phase diagnosis detects phase loss and imbalance" {
     @griddiagnose.PhaseReading::new("M2", 100.0, 240.0, 215.0, 230.0),
   ])
   assert_eq(report.findings.length(), 2)
-  assert_eq(report.findings[0].kind, "phase_loss")
+  assert_eq(report.findings[0].kind.to_string(), "phase_loss")
   assert_eq(report.findings[0].affected_phases, ["C"])
-  assert_eq(report.findings[1].kind, "voltage_unbalance")
+  assert_eq(report.findings[1].kind.to_string(), "voltage_unbalance")
 }
 
 ///|
@@ -396,7 +396,7 @@ test "phase diagnosis uses one latest snapshot per node" {
   ])
   assert_eq(report.findings.length(), 1)
   assert_eq(report.findings[0].node_id, "M2")
-  assert_eq(report.findings[0].kind, "undervoltage")
+  assert_eq(report.findings[0].kind.to_string(), "undervoltage")
 }
 
 ///|
@@ -416,8 +416,8 @@ test "power quality diagnosis groups sag and swell intervals" {
     minimum_duration_sec=0.02,
   )
   assert_eq(report.events.length(), 2)
-  assert_eq(report.events[0].kind, "voltage_sag")
-  assert_eq(report.events[1].kind, "voltage_swell")
+  assert_eq(report.events[0].kind.to_string(), "voltage_sag")
+  assert_eq(report.events[1].kind.to_string(), "voltage_swell")
   assert_true(report.events[0].duration_sec >= 0.019999)
 }
 
@@ -439,16 +439,16 @@ test "telemetry diagnosis detects stale, frozen, clock, and topology issues" {
   let mut clock = false
   let mut mismatch = false
   for finding in report.findings {
-    if finding.kind == "stale_series" {
+    if finding.kind is @griddiagnose.StaleSeries {
       stale = true
     }
-    if finding.kind == "constant_series" {
+    if finding.kind is @griddiagnose.ConstantSeries {
       stuck = true
     }
-    if finding.kind == "clock_anomaly" {
+    if finding.kind is @griddiagnose.ClockAnomaly {
       clock = true
     }
-    if finding.kind == "topology_mismatch" {
+    if finding.kind is @griddiagnose.TopologyMismatch {
       mismatch = true
     }
   }
@@ -477,6 +477,27 @@ test "multiple independent faults are decomposed into hypotheses" {
 }
 
 ///|
+test "set-cover strategy covers independent outage components" {
+  let report = @griddiagnose.infer_multiple_faults_set_cover(
+    sample_network(),
+    [
+      obs("M1", @griddiagnose.Outage, 100.0),
+      obs("M2", @griddiagnose.Energized, 100.0),
+      obs("M3", @griddiagnose.Energized, 100.0),
+      obs("M4", @griddiagnose.Outage, 100.0),
+      obs("M5", @griddiagnose.Outage, 100.0),
+      obs("M6", @griddiagnose.Outage, 100.0),
+    ],
+    100.0,
+  )
+  assert_eq(report.faults.length(), 2)
+  assert_eq(report.residual_outage_meter_ids.length(), 0)
+  assert_true(
+    report.faults[0].candidate.edge_id != report.faults[1].candidate.edge_id,
+  )
+}
+
+///|
 test "unified diagnostic input produces one combined report" {
   let source =
     #|{
@@ -500,16 +521,19 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.7.0")
+  assert_eq(report.version, "0.8.0")
+  assert_eq(report.provenance.input_schema, "griddiagnose.input.v1")
+  assert_eq(report.provenance.engine_version, "0.8.0")
+  assert_eq(report.provenance.multi_fault_strategy.to_string(), "greedy")
   assert_true(
     @griddiagnose.diagnostic_json_string(report).contains(
       "\"schema\": \"griddiagnose.diagnosis.v1\"",
     ),
   )
   assert_true(report.critical_count >= 1)
-  assert_eq(report.phase.findings[0].kind, "phase_loss")
-  assert_eq(report.power_quality.events[0].kind, "voltage_sag")
-  assert_eq(report.arbitration.primary_class, "undetermined")
+  assert_eq(report.phase.findings[0].kind.to_string(), "phase_loss")
+  assert_eq(report.power_quality.events[0].kind.to_string(), "voltage_sag")
+  assert_eq(report.arbitration.primary_class.to_string(), "undetermined")
 }
 
 ///|
@@ -544,7 +568,7 @@ test "arbitration separates supply faults from measurement faults" {
       ),
     ],
   )
-  assert_eq(supply.primary_class, "supply_fault")
+  assert_eq(supply.primary_class.to_string(), "supply_fault")
 
   let measurement = @griddiagnose.arbitrate_causes(
     None,
@@ -564,7 +588,7 @@ test "arbitration separates supply faults from measurement faults" {
     ),
     [],
   )
-  assert_eq(measurement.primary_class, "measurement_issue")
+  assert_eq(measurement.primary_class.to_string(), "measurement_issue")
 }
 
 ///|
@@ -592,7 +616,7 @@ test "co-located phase and telemetry anomalies without corroboration are undeter
     telemetry,
     [phase_reading],
   )
-  assert_eq(result.primary_class, "undetermined")
+  assert_eq(result.primary_class.to_string(), "undetermined")
   assert_true(result.undetermined_reasons.length() > 0)
   assert_true(result.contributions.length() > 0)
   assert_true(result.decision_margin == 0.0)
@@ -630,7 +654,7 @@ test "phase-current evidence prevents sustained-voltage ambiguity" {
     readings,
     voltage_series~,
   )
-  assert_eq(result.primary_class, "supply_fault")
+  assert_eq(result.primary_class.to_string(), "supply_fault")
   assert_true(
     result.independent_evidence_sources.contains("phase_current_consistency"),
   )
@@ -678,7 +702,7 @@ test "combined report exposes all three root-cause classes" {
   let report = @griddiagnose.run_diagnostic(
     @griddiagnose.parse_diagnostic_input(source),
   )
-  assert_eq(report.arbitration.primary_class, "supply_fault")
+  assert_eq(report.arbitration.primary_class.to_string(), "supply_fault")
   assert_eq(report.arbitration.causes.length(), 3)
 }
 
@@ -734,7 +758,7 @@ test "phase current and spatial evidence distinguish supply from sensor fault" {
       ),
     ],
   )
-  assert_eq(real_phase.primary_class, "supply_fault")
+  assert_eq(real_phase.primary_class.to_string(), "supply_fault")
   assert_true(
     real_phase.independent_evidence_sources.contains(
       "phase_current_consistency",
@@ -769,7 +793,7 @@ test "phase current and spatial evidence distinguish supply from sensor fault" {
     ),
     [sensor_phase],
   )
-  assert_eq(sensor.primary_class, "measurement_issue")
+  assert_eq(sensor.primary_class.to_string(), "measurement_issue")
   assert_true(
     sensor.independent_evidence_sources.contains("phase_current_contradiction"),
   )
@@ -796,7 +820,7 @@ test "single zero phase without independent evidence is undetermined" {
     ),
     [reading],
   )
-  assert_eq(result.primary_class, "undetermined")
+  assert_eq(result.primary_class.to_string(), "undetermined")
   assert_true(result.undetermined_reasons.length() > 0)
 }
 
@@ -824,7 +848,7 @@ test "sustained undervoltage and frozen voltage values remain distinguishable" {
     [],
     voltage_series=varying_series,
   )
-  assert_eq(supply.primary_class, "supply_fault")
+  assert_eq(supply.primary_class.to_string(), "supply_fault")
 
   let sensor_series = [
     @griddiagnose.VoltageSeries::new(
@@ -868,7 +892,7 @@ test "sustained undervoltage and frozen voltage values remain distinguishable" {
     [],
     voltage_series=sensor_series,
   )
-  assert_eq(sensor.primary_class, "measurement_issue")
+  assert_eq(sensor.primary_class.to_string(), "measurement_issue")
 
   let ambiguous_series = [
     @griddiagnose.VoltageSeries::new("M1", 230.0, [
@@ -886,7 +910,7 @@ test "sustained undervoltage and frozen voltage values remain distinguishable" {
     [],
     voltage_series=ambiguous_series,
   )
-  assert_eq(ambiguous.primary_class, "undetermined")
+  assert_eq(ambiguous.primary_class.to_string(), "undetermined")
 }
 
 ///|
@@ -915,7 +939,7 @@ test "model inapplicability is distinct from topology registration error" {
     @griddiagnose.diagnose_telemetry([], [], 100.0),
     [],
   )
-  assert_eq(inapplicable.primary_class, "model_inapplicable")
+  assert_eq(inapplicable.primary_class.to_string(), "model_inapplicable")
 
   let radial = @griddiagnose.assess_topology(
     @griddiagnose.Network::new(
@@ -943,5 +967,5 @@ test "model inapplicability is distinct from topology registration error" {
     ),
     [],
   )
-  assert_eq(registration.primary_class, "topology_issue")
+  assert_eq(registration.primary_class.to_string(), "topology_issue")
 }

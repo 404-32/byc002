@@ -14,7 +14,8 @@
     "phase",
     "power_quality",
     "telemetry",
-    "arbitration"
+    "arbitration",
+    "provenance"
   ],
   "properties": {
     "schema": {"const": "griddiagnose.diagnosis.v1"},
@@ -60,6 +61,7 @@
       }
     },
     "arbitration": {"$ref": "#/$defs/arbitration"},
+    "provenance": {"$ref": "#/$defs/provenance"},
     "topology": {"$ref": "#/$defs/topology"},
     "outage": {"$ref": "#/$defs/outage"}
   },
@@ -208,6 +210,24 @@
           "type": "array",
           "items": {"type": "string"}
         }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "input_schema",
+        "engine_version",
+        "multi_fault_strategy",
+        "input_limit_bytes"
+      ],
+      "properties": {
+        "contract_version": {"const": "griddiagnose.diagnosis.v1"},
+        "input_schema": {"const": "griddiagnose.input.v1"},
+        "engine_version": {"type": "string"},
+        "multi_fault_strategy": {"enum": ["greedy", "set-cover"]},
+        "input_limit_bytes": {"type": "integer", "minimum": 1}
       }
     },
     "topology": {

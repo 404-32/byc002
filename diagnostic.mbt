@@ -23,12 +23,22 @@ pub struct DiagnosticReport {
   warnings : Array[String]
   critical_count : Int32
   warning_count : Int32
+  provenance : DiagnosticProvenance
+}
+
+///|
+pub struct DiagnosticProvenance {
+  contract_version : String
+  input_schema : String
+  engine_version : String
+  multi_fault_strategy : MultiFaultStrategy
+  input_limit_bytes : Int32
 }
 
 ///|
 fn severity_count_findings(
   findings : Array[PhaseFinding],
-  target : String,
+  target : Severity,
 ) -> Int32 {
   let mut count = 0
   for finding in findings {
@@ -42,7 +52,7 @@ fn severity_count_findings(
 ///|
 fn severity_count_telemetry(
   findings : Array[TelemetryFinding],
-  target : String,
+  target : Severity,
 ) -> Int32 {
   let mut count = 0
   for finding in findings {
@@ -56,7 +66,7 @@ fn severity_count_telemetry(
 ///|
 fn severity_count_power_quality(
   events : Array[PowerQualityEvent],
-  target : String,
+  target : Severity,
 ) -> Int32 {
   let mut count = 0
   for event in events {
@@ -69,7 +79,14 @@ fn severity_count_power_quality(
 
 ///|
 /// Run every supplied diagnostic model through one report.
-pub fn run_diagnostic(input : DiagnosticInput) -> DiagnosticReport {
+pub fn run_diagnostic(
+  input : DiagnosticInput,
+  multi_fault_strategy? : MultiFaultStrategy,
+) -> DiagnosticReport {
+  let strategy = match multi_fault_strategy {
+    Some(value) => value
+    None => Greedy
+  }
   let warnings : Array[String] = []
   let topology = match input.network {
     Some(network) =>
@@ -84,11 +101,20 @@ pub fn run_diagnostic(input : DiagnosticInput) -> DiagnosticReport {
   let outage = match input.network {
     Some(network) if input.outage_observations.length() > 0 => {
       let outcome = Ok(
-        infer_multiple_faults(
-          network,
-          input.outage_observations,
-          input.analysis_time,
-        ),
+        match strategy {
+          Greedy =>
+            infer_multiple_faults(
+              network,
+              input.outage_observations,
+              input.analysis_time,
+            )
+          SetCover =>
+            infer_multiple_faults_set_cover(
+              network,
+              input.outage_observations,
+              input.analysis_time,
+            )
+        },
       ) catch {
         error => Err(error)
       }
@@ -127,12 +153,12 @@ pub fn run_diagnostic(input : DiagnosticInput) -> DiagnosticReport {
   for warning in telemetry.warnings {
     warnings.push(warning)
   }
-  let critical_count = severity_count_findings(phase.findings, "critical") +
-    severity_count_telemetry(telemetry.findings, "critical") +
-    severity_count_power_quality(power_quality.events, "critical")
-  let warning_count = severity_count_findings(phase.findings, "warning") +
-    severity_count_telemetry(telemetry.findings, "warning") +
-    severity_count_power_quality(power_quality.events, "warning")
+  let critical_count = severity_count_findings(phase.findings, Critical) +
+    severity_count_telemetry(telemetry.findings, Critical) +
+    severity_count_power_quality(power_quality.events, Critical)
+  let warning_count = severity_count_findings(phase.findings, Warning) +
+    severity_count_telemetry(telemetry.findings, Warning) +
+    severity_count_power_quality(power_quality.events, Warning)
   let critical_count = match outage {
     Some(value) => critical_count + value.faults.length()
     None => critical_count
@@ -159,5 +185,12 @@ pub fn run_diagnostic(input : DiagnosticInput) -> DiagnosticReport {
     warnings,
     critical_count,
     warning_count,
+    provenance: {
+      contract_version: "griddiagnose.diagnosis.v1",
+      input_schema: "griddiagnose.input.v1",
+      engine_version: version(),
+      multi_fault_strategy: strategy,
+      input_limit_bytes,
+    },
   }
 }

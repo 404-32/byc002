@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 - 2026-11-30
+
+- Added a bounded OpenDSS topology adapter with a checked low-voltage feeder
+  sample and explicit unsupported-syntax boundaries.
+- Added typed `Severity`, `FindingKind`, and `CausalClass` enums while
+  preserving the existing JSON strings.
+- Added a marginal-precision set-cover multi-fault strategy alongside the
+  compatible greedy baseline, with deterministic strategy comparison.
+- Added deterministic generated-network property tests and a 75% core coverage
+  gate.
+- Added report provenance for contract, input schema, engine version,
+  multi-fault strategy, and resource limit.
+- Added a manual GitHub Pages deployment workflow for the browser-tested demo.
+
 ## 0.7.0 - 2026-11-30
 
 - Added CLI `--out NEW_FILE` delivery that refuses to overwrite existing

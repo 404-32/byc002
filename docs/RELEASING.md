@@ -49,6 +49,8 @@ python scripts/verify_arbitration_oracle.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_ami_adapter.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_opendss_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 Regenerate committed examples and demo data after behavior or version changes:

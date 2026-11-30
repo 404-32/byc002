@@ -56,7 +56,7 @@ Overall:
 - Top-3: **94.4%**
 - Mean affected-meter Jaccard: **92.6%**
 - Nearest-outage-edge baseline: **0%**
-- CLI median latency: **79.3 ms** on the current benchmark run
+- CLI median latency: **81.8 ms** on the current benchmark run
 
 ## Interpretation
 

@@ -1,0 +1,12 @@
+! Minimal low-voltage OpenDSS topology subset used by the adapter test.
+New Circuit.demo basekv=0.4 pu=1 phases=3 bus1=T1
+New Line.feeder phases=3 bus1=T1 bus2=J1
+New Line.north phases=3 bus1=J1 bus2=J2
+New Line.east phases=3 bus1=J1 bus2=J3
+New Line.service_m1 phases=3 bus1=J2 bus2=M1
+New Line.service_m2 phases=3 bus1=J2 bus2=M2.1.2.3
+New Line.service_m3 phases=3 bus1=J3 bus2=M3
+New Load.m1 phases=3 bus1=M1 kw=12
+New Load.m2 phases=3 bus1=M2.1.2.3 kw=8
+New Load.m3 phases=3 bus1=M3 kw=15
+New EnergyMeter.feeder element=Line.feeder terminal=1

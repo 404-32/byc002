@@ -233,8 +233,8 @@ fn phase_finding_json(finding : PhaseFinding) -> Json {
   Json::object(
     Map([
       ("node_id", Json::string(finding.node_id)),
-      ("kind", Json::string(finding.kind)),
-      ("severity", Json::string(finding.severity)),
+      ("kind", Json::string(finding.kind.to_string())),
+      ("severity", Json::string(finding.severity.to_string())),
       ("metric", Json::number(finding.metric)),
       ("affected_phases", strings_json(finding.affected_phases)),
       ("summary", Json::string(finding.summary)),
@@ -249,8 +249,8 @@ fn power_quality_event_json(event : PowerQualityEvent) -> Json {
       ("node_id", Json::string(event.node_id)),
       ("source_id", Json::string(event.source_id)),
       ("phase", Json::string(event.phase)),
-      ("kind", Json::string(event.kind)),
-      ("severity", Json::string(event.severity)),
+      ("kind", Json::string(event.kind.to_string())),
+      ("severity", Json::string(event.severity.to_string())),
       ("start_time", Json::number(event.start_time)),
       ("end_time", Json::number(event.end_time)),
       ("duration_sec", Json::number(event.duration_sec)),
@@ -268,8 +268,8 @@ fn telemetry_finding_json(finding : TelemetryFinding) -> Json {
   Json::object(
     Map([
       ("node_id", Json::string(finding.node_id)),
-      ("kind", Json::string(finding.kind)),
-      ("severity", Json::string(finding.severity)),
+      ("kind", Json::string(finding.kind.to_string())),
+      ("severity", Json::string(finding.severity.to_string())),
       ("summary", Json::string(finding.summary)),
       ("metric", Json::number(finding.metric)),
     ]),
@@ -280,7 +280,7 @@ fn telemetry_finding_json(finding : TelemetryFinding) -> Json {
 fn cause_hypothesis_json(cause : CauseHypothesis) -> Json {
   Json::object(
     Map([
-      ("class", Json::string(cause.class)),
+      ("class", Json::string(cause.class.to_string())),
       ("raw_score", Json::number(cause.raw_score)),
       ("confidence", Json::number(cause.confidence)),
       ("subject_ids", strings_json(cause.subject_ids)),
@@ -295,7 +295,7 @@ fn cause_hypothesis_json(cause : CauseHypothesis) -> Json {
 fn evidence_contribution_json(contribution : EvidenceContribution) -> Json {
   Json::object(
     Map([
-      ("cause_class", Json::string(contribution.cause_class)),
+      ("cause_class", Json::string(contribution.cause_class.to_string())),
       ("feature", Json::string(contribution.feature)),
       ("weight", Json::number(contribution.weight)),
       ("detail", Json::string(contribution.detail)),
@@ -307,7 +307,7 @@ fn evidence_contribution_json(contribution : EvidenceContribution) -> Json {
 fn arbitration_json(arbitration : CausalArbitration) -> Json {
   Json::object(
     Map([
-      ("primary_class", Json::string(arbitration.primary_class)),
+      ("primary_class", Json::string(arbitration.primary_class.to_string())),
       ("overall_confidence", Json::number(arbitration.overall_confidence)),
       ("decision_margin", Json::number(arbitration.decision_margin)),
       ("causes", Json::array(arbitration.causes.map(cause_hypothesis_json))),
@@ -340,6 +340,25 @@ fn topology_json(topology : TopologyAssessment) -> Json {
       ("unknown_edge_ids", strings_json(topology.unknown_edge_ids)),
       ("isolated_node_ids", strings_json(topology.isolated_node_ids)),
       ("warnings", strings_json(topology.warnings)),
+    ]),
+  )
+}
+
+///|
+fn provenance_json(provenance : DiagnosticProvenance) -> Json {
+  Json::object(
+    Map([
+      ("contract_version", Json::string(provenance.contract_version)),
+      ("input_schema", Json::string(provenance.input_schema)),
+      ("engine_version", Json::string(provenance.engine_version)),
+      (
+        "multi_fault_strategy",
+        Json::string(provenance.multi_fault_strategy.to_string()),
+      ),
+      (
+        "input_limit_bytes",
+        Json::number(provenance.input_limit_bytes.to_double()),
+      ),
     ]),
   )
 }
@@ -421,6 +440,7 @@ pub fn diagnostic_to_json(report : DiagnosticReport) -> Json {
       ),
     ),
     ("arbitration", arbitration_json(report.arbitration)),
+    ("provenance", provenance_json(report.provenance)),
   ])
   match report.topology {
     Some(value) => object.set("topology", topology_json(value))

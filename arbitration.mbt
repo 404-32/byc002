@@ -1,6 +1,6 @@
 ///|
 pub struct CauseHypothesis {
-  class : String
+  class : CausalClass
   raw_score : Double
   mut confidence : Double
   subject_ids : Array[String]
@@ -11,7 +11,7 @@ pub struct CauseHypothesis {
 
 ///|
 pub struct EvidenceContribution {
-  cause_class : String
+  cause_class : CausalClass
   feature : String
   weight : Double
   detail : String
@@ -25,7 +25,7 @@ type VoltageSeriesList = Array[VoltageSeries]
 
 ///|
 pub struct CausalArbitration {
-  primary_class : String
+  primary_class : CausalClass
   overall_confidence : Double
   decision_margin : Double
   causes : Array[CauseHypothesis]
@@ -73,7 +73,12 @@ fn add_contribution(
   weight : Double,
   detail : String,
 ) -> Unit {
-  contributions.push({ cause_class, feature, weight, detail, })
+  contributions.push({
+    cause_class: causal_class_from_string(cause_class),
+    feature,
+    weight,
+    detail,
+  })
 }
 
 ///|
@@ -82,12 +87,26 @@ fn sum_contributions(
   cause_class : String,
 ) -> Double {
   let mut value = 0.0
+  let target = causal_class_from_string(cause_class)
   for contribution in contributions {
-    if contribution.cause_class == cause_class {
+    if contribution.cause_class == target {
       value += contribution.weight
     }
   }
   value
+}
+
+///|
+fn causal_class_from_string(value : String) -> CausalClass {
+  match value {
+    "supply_fault" => SupplyFault
+    "measurement_issue" => MeasurementIssue
+    "topology_issue" => TopologyIssue
+    "model_inapplicable" => ModelInapplicable
+    "mixed" => Mixed
+    "undetermined" => Undetermined
+    _ => NoIncident
+  }
 }
 
 ///|
@@ -240,9 +259,12 @@ pub fn arbitrate_causes(
   for finding in phase.findings {
     add_unique(supply_subjects, finding.node_id)
     supply_evidence.push(
-      "phase model reports " + finding.kind + " at " + finding.node_id,
+      "phase model reports " +
+      finding.kind.to_string() +
+      " at " +
+      finding.node_id,
     )
-    if finding.kind == "phase_loss" {
+    if finding.kind is PhaseLoss {
       phase_loss_count += 1
       add_unique(phase_loss_subjects, finding.node_id)
     }
@@ -250,7 +272,7 @@ pub fn arbitrate_causes(
   for event in power_quality.events {
     add_unique(supply_subjects, event.node_id)
     supply_evidence.push(
-      "voltage model reports " + event.kind + " at " + event.node_id,
+      "voltage model reports " + event.kind.to_string() + " at " + event.node_id,
     )
   }
   let mut topology_mismatch_count = 0
@@ -258,20 +280,22 @@ pub fn arbitrate_causes(
   let mut telemetry_severe_count = 0
   let mut constant_series_count = 0
   for finding in telemetry.findings {
-    if finding.kind == "topology_mismatch" {
+    if finding.kind is TopologyMismatch {
       topology_mismatch_count += 1
       add_unique(topology_subjects, finding.node_id)
       topology_evidence.push("declared parent differs at " + finding.node_id)
     } else {
       telemetry_quality_count += 1
-      if finding.kind == "constant_series" {
+      if finding.kind is ConstantSeries {
         constant_series_count += 1
       }
-      if finding.severity == "critical" {
+      if finding.severity is Critical {
         telemetry_severe_count += 1
       }
       add_unique(measurement_subjects, finding.node_id)
-      measurement_evidence.push(finding.kind + " at " + finding.node_id)
+      measurement_evidence.push(
+        finding.kind.to_string() + " at " + finding.node_id,
+      )
     }
   }
   let mut topology_uncertain = false
@@ -317,7 +341,7 @@ pub fn arbitrate_causes(
   let mut current_support_count = 0
   let mut current_conflict_count = 0
   for finding in phase.findings {
-    if finding.kind == "phase_loss" {
+    if finding.kind is PhaseLoss {
       match latest_phase_reading(readings, finding.node_id) {
         Some(reading) => {
           let verdict = phase_current_verdict(reading, finding.affected_phases)
@@ -585,7 +609,7 @@ pub fn arbitrate_causes(
   let causes : Array[CauseHypothesis] = []
   if supply_subjects.length() > 0 && supply_has_independent_evidence {
     causes.push({
-      class: "supply_fault",
+      class: SupplyFault,
       raw_score: sum_contributions(contributions, "supply_fault"),
       confidence: 0.0,
       subject_ids: supply_subjects,
@@ -599,7 +623,7 @@ pub fn arbitrate_causes(
     telemetry_quality_count > constant_series_count
   if measurement_subjects.length() > 0 && measurement_has_independent_evidence {
     causes.push({
-      class: "measurement_issue",
+      class: MeasurementIssue,
       raw_score: sum_contributions(contributions, "measurement_issue"),
       confidence: 0.0,
       subject_ids: measurement_subjects,
@@ -610,7 +634,7 @@ pub fn arbitrate_causes(
   }
   if topology_subjects.length() > 0 {
     causes.push({
-      class: "topology_issue",
+      class: TopologyIssue,
       raw_score: sum_contributions(contributions, "topology_issue"),
       confidence: 0.0,
       subject_ids: topology_subjects,
@@ -621,7 +645,7 @@ pub fn arbitrate_causes(
   }
   if model_subjects.length() > 0 {
     causes.push({
-      class: "model_inapplicable",
+      class: ModelInapplicable,
       raw_score: sum_contributions(contributions, "model_inapplicable"),
       confidence: 0.0,
       subject_ids: model_subjects,
@@ -636,7 +660,7 @@ pub fn arbitrate_causes(
     } else if left.raw_score < right.raw_score {
       1
     } else {
-      left.class.compare(right.class)
+      left.class.to_string().compare(right.class.to_string())
     }
   })
   let mut max_score = 0.0
@@ -654,7 +678,7 @@ pub fn arbitrate_causes(
       0.0
     }
   }
-  let mut primary_class = "no_incident"
+  let mut primary_class = NoIncident
   let mut overall_confidence = 1.0
   let mut decision_margin = 1.0
   if causes.length() > 0 {
@@ -669,14 +693,14 @@ pub fn arbitrate_causes(
       .filter(fn(cause) { cause.confidence >= 0.15 })
       .length()
     if high_support >= 2 && causes[0].confidence < 0.68 {
-      primary_class = "mixed"
+      primary_class = Mixed
     }
-    if primary_class == "mixed" {
+    if primary_class is Mixed {
       overall_confidence = 1.0 - decision_margin
     }
   }
   if ambiguous_phase || ambiguous_voltage {
-    primary_class = "undetermined"
+    primary_class = Undetermined
     overall_confidence = 0.5
     decision_margin = 0.0
   }

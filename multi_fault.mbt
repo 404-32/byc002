@@ -140,3 +140,163 @@ pub fn infer_multiple_faults(
   }
   { faults, residual_outage_meter_ids: residual, iterations, warnings, }
 }
+
+///|
+pub(all) enum MultiFaultStrategy {
+  Greedy
+  SetCover
+}
+
+///|
+pub fn MultiFaultStrategy::to_string(self : MultiFaultStrategy) -> String {
+  match self {
+    Greedy => "greedy"
+    SetCover => "set-cover"
+  }
+}
+
+///|
+fn latest_outage_meter_ids(observations : Array[Observation]) -> Array[String] {
+  let latest : Map[String, Observation] = Map([])
+  for observation in observations {
+    match latest.get(observation.node_id) {
+      Some(previous) if previous.observed_at > observation.observed_at => ()
+      _ => latest.set(observation.node_id, observation)
+    }
+  }
+  let result : Array[String] = []
+  for observation in latest.values() {
+    if observation.state is Outage {
+      result.push(observation.node_id)
+    }
+  }
+  result.sort()
+  result
+}
+
+///|
+fn candidate_is_selected(selected : Array[String], edge_id : String) -> Bool {
+  for item in selected {
+    if item == edge_id {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn marginal_coverage(
+  candidate : Candidate,
+  target : Array[String],
+  covered : Map[String, Bool],
+) -> Array[String] {
+  let result : Array[String] = []
+  for meter_id in candidate.affected_meter_ids {
+    if contains_string(target, meter_id) && covered.get(meter_id) is None {
+      result.push(meter_id)
+    }
+  }
+  result
+}
+
+///|
+/// Weighted marginal-coverage set-cover decomposition. Unlike the greedy
+/// baseline, this strategy scores each candidate by how many currently
+/// unexplained outage meters it adds, then uses its original evidence score as
+/// a tie-breaker. It keeps the same report contract and masks covered meters.
+pub fn infer_multiple_faults_set_cover(
+  network : Network,
+  observations : Array[Observation],
+  analysis_time : Double,
+  max_faults? : Int32,
+  minimum_confidence? : Double,
+) -> MultiFaultReport raise AnalysisError {
+  let limit = match max_faults {
+    Some(value) if value > 0 => value
+    _ => 3
+  }
+  let threshold = match minimum_confidence {
+    Some(value) if value >= 0.0 && value <= 1.0 => value
+    // Fixed candidates are scored against the complete incident, so small
+    // independent faults can have low probability mass before masking.
+    _ => 0.0
+  }
+  let result = infer_faults(network, observations, analysis_time)
+  let target = latest_outage_meter_ids(observations)
+  let candidates = result.candidates.copy()
+  let selected : Array[String] = []
+  let covered : Map[String, Bool] = Map([])
+  let faults : Array[FaultHypothesis] = []
+  let warnings = result.warnings.copy()
+  let mut iterations = 0
+  while iterations < limit && covered.length() < target.length() {
+    iterations += 1
+    let mut best_index = -1
+    let mut best_coverage : Array[String] = []
+    let mut best_precision = 0.0
+    let mut index = 0
+    while index < candidates.length() {
+      let candidate = candidates[index]
+      if candidate_is_selected(selected, candidate.edge_id) ||
+        candidate.confidence < threshold {
+        index += 1
+        continue
+      }
+      let coverage = marginal_coverage(candidate, target, covered)
+      if coverage.length() == 0 {
+        index += 1
+        continue
+      }
+      let precision = coverage.length().to_double() /
+        candidate.affected_meter_ids.length().to_double()
+      let replace = if best_index < 0 {
+        true
+      } else {
+        let current = candidates[best_index]
+        precision > best_precision ||
+        (
+          precision == best_precision &&
+          (
+            candidate.raw_score > current.raw_score ||
+            (
+              candidate.raw_score == current.raw_score &&
+              candidate.edge_id.compare(current.edge_id) < 0
+            )
+          )
+        )
+      }
+      if replace {
+        best_index = index
+        best_coverage = coverage
+        best_precision = precision
+      }
+      index += 1
+    }
+    if best_index < 0 {
+      warnings.push("set-cover search made no positive marginal coverage gain")
+      break
+    }
+    let candidate = candidates[best_index]
+    selected.push(candidate.edge_id)
+    for meter_id in best_coverage {
+      covered.set(meter_id, true)
+    }
+    faults.push({
+      rank: faults.length() + 1,
+      candidate,
+      newly_explained_meter_ids: best_coverage,
+    })
+  }
+  let residual : Array[String] = []
+  for meter_id in target {
+    if covered.get(meter_id) is None {
+      residual.push(meter_id)
+    }
+  }
+  if residual.length() > 0 && faults.length() >= limit {
+    warnings.push(
+      "fault limit reached with unexplained outage evidence remaining",
+    )
+  }
+  { faults, residual_outage_meter_ids: residual, iterations, warnings, }
+}

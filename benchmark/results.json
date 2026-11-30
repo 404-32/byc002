@@ -14,8 +14,8 @@
     "mixed": 0.9166666666666666,
     "severe": 0.8333333333333334
   },
-  "cli_latency_ms_median": 79.34969999769237,
-  "cli_latency_ms_p95": 93.9253149976139,
+  "cli_latency_ms_median": 81.78695000242442,
+  "cli_latency_ms_p95": 97.50200998532819,
   "failures": [],
   "quality_gates": {
     "minimum_top1_accuracy": 0.9,

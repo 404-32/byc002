@@ -48,8 +48,8 @@ pub fn PhaseReading::new(
 ///|
 pub struct PhaseFinding {
   node_id : String
-  kind : String
-  severity : String
+  kind : FindingKind
+  severity : Severity
   metric : Double
   affected_phases : Array[String]
   summary : String
@@ -152,8 +152,8 @@ pub fn diagnose_phase(
       }
       findings.push({
         node_id: reading.node_id,
-        kind: "phase_loss",
-        severity: "critical",
+        kind: PhaseLoss,
+        severity: Critical,
         metric: active.length().to_double(),
         affected_phases: missing,
         summary: "one or more phase voltages are missing",
@@ -163,8 +163,8 @@ pub fn diagnose_phase(
       if unbalance > 10.0 {
         findings.push({
           node_id: reading.node_id,
-          kind: "voltage_unbalance",
-          severity: "critical",
+          kind: VoltageUnbalance,
+          severity: Critical,
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 10%",
@@ -172,8 +172,8 @@ pub fn diagnose_phase(
       } else if unbalance > 5.0 {
         findings.push({
           node_id: reading.node_id,
-          kind: "voltage_unbalance",
-          severity: "warning",
+          kind: VoltageUnbalance,
+          severity: Warning,
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 5%",
@@ -200,8 +200,8 @@ pub fn diagnose_phase(
       if min_value < 0.9 * nominal {
         findings.push({
           node_id: reading.node_id,
-          kind: "undervoltage",
-          severity: "warning",
+          kind: Undervoltage,
+          severity: Warning,
           metric: 100.0 * (1.0 - min_value / nominal),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is below 90% nominal voltage",
@@ -210,8 +210,8 @@ pub fn diagnose_phase(
       if max_value > 1.1 * nominal {
         findings.push({
           node_id: reading.node_id,
-          kind: "overvoltage",
-          severity: "warning",
+          kind: Overvoltage,
+          severity: Warning,
           metric: 100.0 * (max_value / nominal - 1.0),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is above 110% nominal voltage",

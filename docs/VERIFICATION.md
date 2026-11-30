@@ -110,6 +110,43 @@ The adapter check covers the committed CSV, network selection, one latest
 observation per node, phase-loss detection, and the resulting `supply_fault`
 classification.
 
+## OpenDSS topology adapter
+
+```bash
+python scripts/verify_opendss_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The check parses the committed `.dss` subset, verifies source and load-bus
+mapping, checks node and edge counts, and localizes an outage through the real
+CLI.
+
+## Multi-fault strategy comparison
+
+```bash
+python scripts/verify_multifault_strategies.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The case contains two independent fault components and energized meters on both
+branches. Greedy and set-cover must cover both components with no residual
+outage evidence.
+
+## Generated-network property tests
+
+`gridlatch_property_test.mbt` uses a fixed pseudo-random generator to build 32
+radial networks with varying sizes, parent edges, meter states, confidence, and
+timestamps. It checks topology construction, candidate normalization, and
+determinism with empty evidence.
+
+## Coverage gate
+
+```bash
+python scripts/check_coverage.py --minimum 75
+```
+
+CI fails when core line coverage falls below 75%.
+
 ## Browser acceptance
 
 ```bash

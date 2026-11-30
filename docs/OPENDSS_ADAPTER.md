@@ -1,0 +1,50 @@
+# OpenDSS topology adapter
+
+`scripts/opendss_topology_to_griddiagnose.py` converts a deliberately bounded,
+documented subset of OpenDSS topology commands into a GridDiagnose network.
+
+## Supported commands
+
+- `New Circuit.<name> ... bus1=<source-bus>`
+- `New Line.<name> ... bus1=<bus> bus2=<bus>`
+- `New Transformer.<name> ... buses=[<bus1> <bus2> ...]`
+- `New Load.<name> ... bus1=<bus>`; load buses become meter nodes
+- `New EnergyMeter.<name> ... bus1=<bus>`; optional meter-node annotation
+- `Set`, `Redirect`, `Compile`, `Solve`, and `Show` are counted but ignored
+- `~` continuation lines and `!` / `//` comments are accepted
+
+Phase suffixes such as `M2.1.2.3` are reduced to the physical bus name `M2`.
+
+## Explicit limits
+
+This is a topology adapter, not an OpenDSS simulator or a complete parser.
+
+- It does not solve load flow, execute control logic, or interpret faults.
+- It does not infer meters from every OpenDSS object.
+- It ignores unsupported object types and reports only supported-object counts.
+- It does not support `Redirect` file expansion or line-code geometry.
+- Transformer support is limited to an ordered multi-bus chain.
+
+Claims and tests in this repository apply only to this documented subset.
+
+## Command
+
+```bash
+python scripts/opendss_topology_to_griddiagnose.py \
+  examples/lv_feeder.dss \
+  --out lv-network.json
+```
+
+The output is a bare `{root,nodes,edges}` network for combination with
+measurements. `--out` refuses to overwrite an existing file.
+
+## Verification
+
+```bash
+python scripts/verify_opendss_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The committed sample checks source selection, phase-suffix normalization,
+load-to-meter mapping, object counts, topology assessment, and outage
+localization through the real CLI.

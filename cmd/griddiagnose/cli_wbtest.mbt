@@ -22,3 +22,19 @@ test "CLI failure categories have stable exit codes" {
   assert_eq(failure_exit_code(Topology), 3)
   assert_eq(failure_exit_code(Output), 4)
 }
+
+///|
+test "CLI parses multi-fault strategies" {
+  let set_cover = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--multi-fault-strategy", "set-cover",
+  ]).unwrap()
+  assert_true(
+    set_cover.multi_fault_strategy is @core.MultiFaultStrategy::SetCover,
+  )
+  let invalid = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--multi-fault-strategy", "other",
+  ])
+  assert_true(
+    invalid is Err(CliParseError::InvalidValue("--multi-fault-strategy")),
+  )
+}
