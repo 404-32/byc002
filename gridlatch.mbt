@@ -56,6 +56,7 @@ pub using @analysis {
   input_limit_bytes,
   diagnostic_input_fingerprint_text,
   plan_inspection_actions,
+  apply_candidate_repair,
   should_cancel,
   notify_stage,
   run_diagnostic_with_control,
@@ -96,10 +97,11 @@ pub using @io {
   prepare_diagnostic_snapshot,
   diagnostic_report_html,
   diagnostic_report_csv,
+  diagnostic_report_svg,
 }
 
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.13.0"
+  "0.13.1"
 }

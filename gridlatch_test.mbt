@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.13.0")
+  assert_eq(@griddiagnose.version(), "0.13.1")
 }
 
 ///|
@@ -637,9 +637,9 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.13.0")
+  assert_eq(report.version, "0.13.1")
   assert_eq(report.provenance.input_schema, "griddiagnose.input.v1")
-  assert_eq(report.provenance.engine_version, "0.13.0")
+  assert_eq(report.provenance.engine_version, "0.13.1")
   assert_eq(report.provenance.multi_fault_strategy.to_string(), "greedy")
   assert_eq(report.provenance.input_sha256.length(), 64)
   assert_eq(report.provenance.config_sha256.length(), 64)

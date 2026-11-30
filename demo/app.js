@@ -275,6 +275,14 @@
             <i></i>
             <div><strong>${escapeXml(issue.title)}</strong><span>${escapeXml(issue.detail)}</span></div>
           </div>`).join("")}</div>
+        ${outages.length ? `<div class="panel-title">候选影响仿真</div>
+        <div class="finding-list">${outages.map((fault) => `
+          <button class="rank-row" data-apply-fault="${escapeXml(fault.candidate.edge_id)}" type="button">
+            <div class="rank-top">
+              <span class="rank-name">应用 ${escapeXml(fault.candidate.section)} 并复算</span>
+              <span class="rank-pct">${(fault.candidate.confidence * 100).toFixed(0)}%</span>
+            </div>
+          </button>`).join("")}</div>` : ""}
         <div class="panel-title">下一步建议</div>
         <div class="finding-list">${(diagnostic.action_plan?.actions || []).map((action) => `
           <div class="finding warning">
@@ -380,6 +388,27 @@
           status.textContent = `输入错误：${data.response.message}`;
           return;
         }
+        if (data.appliedCandidate) {
+          const applied = data.response;
+          state.scenario = {
+            id: "applied",
+            eyebrow: "候选影响仿真",
+            name: `已应用候选 ${data.appliedCandidate}`,
+            description: "故障段内电表被模拟为恢复，并立即重新运行全部模型。",
+            kind: "combined",
+            network: applied.input.network,
+            observations: applied.input.observations || [],
+            input: applied.input,
+            diagnostic: applied.report,
+          };
+          $("#engine-input").value = JSON.stringify(applied.input, null, 2);
+          state.selectedCandidate = 0;
+          status.textContent =
+            `候选已应用并复算 · ${applied.report.provenance.trace_id}`;
+          renderMap();
+          renderInspector();
+          return;
+        }
         const parsed = JSON.parse($("#engine-input").value);
         state.scenario = {
           id: "live",
@@ -428,6 +457,20 @@
       });
     });
   }
+
+  document.addEventListener("click", (event) => {
+    const apply = event.target.closest("[data-apply-fault]");
+    if (!apply || !state.engine || !state.scenario.input) return;
+    const edgeId = apply.dataset.applyFault;
+    $("#engine-status").textContent = `模拟修复 ${edgeId} 并复算…`;
+    state.engine.postMessage({
+      id: ++state.engineRequest,
+      kind: "apply_candidate",
+      input: JSON.stringify(state.scenario.input),
+      edge_id: edgeId,
+      appliedCandidate: edgeId,
+    });
+  });
 
   document.addEventListener("click", (event) => {
     const scenario = event.target.closest("[data-scenario]");

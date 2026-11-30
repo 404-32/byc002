@@ -11,6 +11,8 @@ import {
 // Values
 pub fn all_meter_ids(@model.Network) -> Array[String]
 
+pub fn apply_candidate_repair(@analysis.DiagnosticInput, String) -> @analysis.DiagnosticInput raise @model.AnalysisError
+
 pub fn arbitrate_causes(@analysis.TopologyAssessment?, @analysis.MultiFaultReport?, @analysis.PhaseReport, @analysis.PowerQualityReport, @analysis.TelemetryReport, Array[@analysis.PhaseReading], voltage_series? : Array[@analysis.VoltageSeries], weights? : @analysis.ArbitrationWeights) -> @analysis.CausalArbitration
 
 pub fn assess_topology(@model.Network, unknown_edge_ids? : Array[String]) -> @analysis.TopologyAssessment
@@ -34,6 +36,8 @@ pub fn diagnostic_json_string_bounded(@analysis.DiagnosticReport, max_bytes? : I
 pub fn diagnostic_report_csv(@analysis.DiagnosticReport) -> String
 
 pub fn diagnostic_report_html(@analysis.DiagnosticReport) -> String
+
+pub fn diagnostic_report_svg(@analysis.DiagnosticReport, @model.Network) -> String
 
 pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
 

@@ -88,7 +88,7 @@ The committed expected result is
 
 **Status: met.**
 
-The core package contains 43 tests, including `gridlatch_test.mbt`, generated
+The core package contains 44 tests, including `gridlatch_test.mbt`, generated
 network property tests, cancellation, and resource-boundary tests.
 `cmd/griddiagnose/cli_wbtest.mbt` contains 7 CLI
 contract tests. Core tests run on `wasm-gc` and `js`; CLI tests run on `js`, and
@@ -104,7 +104,7 @@ the Native module is built and tested in CI. The core tests cover:
   arbitration outcomes.
 - cooperative cancellation at stage boundaries and oversized-input rejection.
 
-The 43 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
+The 44 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
 JavaScript.
 
 ## 8. Published to mooncakes.io
@@ -157,6 +157,7 @@ python scripts/verify_opendss_diagnostic_simulation.py --bin _build/js/release/b
 python scripts/verify_cli_concurrency.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_cim_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_batch_run.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_bundle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python -m pip install -r requirements-interop.txt
 python scripts/verify_opendssdirect_interop.py
 python scripts/verify_multifault_strategies.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js

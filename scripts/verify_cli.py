@@ -99,6 +99,23 @@ def main() -> None:
             "CSV report export is invalid",
         )
 
+        svg_path = temp_root / "diagnosis.svg"
+        svg = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--format",
+            "svg",
+            "--out",
+            str(svg_path),
+        )
+        require(svg.returncode == 0, svg.stderr.strip())
+        require(
+            "<svg" in svg_path.read_text(encoding="utf-8"),
+            "SVG report export is invalid",
+        )
+
         conflict = run(
             args.node,
             cli,

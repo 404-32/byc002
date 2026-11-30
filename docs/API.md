@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.13.0
+moon add 404-32/griddiagnose@0.13.1
 ```
 
 Consumer `moon.pkg`:
@@ -136,6 +136,8 @@ Current limits:
 | `diagnostic_json_string_bounded` | Enforce an explicit output byte ceiling |
 | `diagnostic_report_html` | Produce a self-contained operator report |
 | `diagnostic_report_csv` | Produce normalized finding/action rows |
+| `diagnostic_report_svg` | Render a schematic topology and fault graph |
+| `apply_candidate_repair` | Build a counterfactual repaired input |
 | `infer_faults` | Rank outage candidates for one snapshot with bounded Top-N output |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
 | `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
@@ -164,7 +166,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.0"
+  "version": "0.13.1"
 }
 ```
 

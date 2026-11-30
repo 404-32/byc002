@@ -43,7 +43,7 @@ The same gate also requires rejection of a 10,001-node document and a
 | Outage Top-3 recall, 36 cases | 94.44% |
 | Multi-model accuracy, 72 cases | 100% |
 | Three-to-five-fault set-cover coverage, 30 cases | 88.06% |
-| Core line coverage | 78.73% |
+| Core line coverage | 79.67% |
 
 ## Quality gates
 

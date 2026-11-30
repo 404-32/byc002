@@ -145,4 +145,29 @@ test "operator HTML and CSV exports contain findings and actions" {
   let csv = @griddiagnose.diagnostic_report_csv(report)
   assert_true(csv.has_prefix("model,rank,node,kind,severity,summary,metric"))
   assert_true(csv.contains("\naction,"))
+  let svg = @griddiagnose.diagnostic_report_svg(report, invariant_network())
+  assert_true(svg.contains("<svg"))
+  assert_true(svg.contains("M1"))
+}
+
+///|
+test "applying a fault candidate creates a repaired input for recomputation" {
+  let input = @griddiagnose.DiagnosticInput::new(
+    100.0,
+    network=invariant_network(),
+    outage_observations=invariant_observations(0.0),
+  )
+  let repaired = @griddiagnose.apply_candidate_repair(input, "E2")
+  let latest = repaired.outage_observations[repaired.outage_observations.length() -
+    1]
+  assert_eq(latest.node_id, "M2")
+  assert_true(latest.state is @griddiagnose.PowerState::Energized)
+  let report = @griddiagnose.run_diagnostic(repaired)
+  let residual = report.outage.unwrap().residual_outage_meter_ids
+  assert_true(!residual.contains("M2"))
+  let missing = Ok(@griddiagnose.apply_candidate_repair(input, "E404")) catch {
+    @griddiagnose.AnalysisError::InvalidInput(message) => Err(message)
+    error => Err(error.describe())
+  }
+  assert_true(missing is Err(_))
 }

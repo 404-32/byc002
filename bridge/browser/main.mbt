@@ -36,6 +36,36 @@ pub fn diagnose(source : String) -> String {
 }
 
 ///|
+pub fn apply_candidate(source : String, edge_id : String) -> String {
+  let input = @core.parse_diagnostic_input(source) catch {
+    error =>
+      return Json::object(
+        Map([
+          ("status", Json::string("error")),
+          ("category", Json::string("input")),
+          ("message", Json::string(error.describe())),
+        ]),
+      ).stringify()
+  }
+  let repaired = @core.apply_candidate_repair(input, edge_id) catch {
+    error =>
+      return Json::object(
+        Map([
+          ("status", Json::string("error")),
+          ("category", Json::string("candidate")),
+          ("message", Json::string(error.describe())),
+        ]),
+      ).stringify()
+  }
+  Json::object(
+    Map([
+      ("input", @core.diagnostic_input_to_json(repaired)),
+      ("report", @core.diagnostic_to_json(@core.run_diagnostic(repaired))),
+    ]),
+  ).stringify()
+}
+
+///|
 fn main {
   ()
 }

@@ -18,6 +18,8 @@ pub fn diagnostic_report_csv(@analysis.DiagnosticReport) -> String
 
 pub fn diagnostic_report_html(@analysis.DiagnosticReport) -> String
 
+pub fn diagnostic_report_svg(@analysis.DiagnosticReport, @model.Network) -> String
+
 pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
 
 pub let max_diagnostic_output_bytes : Int32

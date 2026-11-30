@@ -360,7 +360,7 @@ window.GRIDDIAGNOSE_SCENARIOS = [
     },
     "diagnostic": {
       "schema": "griddiagnose.diagnosis.v1",
-      "version": "0.13.0",
+      "version": "0.13.1",
       "analysis_time": 500,
       "critical_count": 6,
       "warning_count": 4,
@@ -673,11 +673,11 @@ window.GRIDDIAGNOSE_SCENARIOS = [
       "provenance": {
         "contract_version": "griddiagnose.diagnosis.v1",
         "input_schema": "griddiagnose.input.v1",
-        "engine_version": "0.13.0",
+        "engine_version": "0.13.1",
         "multi_fault_strategy": "greedy",
         "input_limit_bytes": 2097152,
         "input_sha256": "2c4ed2da91e2c96b75e1a92146054e5ec2044b0b2a7b5146d42a3105bd2993b0",
-        "config_sha256": "1e73ff46b788d33b68cada67ceff4c814e00967a1cab4ef4857dda4a266eaed8",
+        "config_sha256": "879db81e8546e2c8c0b1702c74bd2937ce5a7ab8f89593226ae018f8e3c2c429",
         "profile_version": "default-2026.11",
         "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
         "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",

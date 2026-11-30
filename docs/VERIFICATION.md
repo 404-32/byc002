@@ -31,6 +31,8 @@ python scripts/verify_cim_adapter.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_batch_run.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_bundle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 ## MoonBit tests
@@ -51,13 +53,14 @@ python scripts/verify_batch_run.py \
 
 The tests run on both `wasm-gc` and `js`.
 
-The `0.13.0` suite also verifies:
+The `0.13.1` suite also verifies:
 
 - immutable snapshots after caller-array mutation;
 - bounded output serialization;
 - concrete inspection actions for ambiguous phase evidence;
 - graph node/edge reordering and timestamp translation invariance;
 - unrelated topology branches leaving the fault candidate unchanged.
+- candidate repair followed by immediate recomputation.
 
 ## Outage benchmark
 
@@ -151,6 +154,8 @@ python scripts/verify_batch_run.py \
 
 The CIM check imports the documented terminal subset. The batch check requires
 two valid jobs to pass while a malformed third job fails independently.
+The bundle check requires JSON, HTML, CSV, SVG, schematic DXF, the original
+input, and a hash-bound manifest in one reproducible ZIP.
 
 ## Multi-fault strategy comparison
 

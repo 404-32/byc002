@@ -7,7 +7,7 @@ and restoration verification.
 
 ```bash
 griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
-griddiagnose diagnose INPUT.json --format text|json|html|csv
+griddiagnose diagnose INPUT.json --format text|json|html|csv|svg
 griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
   [--half-life SECONDS] [--prior WEIGHT]
 griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
@@ -27,6 +27,17 @@ griddiagnose diagnose INPUT.json \
   --topology-scale 1.0 \
   --model-scale 1.0
 ```
+
+A complete reproducible bundle is created through the host exporter:
+
+```bash
+python scripts/export_bundle.py INPUT.json \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --out diagnosis.zip
+```
+
+The archive contains input JSON, diagnostic JSON, HTML, CSV, SVG, schematic DXF
+and a SHA-256 manifest.
 
 Cooperative cancellation and interrupted-lock recovery:
 

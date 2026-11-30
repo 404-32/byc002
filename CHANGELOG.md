@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1 - 2026-11-30
+
+- Added candidate-repair application that creates a counterfactual repaired
+  input and immediately reruns all models.
+- Added a browser candidate-apply and recompute workflow.
+- Added schematic SVG export and complete ZIP bundles containing input, JSON,
+  HTML, CSV, SVG, schematic DXF, and SHA-256 manifest entries.
+
 ## 0.13.0 - 2026-11-30
 
 - Added prioritized evidence-acquisition actions to every diagnostic report.

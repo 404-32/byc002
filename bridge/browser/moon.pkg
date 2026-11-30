@@ -8,7 +8,13 @@ options(
   supported_targets: "js",
   link: {
     "js": {
-      "exports": [ "diagnose", "contract", "input_limit_bytes", "version" ],
+      "exports": [
+        "diagnose",
+        "apply_candidate",
+        "contract",
+        "input_limit_bytes",
+        "version",
+      ],
       "format": "esm",
     },
   },

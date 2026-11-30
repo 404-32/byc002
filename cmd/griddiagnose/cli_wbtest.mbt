@@ -36,6 +36,10 @@ test "CLI parses diagnostic report formats" {
     "griddiagnose", "diagnose", "input.json", "--format", "csv",
   ]).unwrap()
   assert_true(csv.diagnostic_format is DiagnosticFormat::Csv)
+  let svg = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--format", "svg",
+  ]).unwrap()
+  assert_true(svg.diagnostic_format is DiagnosticFormat::Svg)
   let invalid = parse_cli([
     "griddiagnose", "diagnose", "input.json", "--format", "pdf",
   ])

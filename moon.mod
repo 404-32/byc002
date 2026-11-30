@@ -11,7 +11,7 @@
 
 name = "404-32/griddiagnose"
 
-version = "0.13.0"
+version = "0.13.1"
 
 readme = "README.md"
 

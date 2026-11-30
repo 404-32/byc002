@@ -8,6 +8,8 @@ import {
 // Values
 pub fn all_meter_ids(@model.Network) -> Array[String]
 
+pub fn apply_candidate_repair(DiagnosticInput, String) -> DiagnosticInput raise @model.AnalysisError
+
 pub fn arbitrate_causes(TopologyAssessment?, MultiFaultReport?, PhaseReport, PowerQualityReport, TelemetryReport, Array[PhaseReading], voltage_series? : Array[VoltageSeries], weights? : ArbitrationWeights) -> CausalArbitration
 
 pub fn assess_topology(@model.Network, unknown_edge_ids? : Array[String]) -> TopologyAssessment

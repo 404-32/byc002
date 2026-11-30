@@ -1,6 +1,6 @@
 # Operations workflow
 
-GridDiagnose `0.13.0` closes the loop from an immutable diagnostic snapshot to
+GridDiagnose `0.13.1` closes the loop from an immutable diagnostic snapshot to
 an operator action, batch replay, and auditable export.
 
 ## Trusted result path
@@ -42,10 +42,39 @@ griddiagnose diagnose input.json --format json
 griddiagnose diagnose input.json --format text
 griddiagnose diagnose input.json --format html --out report.html
 griddiagnose diagnose input.json --format csv --out findings.csv
+griddiagnose diagnose input.json --format svg --out topology.svg
 ```
 
 HTML is a self-contained operator report. CSV contains normalized finding and
-action rows for spreadsheet or SIEM ingestion.
+action rows for spreadsheet or SIEM ingestion. SVG is a deterministic
+schematic topology, not a geographic layout.
+
+## Candidate apply and recompute
+
+The browser report exposes every outage candidate as an apply button. Applying
+a candidate creates a new diagnostic input in which the candidate's affected
+meters have a simulated energized observation, then immediately reruns all
+models in the MoonBit Worker. The same operation is available to SDK callers:
+
+```moonbit
+let repaired = @griddiagnose.apply_candidate_repair(input, "E2")
+let after = @griddiagnose.run_diagnostic(repaired)
+```
+
+This is a counterfactual repair simulation, not a claim that field restoration
+has occurred.
+
+## Complete bundle
+
+```bash
+python scripts/export_bundle.py input.json \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --out diagnosis.zip
+```
+
+The ZIP contains the original input, JSON, HTML, CSV, SVG, schematic DXF and a
+manifest binding every file's byte count and SHA-256. The DXF uses deterministic
+schematic coordinates and is not a geographic or as-built CAD model.
 
 ## Atomic delivery
 

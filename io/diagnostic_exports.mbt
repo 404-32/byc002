@@ -148,3 +148,107 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
   }
   rows.join("\n")
 }
+
+///|
+/// Produce a schematic topology SVG. Positions are deterministic schematic
+/// placements, not geographic coordinates.
+pub fn diagnostic_report_svg(
+  report : DiagnosticReport,
+  network : Network,
+) -> String {
+  let tree = match @analysis.build_tree(network) {
+    Ok(value) => value
+    Err(_) =>
+      return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"120\"><text x=\"20\" y=\"50\">Topology is not a radial tree; SVG export unavailable.</text></svg>"
+  }
+  let depth : Array[Int32] = Array::make(tree.node_count(), 0)
+  for node in tree.order {
+    for child in tree.children[node] {
+      depth[child] = depth[node] + 1
+    }
+  }
+  let positions_x : Array[Double] = Array::make(tree.node_count(), 0.0)
+  for index in 0..<tree.node_count() {
+    positions_x[index] = 90.0 + index.to_double() * 115.0
+  }
+  let affected : Array[String] = []
+  let fault_edges : Array[String] = []
+  match report.outage {
+    Some(outage) =>
+      for fault in outage.faults {
+        fault_edges.push(fault.candidate.edge_id)
+        for meter_id in fault.candidate.affected_meter_ids {
+          if !affected.contains(meter_id) {
+            affected.push(meter_id)
+          }
+        }
+      }
+    None => ()
+  }
+  let edge_markup : Array[String] = network.edges.map(fn(edge) {
+    let from = network.find_node(edge.from_id).unwrap()
+    let to = network.find_node(edge.to_id).unwrap()
+    let color = if fault_edges.contains(edge.id) {
+      "#e23650"
+    } else {
+      "#8aa6b5"
+    }
+    "<line x1=\"" +
+    positions_x[from].to_string() +
+    "\" y1=\"" +
+    (70 + depth[from] * 105).to_string() +
+    "\" x2=\"" +
+    positions_x[to].to_string() +
+    "\" y2=\"" +
+    (70 + depth[to] * 105).to_string() +
+    "\" stroke=\"" +
+    color +
+    "\" stroke-width=\"3\"/>"
+  })
+  let node_markup : Array[String] = network.nodes.map(fn(node) {
+    let index = network.find_node(node.id).unwrap()
+    let color = if affected.contains(node.id) {
+      "#e23650"
+    } else {
+      match node.kind {
+        NodeKind::Source => "#207fa8"
+        NodeKind::Junction => "#5b7180"
+        NodeKind::Meter => "#2a9d72"
+      }
+    }
+    "<circle cx=\"" +
+    positions_x[index].to_string() +
+    "\" cy=\"" +
+    (70 + depth[index] * 105).to_string() +
+    "\" r=\"18\" fill=\"" +
+    color +
+    "\"/><text x=\"" +
+    positions_x[index].to_string() +
+    "\" y=\"" +
+    (100 + depth[index] * 105).to_string() +
+    "\" text-anchor=\"middle\" font-size=\"12\">" +
+    html_escape(node.id) +
+    "</text>"
+  })
+  let mut max_depth = 0
+  for node in tree.order {
+    if depth[node] > max_depth {
+      max_depth = depth[node]
+    }
+  }
+  let height = 150 + (max_depth + 1) * 105
+  "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" +
+  (150.0 + tree.node_count().to_double() * 115.0).to_string() +
+  "\" height=\"" +
+  height.to_string() +
+  "\" viewBox=\"0 0 " +
+  (150.0 + tree.node_count().to_double() * 115.0).to_string() +
+  " " +
+  height.to_string() +
+  "\"><rect width=\"100%\" height=\"100%\" fill=\"#f5f9fb\"/><text x=\"24\" y=\"34\" font-size=\"18\" font-family=\"sans-serif\">GridDiagnose " +
+  html_escape(report.provenance.trace_id) +
+  "</text>" +
+  edge_markup.join("") +
+  node_markup.join("") +
+  "</svg>"
+}

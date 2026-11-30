@@ -216,6 +216,10 @@ jobs:
         run: >-
           python scripts/verify_batch_run.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify CSV/SVG/DXF/ZIP export bundle
+        run: >-
+          python scripts/verify_bundle.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
       - name: Compare multi-fault strategies
         run: >-
           python scripts/verify_multifault_strategies.py

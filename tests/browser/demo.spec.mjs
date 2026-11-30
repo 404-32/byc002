@@ -66,4 +66,9 @@ test("browser worker executes the MoonBit engine on edited input", async ({ page
   });
   await expect(page.locator("#scenario-name")).toHaveText("实时诊断结果");
   await expect(page.locator("#result-panel")).toContainText("供电故障为主因");
+  await page.locator("[data-apply-fault]").first().click();
+  await expect(page.locator("#engine-status")).toContainText("候选已应用并复算", {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#scenario-name")).toContainText("已应用候选");
 });

@@ -11,6 +11,7 @@ enum DiagnosticFormat {
   Json
   Html
   Csv
+  Svg
 }
 
 ///|
@@ -175,6 +176,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
           }
           "html" => DiagnosticFormat::Html
           "csv" => DiagnosticFormat::Csv
+          "svg" => DiagnosticFormat::Svg
           _ => return Err(InvalidValue("--format"))
         }
         index += 2
@@ -313,7 +315,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     _ => return Err(InvalidValue("--cancel-file"))
   }
   match (command, diagnostic_format) {
-    (_, Text | Json) | (Diagnose, Html | Csv) => ()
+    (_, Text | Json) | (Diagnose, Html | Csv | Svg) => ()
     _ => return Err(InvalidValue("--format"))
   }
   Ok({
@@ -380,7 +382,7 @@ fn usage() -> String {
     #|
     #|Options:
     #|  --error-json  Write machine-readable errors to stderr
-    #|  --format text|json|html|csv  Select the report format
+    #|  --format text|json|html|csv|svg  Select the report format
     #|  --out FILE    Write a new file; existing targets are rejected
     #|  --cancel-file FILE  Stop cooperatively when the marker file appears
     #|  --recover-stale-lock  Remove an explicitly abandoned output lock
@@ -659,6 +661,15 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
         Json => Ok(@core.diagnostic_json_string(report))
         Html => Ok(@core.diagnostic_report_html(report))
         Csv => Ok(@core.diagnostic_report_csv(report))
+        Svg =>
+          match input.network {
+            Some(network) => Ok(@core.diagnostic_report_svg(report, network))
+            None =>
+              Err({
+                kind: Input,
+                message: "SVG report requires a radial network",
+              })
+          }
         Text => Ok(diagnostic_text(report))
       }
     }

@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.13.0`
+Current release: `0.13.1`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -17,7 +17,7 @@ The project started as the narrower GridLatch outage locator. Version `0.2.0`
 retains GridLatch as a compatible diagnostic module while broadening the
 project into a reusable distribution-grid diagnostic engine.
 
-Version `0.13.0` adds an immutable result snapshot, prioritized evidence
+Version `0.13.1` adds an immutable result snapshot, prioritized evidence
 acquisition, atomic JavaScript output, batch replay, HTML/CSV exports, a live
 MoonBit browser engine, a bounded CIM/RDF adapter, and OpenDSS fault-simulation
 validation.
@@ -146,7 +146,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.13.0
+moon add 404-32/griddiagnose@0.13.1
 ```
 
 Import the package in `moon.pkg`:
@@ -290,6 +290,7 @@ structured stderr error with stable category and exit code.
 ```bash
 griddiagnose diagnose input.json --json --out diagnosis.json --error-json
 griddiagnose diagnose input.json --format html --out report.html
+griddiagnose diagnose input.json --format svg --out topology.svg
 ```
 
 See [`docs/CLI.md`](docs/CLI.md) for command, output, and exit-code contracts.
@@ -495,6 +496,10 @@ Open [`demo/index.html`](demo/index.html). The first scenario is a combined
 diagnosis containing two independent fault sections, a missing phase, three-
 phase unbalance, voltage sag and swell, a frozen/stale telemetry series, a clock
 anomaly, partially unknown topology, and a confirmed topology mismatch.
+
+The live MoonBit panel accepts edited unified JSON. Each ranked outage
+candidate also has an apply control: the browser simulates repair of that
+section, rebuilds the input, and reruns all models in the Worker.
 
 Browser acceptance:
 
