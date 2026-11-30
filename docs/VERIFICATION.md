@@ -29,6 +29,12 @@ python scripts/verify_cli_concurrency.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_cim_adapter.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_cim_large_scale.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 1000
+python scripts/verify_ami_large_scale.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --nodes 768 --samples 8
+python scripts/verify_interop_matrix.py
 python scripts/verify_batch_run.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_bundle.py \
@@ -53,7 +59,7 @@ python scripts/verify_bundle.py \
 
 The tests run on both `wasm-gc` and `js`.
 
-The `0.13.2` suite also verifies:
+The `0.14.0` suite also verifies:
 
 - immutable snapshots after caller-array mutation;
 - bounded output serialization;
@@ -61,6 +67,9 @@ The `0.13.2` suite also verifies:
 - graph node/edge reordering and timestamp translation invariance;
 - unrelated topology branches leaving the fault candidate unchanged.
 - candidate repair followed by immediate recomputation.
+- monotonic progress counts over all ten analysis stages;
+- channel/time/asset/topology evidence scopes on findings;
+- candidate affected-meter intersections/differences and shared assumptions.
 
 ## Outage benchmark
 
@@ -127,6 +136,10 @@ The adapter check covers the committed CSV, network selection, one latest
 observation per node, phase-loss detection, and the resulting `supply_fault`
 classification.
 
+The large AMI gate imports 6,136 rows across 768 nodes, verifies multi-vendor
+column/state mapping, checks source/channel/asset retention, and replays the
+result through the real CLI.
+
 ## OpenDSS topology adapter
 
 ```bash
@@ -145,9 +158,9 @@ constructs a diagnostic input, and requires GridDiagnose to return
 
 The same check records phase currents and requires the faulted service current
 to collapse while current remains live on healthy services.
-`scripts/verify_opendss_large_scale.py --nodes 600` opens line 400 in a
-generated 600-bus feeder and verifies downstream voltage collapse and
-localization to `E.L400`.
+`scripts/verify_opendss_large_scale.py --nodes 1500` opens line 1000 in a
+generated 1,500-bus feeder and verifies downstream voltage collapse,
+localization to `E.L1000`, and cable-asset retention.
 
 ## CIM and batch adapters
 
@@ -158,8 +171,11 @@ python scripts/verify_batch_run.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The CIM check imports the documented terminal subset. The batch check requires
-two valid jobs to pass while a malformed third job fails independently.
+The CIM check imports the documented terminal subset. The large CIM gate imports
+1,000 nodes and 999 cable edges. The batch check executes the MoonBit-native
+runner directly: two valid jobs pass while a malformed third job fails
+independently, provenance is bound per job, existing summaries are protected,
+and cancellation leaves no partial summary.
 The bundle check requires JSON, HTML, CSV, SVG, schematic DXF, the original
 input, and a hash-bound manifest in one reproducible ZIP.
 
@@ -170,11 +186,28 @@ python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The suite generates 30 deterministic incidents across nine left/right fault
-combinations: 16 two-fault, 8 three-fault, 4 four-fault, and 2 five-fault
+CI generates 64 deterministic incidents across nine left/right fault
+combinations: 16 two-fault, 8 three-fault, 4 four-fault, and 36 five-fault
 cases. All cases include dropout, unknown states, low confidence, and
 occasional false reports. It reports mean component coverage, exact component
-recovery, and mean fault count for both strategies.
+recovery, fault count, and candidate-evidence relationship coverage.
+
+## External interoperability matrix
+
+```bash
+python scripts/verify_interop_matrix.py
+```
+
+The matrix executes 501 deterministic variants:
+
+- 81 AMI conversions across canonical, Itron-style, and Landis+Gyr-style
+  headers;
+- 324 CIM topology variants across 4/16/64-base-node shapes and branch offsets;
+- 96 OpenDSS variants covering continuation lines, switches, reactors,
+  transformers, loads, meters, edit/state commands, and ignored commands.
+
+Larger end-to-end AMI, CIM, and OpenDSS cases remain separate so adapter-unit
+coverage cannot substitute for replay through the real MoonBit CLI.
 
 ## Arbitration calibration
 
@@ -244,9 +277,10 @@ missing parents, directory targets, an interrupted lock containing an owner
 file, explicit stale-lock recovery, and a cancellation marker. Cancellation
 must return exit code 5 and must not create a partial report.
 
-JavaScript publication is staged and no-overwrite. Recovery removes matching
-abandoned stage files. CLI verification also checks HTML and CSV exports and
-asserts that writes do not leave staging residue.
+JavaScript and Native publication is staged and no-overwrite. Native checks run
+on Windows and Linux, synchronize staged bytes, publish without a replacement,
+and recover only the target's owned stage name. CLI verification also checks
+HTML and CSV exports and asserts that writes do not leave staging residue.
 
 ## Multi-model regression
 
@@ -268,11 +302,10 @@ The suite runs 72 deterministic scenarios through the real CLI and checks:
 ## CI matrix
 
 GitHub Actions checks `wasm-gc` and `js` on Ubuntu and Windows, validates the
-generated `.mbti`, runs the public SDK example, builds and smoke-tests Native on
-Ubuntu, verifies CLI output contracts, and executes the complete benchmark,
-graph oracle, phase oracle, arbitration oracle, AMI adapter, and Playwright
-browser suites. A separate Linux job installs OpenDSSDirect and verifies the
-adapter against the actual OpenDSS engine.
+generated `.mbti`, runs the public SDK example, and builds/tests Native on both
+Ubuntu and Windows. It verifies CLI output contracts, atomic publication,
+resource recovery, the external interop matrix, the complete benchmark/oracle
+suite, large AMI/CIM/OpenDSS replays, and Playwright browser acceptance.
 
 ## Limitations
 

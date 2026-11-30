@@ -16,12 +16,16 @@ pub(all) struct Candidate {
   edge_id : String
   fault_node_id : String
   section : String
+  asset_id : String
+  cable_id : String
+  cabinet_id : String
   raw_score : Double
   mut confidence : Double
   affected_meter_ids : Array[String]
   supporting_node_ids : Array[String]
   contradicting_node_ids : Array[String]
   blind_node_ids : Array[String]
+  topology_assumption_ids : Array[String]
 }
 
 #derive(Eq)
@@ -58,8 +62,11 @@ pub(all) struct Edge {
   from_id : String
   to_id : String
   section : String
+  asset_id : String
+  cable_id : String
+  cabinet_id : String
 }
-pub fn Edge::new(String, String, String, section? : String) -> Self
+pub fn Edge::new(String, String, String, section? : String, asset_id? : String, cable_id? : String, cabinet_id? : String) -> Self
 
 #derive(Eq)
 pub(all) enum FindingKind {
@@ -106,10 +113,11 @@ pub(all) struct Node {
   id : String
   label : String
   kind : NodeKind
+  asset_id : String
   longitude : Double?
   latitude : Double?
 }
-pub fn Node::new(String, NodeKind, label? : String, longitude? : Double, latitude? : Double) -> Self
+pub fn Node::new(String, NodeKind, label? : String, asset_id? : String, longitude? : Double, latitude? : Double) -> Self
 
 pub(all) enum NodeKind {
   Source

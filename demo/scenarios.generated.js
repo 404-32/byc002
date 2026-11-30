@@ -396,7 +396,7 @@ window.GRIDDIAGNOSE_SCENARIOS = [
     },
     "diagnostic": {
       "schema": "griddiagnose.diagnosis.v1",
-      "version": "0.13.2",
+      "version": "0.14.0",
       "analysis_time": 500,
       "critical_count": 6,
       "warning_count": 4,
@@ -411,7 +411,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "affected_phases": [
               "C"
             ],
-            "summary": "one or more phase voltages are missing"
+            "summary": "one or more phase voltages are missing",
+            "evidence_scope": {
+              "measurement_source_id": "M21",
+              "channel_ids": [
+                "M21:voltage:C"
+              ],
+              "affected_asset_ids": [
+                "M21"
+              ],
+              "start_time": 495,
+              "end_time": 495,
+              "topology_assumption_ids": []
+            }
           },
           {
             "node_id": "M31",
@@ -423,7 +435,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
               "B",
               "C"
             ],
-            "summary": "three-phase voltage unbalance exceeds 10%"
+            "summary": "three-phase voltage unbalance exceeds 10%",
+            "evidence_scope": {
+              "measurement_source_id": "M31",
+              "channel_ids": [
+                "M31:voltage:A",
+                "M31:voltage:B",
+                "M31:voltage:C"
+              ],
+              "affected_asset_ids": [
+                "M31"
+              ],
+              "start_time": 495,
+              "end_time": 495,
+              "topology_assumption_ids": []
+            }
           }
         ],
         "warnings": []
@@ -443,7 +469,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "deviation_percent": 24.347826086956527,
             "minimum_voltage": 174,
             "maximum_voltage": 181,
-            "variation_percent": 3.0434782608695654
+            "variation_percent": 3.0434782608695654,
+            "evidence_scope": {
+              "measurement_source_id": "M33:default",
+              "channel_ids": [
+                "M33:default:voltage:A"
+              ],
+              "affected_asset_ids": [
+                "M33"
+              ],
+              "start_time": 490.01,
+              "end_time": 490.02,
+              "topology_assumption_ids": []
+            }
           },
           {
             "node_id": "M33",
@@ -458,7 +496,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "deviation_percent": 16.086956521739125,
             "minimum_voltage": 261,
             "maximum_voltage": 267,
-            "variation_percent": 2.608695652173913
+            "variation_percent": 2.608695652173913,
+            "evidence_scope": {
+              "measurement_source_id": "M33:default",
+              "channel_ids": [
+                "M33:default:voltage:A"
+              ],
+              "affected_asset_ids": [
+                "M33"
+              ],
+              "start_time": 490.04,
+              "end_time": 490.05,
+              "topology_assumption_ids": []
+            }
           }
         ],
         "warnings": []
@@ -470,21 +520,57 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "kind": "clock_anomaly",
             "severity": "warning",
             "summary": "timestamps are duplicated or not strictly increasing",
-            "metric": 1
+            "metric": 1,
+            "evidence_scope": {
+              "measurement_source_id": "M22",
+              "channel_ids": [
+                "telemetry:value"
+              ],
+              "affected_asset_ids": [
+                "M22"
+              ],
+              "start_time": 200,
+              "end_time": 320,
+              "topology_assumption_ids": []
+            }
           },
           {
             "node_id": "M22",
             "kind": "constant_series",
             "severity": "warning",
             "summary": "telemetry value is constant; this alone does not prove sensor failure",
-            "metric": 120
+            "metric": 120,
+            "evidence_scope": {
+              "measurement_source_id": "M22",
+              "channel_ids": [
+                "telemetry:value"
+              ],
+              "affected_asset_ids": [
+                "M22"
+              ],
+              "start_time": 200,
+              "end_time": 320,
+              "topology_assumption_ids": []
+            }
           },
           {
             "node_id": "M22",
             "kind": "topology_mismatch",
             "severity": "critical",
             "summary": "observed upstream relation differs from the registered topology",
-            "metric": 1
+            "metric": 1,
+            "evidence_scope": {
+              "measurement_source_id": "M22",
+              "channel_ids": [],
+              "affected_asset_ids": [
+                "M22"
+              ],
+              "start_time": 500,
+              "end_time": 500,
+              "topology_assumption_ids": [
+                "topology:M22:declared_parent"
+              ]
+            }
           }
         ],
         "warnings": []
@@ -745,15 +831,15 @@ window.GRIDDIAGNOSE_SCENARIOS = [
       "provenance": {
         "contract_version": "griddiagnose.diagnosis.v1",
         "input_schema": "griddiagnose.input.v1",
-        "engine_version": "0.13.2",
+        "engine_version": "0.14.0",
         "multi_fault_strategy": "greedy",
         "input_limit_bytes": 2097152,
-        "input_sha256": "2c4ed2da91e2c96b75e1a92146054e5ec2044b0b2a7b5146d42a3105bd2993b0",
-        "config_sha256": "f11d8327c036e397544b9ee8ec386cd39f19f5a5f68223982fed8ce7f52a520c",
+        "input_sha256": "827c7514c0b7a59da2aa5b912faa8589d8ebcf5d29236ba38e22341c8904162d",
+        "config_sha256": "7a71778da904690433be11c26a4c744543886d3148cf59eb4a600f18f0df8de2",
         "profile_version": "default-2026.11",
         "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
         "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",
-        "trace_id": "gd-2c4ed2da91e2c96b"
+        "trace_id": "gd-827c7514c0b7a59d"
       },
       "topology": {
         "status": "partial",
@@ -777,6 +863,9 @@ window.GRIDDIAGNOSE_SCENARIOS = [
               "edge_id": "E2",
               "fault_node_id": "J3",
               "section": "J1-J3 电缆",
+              "asset_id": "E2",
+              "cable_id": "",
+              "cabinet_id": "",
               "raw_score": 1.3726749793257402,
               "confidence": 0.49854747480039957,
               "affected_meter_ids": [
@@ -793,7 +882,11 @@ window.GRIDDIAGNOSE_SCENARIOS = [
               "contradicting_node_ids": [
                 "M21"
               ],
-              "blind_node_ids": []
+              "blind_node_ids": [],
+              "topology_assumption_ids": [
+                "E0",
+                "E2"
+              ]
             },
             "newly_explained_meter_ids": [
               "M31",
@@ -807,6 +900,9 @@ window.GRIDDIAGNOSE_SCENARIOS = [
               "edge_id": "E3",
               "fault_node_id": "M21",
               "section": "M21 入户线",
+              "asset_id": "E3",
+              "cable_id": "",
+              "cabinet_id": "",
               "raw_score": 1.7697207927487413,
               "confidence": 0.8016393636162891,
               "affected_meter_ids": [
@@ -821,6 +917,11 @@ window.GRIDDIAGNOSE_SCENARIOS = [
                 "M31",
                 "M32",
                 "M33"
+              ],
+              "topology_assumption_ids": [
+                "E0",
+                "E1",
+                "E3"
               ]
             },
             "newly_explained_meter_ids": [
@@ -830,7 +931,32 @@ window.GRIDDIAGNOSE_SCENARIOS = [
         ],
         "residual_outage_meter_ids": [],
         "iterations": 2,
-        "warnings": []
+        "warnings": [],
+        "candidate_relationships": [
+          {
+            "left_edge_id": "E2",
+            "right_edge_id": "E3",
+            "shared_affected_meter_ids": [],
+            "left_only_affected_meter_ids": [
+              "M31",
+              "M32",
+              "M33"
+            ],
+            "right_only_affected_meter_ids": [
+              "M21"
+            ],
+            "shared_topology_assumption_ids": [
+              "E0"
+            ],
+            "left_only_topology_assumption_ids": [
+              "E2"
+            ],
+            "right_only_topology_assumption_ids": [
+              "E1",
+              "E3"
+            ]
+          }
+        ]
       }
     }
   },
@@ -846,102 +972,122 @@ window.GRIDDIAGNOSE_SCENARIOS = [
         {
           "id": "T1",
           "label": "配变 T1",
-          "kind": "source"
+          "kind": "source",
+          "asset_id": "T1"
         },
         {
           "id": "J1",
           "label": "干线 A",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J1"
         },
         {
           "id": "J2",
           "label": "干线 B",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J2"
         },
         {
           "id": "J3",
           "label": "西支路",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J3"
         },
         {
           "id": "J4",
           "label": "北支路",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J4"
         },
         {
           "id": "J5",
           "label": "东支路",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J5"
         },
         {
           "id": "M11",
           "label": "用户 M11",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M11"
         },
         {
           "id": "M12",
           "label": "用户 M12",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M12"
         },
         {
           "id": "M13",
           "label": "用户 M13",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M13"
         },
         {
           "id": "M21",
           "label": "用户 M21",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M21"
         },
         {
           "id": "M22",
           "label": "用户 M22",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M22"
         },
         {
           "id": "M31",
           "label": "用户 M31",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M31"
         },
         {
           "id": "M32",
           "label": "用户 M32",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M32"
         },
         {
           "id": "M33",
           "label": "用户 M33",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M33"
         },
         {
           "id": "M41",
           "label": "用户 M41",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M41"
         },
         {
           "id": "M42",
           "label": "用户 M42",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M42"
         },
         {
           "id": "M43",
           "label": "用户 M43",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M43"
         },
         {
           "id": "M51",
           "label": "用户 M51",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M51"
         },
         {
           "id": "M52",
           "label": "用户 M52",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M52"
         },
         {
           "id": "M53",
           "label": "用户 M53",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M53"
         }
       ],
       "edges": [
@@ -949,115 +1095,172 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "id": "E00",
           "from": "T1",
           "to": "J1",
-          "section": "配变首段馈线"
+          "section": "配变首段馈线",
+          "asset_id": "E00",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E01",
           "from": "J1",
           "to": "M11",
-          "section": "M11 入户线"
+          "section": "M11 入户线",
+          "asset_id": "E01",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E02",
           "from": "J1",
           "to": "M12",
-          "section": "M12 入户线"
+          "section": "M12 入户线",
+          "asset_id": "E02",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E03",
           "from": "J1",
           "to": "M13",
-          "section": "M13 入户线"
+          "section": "M13 入户线",
+          "asset_id": "E03",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E04",
           "from": "J1",
           "to": "J3",
-          "section": "西侧电缆"
+          "section": "西侧电缆",
+          "asset_id": "E04",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E05",
           "from": "J3",
           "to": "M31",
-          "section": "M31 入户线"
+          "section": "M31 入户线",
+          "asset_id": "E05",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E06",
           "from": "J3",
           "to": "M32",
-          "section": "M32 入户线"
+          "section": "M32 入户线",
+          "asset_id": "E06",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E07",
           "from": "J3",
           "to": "M33",
-          "section": "M33 入户线"
+          "section": "M33 入户线",
+          "asset_id": "E07",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E10",
           "from": "J1",
           "to": "J2",
-          "section": "干线 J1-J2"
+          "section": "干线 J1-J2",
+          "asset_id": "E10",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E11",
           "from": "J2",
           "to": "M21",
-          "section": "M21 入户线"
+          "section": "M21 入户线",
+          "asset_id": "E11",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E12",
           "from": "J2",
           "to": "M22",
-          "section": "M22 入户线"
+          "section": "M22 入户线",
+          "asset_id": "E12",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E13",
           "from": "J2",
           "to": "J4",
-          "section": "北侧电缆"
+          "section": "北侧电缆",
+          "asset_id": "E13",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E14",
           "from": "J4",
           "to": "M41",
-          "section": "M41 入户线"
+          "section": "M41 入户线",
+          "asset_id": "E14",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E15",
           "from": "J4",
           "to": "M42",
-          "section": "M42 入户线"
+          "section": "M42 入户线",
+          "asset_id": "E15",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E16",
           "from": "J4",
           "to": "M43",
-          "section": "M43 入户线"
+          "section": "M43 入户线",
+          "asset_id": "E16",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E17",
           "from": "J2",
           "to": "J5",
-          "section": "东侧电缆"
+          "section": "东侧电缆",
+          "asset_id": "E17",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E18",
           "from": "J5",
           "to": "M51",
-          "section": "M51 入户线"
+          "section": "M51 入户线",
+          "asset_id": "E18",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E19",
           "from": "J5",
           "to": "M52",
-          "section": "M52 入户线"
+          "section": "M52 入户线",
+          "asset_id": "E19",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E20",
           "from": "J5",
           "to": "M53",
-          "section": "M53 入户线"
+          "section": "M53 入户线",
+          "asset_id": "E20",
+          "cable_id": "",
+          "cabinet_id": ""
         }
       ]
     },
@@ -1162,6 +1365,9 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "edge_id": "E17",
           "fault_node_id": "J5",
           "section": "东侧电缆",
+          "asset_id": "E17",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 12.838637227896369,
           "confidence": 0.8959167786154045,
           "affected_meter_ids": [
@@ -1188,12 +1394,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "contradicting_node_ids": [],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E17"
           ]
         },
         {
           "edge_id": "E18",
           "fault_node_id": "M51",
           "section": "M51 入户线",
+          "asset_id": "E18",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 9.982406098958844,
           "confidence": 0.051501781469598586,
           "affected_meter_ids": [
@@ -1219,12 +1433,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E17",
+            "E18"
           ]
         },
         {
           "edge_id": "E20",
           "fault_node_id": "M53",
           "section": "M53 入户线",
+          "asset_id": "E20",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 9.938465519208961,
           "confidence": 0.04928776219839187,
           "affected_meter_ids": [
@@ -1250,12 +1473,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E17",
+            "E20"
           ]
         },
         {
           "edge_id": "E19",
           "fault_node_id": "M52",
           "section": "M52 入户线",
+          "asset_id": "E19",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 6.957467897770644,
           "confidence": 0.0025009688518156524,
           "affected_meter_ids": [
@@ -1281,12 +1513,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E17",
+            "E19"
           ]
         },
         {
           "edge_id": "E12",
           "fault_node_id": "M22",
           "section": "M22 入户线",
+          "asset_id": "E12",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.57844872692502,
           "confidence": 8.523518394240243e-05,
           "affected_meter_ids": [
@@ -1312,12 +1553,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E12"
           ]
         },
         {
           "edge_id": "E07",
           "fault_node_id": "M33",
           "section": "M33 入户线",
+          "asset_id": "E07",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.504184569324018,
           "confidence": 7.913459588044147e-05,
           "affected_meter_ids": [
@@ -1343,12 +1592,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E04",
+            "E07"
           ]
         },
         {
           "edge_id": "E05",
           "fault_node_id": "M31",
           "section": "M31 入户线",
+          "asset_id": "E05",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.4670524905235163,
           "confidence": 7.625004985023747e-05,
           "affected_meter_ids": [
@@ -1374,12 +1631,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E04",
+            "E05"
           ]
         },
         {
           "edge_id": "E16",
           "fault_node_id": "M43",
           "section": "M43 入户线",
+          "asset_id": "E16",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.446832719767006,
           "confidence": 7.472377379779898e-05,
           "affected_meter_ids": [
@@ -1405,12 +1670,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E13",
+            "E16"
           ]
         },
         {
           "edge_id": "E03",
           "fault_node_id": "M13",
           "section": "M13 入户线",
+          "asset_id": "E03",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.4299204117230144,
           "confidence": 7.347064880381445e-05,
           "affected_meter_ids": [
@@ -1436,12 +1710,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E03"
           ]
         },
         {
           "edge_id": "E02",
           "fault_node_id": "M12",
           "section": "M12 入户线",
+          "asset_id": "E02",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.3721383542775674,
           "confidence": 6.934568561093204e-05,
           "affected_meter_ids": [
@@ -1467,12 +1748,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E02"
           ]
         },
         {
           "edge_id": "E14",
           "fault_node_id": "M41",
           "section": "M41 入户线",
+          "asset_id": "E14",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.3721383542775656,
           "confidence": 6.934568561093191e-05,
           "affected_meter_ids": [
@@ -1498,12 +1786,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E13",
+            "E14"
           ]
         },
         {
           "edge_id": "E15",
           "fault_node_id": "M42",
           "section": "M42 入户线",
+          "asset_id": "E15",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.3556562541220125,
           "confidence": 6.821209074990147e-05,
           "affected_meter_ids": [
@@ -1529,12 +1826,21 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E13",
+            "E15"
           ]
         },
         {
           "edge_id": "E06",
           "fault_node_id": "M32",
           "section": "M32 入户线",
+          "asset_id": "E06",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.334791171532848,
           "confidence": 6.68035852340151e-05,
           "affected_meter_ids": [
@@ -1560,12 +1866,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E04",
+            "E06"
           ]
         },
         {
           "edge_id": "E01",
           "fault_node_id": "M11",
           "section": "M11 入户线",
+          "asset_id": "E01",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.3185241753215107,
           "confidence": 6.572568245533184e-05,
           "affected_meter_ids": [
@@ -1591,12 +1905,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E01"
           ]
         },
         {
           "edge_id": "E11",
           "fault_node_id": "M21",
           "section": "M21 入户线",
+          "asset_id": "E11",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 3.2974439887881286,
           "confidence": 6.435467413440343e-05,
           "affected_meter_ids": [
@@ -1622,12 +1943,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E11"
           ]
         },
         {
           "edge_id": "E04",
           "fault_node_id": "J3",
           "section": "西侧电缆",
+          "asset_id": "E04",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -3.7336740566616933,
           "confidence": 5.688585982703678e-08,
           "affected_meter_ids": [
@@ -1655,12 +1984,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E04"
           ]
         },
         {
           "edge_id": "E13",
           "fault_node_id": "J4",
           "section": "北侧电缆",
+          "asset_id": "E13",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -3.8650749598754905,
           "confidence": 4.988128577493819e-08,
           "affected_meter_ids": [
@@ -1688,12 +2024,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10",
+            "E13"
           ]
         },
         {
           "edge_id": "E10",
           "fault_node_id": "J2",
           "section": "干线 J1-J2",
+          "asset_id": "E10",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -8.592132016744408,
           "confidence": 4.4157333920234766e-10,
           "affected_meter_ids": [
@@ -1726,12 +2070,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E10"
           ]
         },
         {
           "edge_id": "E00",
           "fault_node_id": "J1",
           "section": "配变首段馈线",
+          "asset_id": "E00",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -30.00227684294367,
           "confidence": 2.221749491396775e-19,
           "affected_meter_ids": [
@@ -1770,12 +2121,18 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00"
           ]
         },
         {
           "edge_id": "SOURCE",
           "fault_node_id": "T1",
           "section": "Transformer / feeder",
+          "asset_id": "T1",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -30.35227684294367,
           "confidence": 1.5656404049259142e-19,
           "affected_meter_ids": [
@@ -1814,6 +2171,27 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           ],
           "blind_node_ids": [
             "M52"
+          ],
+          "topology_assumption_ids": [
+            "E00",
+            "E01",
+            "E02",
+            "E03",
+            "E04",
+            "E05",
+            "E06",
+            "E07",
+            "E10",
+            "E11",
+            "E12",
+            "E13",
+            "E14",
+            "E15",
+            "E16",
+            "E17",
+            "E18",
+            "E19",
+            "E20"
           ]
         }
       ]
@@ -1831,37 +2209,44 @@ window.GRIDDIAGNOSE_SCENARIOS = [
         {
           "id": "T1",
           "label": "配变 T1",
-          "kind": "source"
+          "kind": "source",
+          "asset_id": "T1"
         },
         {
           "id": "J1",
           "label": "干线 A",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J1"
         },
         {
           "id": "J2",
           "label": "干线 B",
-          "kind": "junction"
+          "kind": "junction",
+          "asset_id": "J2"
         },
         {
           "id": "M1",
           "label": "用户 M1",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M1"
         },
         {
           "id": "M2",
           "label": "用户 M2",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M2"
         },
         {
           "id": "M3",
           "label": "用户 M3",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M3"
         },
         {
           "id": "M4",
           "label": "用户 M4",
-          "kind": "meter"
+          "kind": "meter",
+          "asset_id": "M4"
         }
       ],
       "edges": [
@@ -1869,37 +2254,55 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "id": "E0",
           "from": "T1",
           "to": "J1",
-          "section": "首段馈线"
+          "section": "首段馈线",
+          "asset_id": "E0",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E1",
           "from": "J1",
           "to": "M1",
-          "section": "M1 入户线"
+          "section": "M1 入户线",
+          "asset_id": "E1",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E2",
           "from": "J1",
           "to": "J2",
-          "section": "主线"
+          "section": "主线",
+          "asset_id": "E2",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E3",
           "from": "J2",
           "to": "M2",
-          "section": "M2 入户线"
+          "section": "M2 入户线",
+          "asset_id": "E3",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E4",
           "from": "J2",
           "to": "M3",
-          "section": "M3 入户线"
+          "section": "M3 入户线",
+          "asset_id": "E4",
+          "cable_id": "",
+          "cabinet_id": ""
         },
         {
           "id": "E5",
           "from": "J2",
           "to": "M4",
-          "section": "M4 入户线"
+          "section": "M4 入户线",
+          "asset_id": "E5",
+          "cable_id": "",
+          "cabinet_id": ""
         }
       ]
     },
@@ -1944,6 +2347,9 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "edge_id": "SOURCE",
           "fault_node_id": "T1",
           "section": "Transformer / feeder",
+          "asset_id": "T1",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 4.2519640609441955,
           "confidence": 0.9402355290804152,
           "affected_meter_ids": [
@@ -1960,12 +2366,23 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "M4"
           ],
           "contradicting_node_ids": [],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5"
+          ]
         },
         {
           "edge_id": "E0",
           "fault_node_id": "J1",
           "section": "首段馈线",
+          "asset_id": "E0",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 1.4522103982902046,
           "confidence": 0.057189867670997846,
           "affected_meter_ids": [
@@ -1983,12 +2400,18 @@ window.GRIDDIAGNOSE_SCENARIOS = [
           "contradicting_node_ids": [
             "T1"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0"
+          ]
         },
         {
           "edge_id": "E2",
           "fault_node_id": "J2",
           "section": "主线",
+          "asset_id": "E2",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -1.6573774251272277,
           "confidence": 0.002551774298790248,
           "affected_meter_ids": [
@@ -2005,12 +2428,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "T1",
             "M1"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E2"
+          ]
         },
         {
           "edge_id": "E1",
           "fault_node_id": "M1",
           "section": "M1 入户线",
+          "asset_id": "E1",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -7.736671177247934,
           "confidence": 5.843035548614163e-06,
           "affected_meter_ids": [
@@ -2025,12 +2455,19 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "M3",
             "M4"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E1"
+          ]
         },
         {
           "edge_id": "E4",
           "fault_node_id": "M3",
           "section": "M3 入户线",
+          "asset_id": "E4",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -7.736671177247934,
           "confidence": 5.843035548614163e-06,
           "affected_meter_ids": [
@@ -2045,12 +2482,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "M2",
             "M4"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E2",
+            "E4"
+          ]
         },
         {
           "edge_id": "E3",
           "fault_node_id": "M2",
           "section": "M2 入户线",
+          "asset_id": "E3",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -7.7684868708100945,
           "confidence": 5.660061477797457e-06,
           "affected_meter_ids": [
@@ -2065,12 +2510,20 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "M3",
             "M4"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E2",
+            "E3"
+          ]
         },
         {
           "edge_id": "E5",
           "fault_node_id": "M4",
           "section": "M4 入户线",
+          "asset_id": "E5",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": -7.800302564372258,
           "confidence": 5.482817221614366e-06,
           "affected_meter_ids": [
@@ -2085,7 +2538,12 @@ window.GRIDDIAGNOSE_SCENARIOS = [
             "M2",
             "M3"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E2",
+            "E5"
+          ]
         }
       ]
     }

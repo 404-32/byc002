@@ -52,6 +52,7 @@ pub(all) struct PowerQualityEvent {
   minimum_voltage : Double
   maximum_voltage : Double
   variation_percent : Double
+  scope : EvidenceScope
 }
 
 ///|
@@ -185,6 +186,13 @@ pub fn diagnose_power_quality(
           minimum_voltage: event_min,
           maximum_voltage: event_max,
           variation_percent: 100.0 * (event_max - event_min) / nominal,
+          scope: EvidenceScope::new(
+            item.source_id,
+            start,
+            end,
+            channel_ids=[item.source_id + ":voltage:" + item.phase],
+            affected_asset_ids=[item.node_id],
+          ),
         })
       }
       index = next

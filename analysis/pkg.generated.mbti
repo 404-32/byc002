@@ -16,6 +16,8 @@ pub fn assess_topology(@model.Network, unknown_edge_ids? : Array[String]) -> Top
 
 pub fn build_tree(@model.Network) -> Result[Tree, TopologyError]
 
+pub fn compare_candidate_evidence(@model.Candidate, @model.Candidate) -> CandidateRelationship
+
 pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile) -> PhaseReport
 
 pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile) -> PowerQualityReport
@@ -46,6 +48,8 @@ pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrateg
 
 pub fn run_diagnostic_with_control(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : ArbitrationWeights, control? : DiagnosticControl) -> Result[DiagnosticReport, DiagnosticCancelled]
 
+pub fn run_diagnostic_with_progress(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : ArbitrationWeights, control? : DiagnosticControl, on_progress? : (DiagnosticProgress) -> Unit) -> Result[DiagnosticReport, DiagnosticCancelled]
+
 pub fn should_cancel(DiagnosticControl) -> Bool
 
 pub fn verify_restoration(@model.Network, String, Array[@model.Observation], Double) -> @model.RestoreReport raise @model.AnalysisError
@@ -61,6 +65,17 @@ pub(all) struct ArbitrationWeights {
 }
 pub fn ArbitrationWeights::default() -> Self
 pub fn ArbitrationWeights::new(supply_scale? : Double, measurement_scale? : Double, topology_scale? : Double, model_scale? : Double) -> Self
+
+pub(all) struct CandidateRelationship {
+  left_edge_id : String
+  right_edge_id : String
+  shared_affected_meter_ids : Array[String]
+  left_only_affected_meter_ids : Array[String]
+  right_only_affected_meter_ids : Array[String]
+  shared_topology_assumption_ids : Array[String]
+  left_only_topology_assumption_ids : Array[String]
+  right_only_topology_assumption_ids : Array[String]
+}
 
 pub(all) struct CausalArbitration {
   primary_class : @model.CausalClass
@@ -111,6 +126,23 @@ pub(all) struct DiagnosticInput {
 }
 pub fn DiagnosticInput::new(Double, network? : @model.Network, outage_observations? : Array[@model.Observation], phase_readings? : Array[PhaseReading], voltage_series? : Array[VoltageSeries], telemetry_series? : Array[TelemetrySeries], topology_links? : Array[TopologyLinkObservation], unknown_topology_edge_ids? : Array[String]) -> Self
 
+pub(all) struct DiagnosticProgress {
+  phase : String
+  current_model : String
+  current_object_id : String
+  completed_steps : Int32
+  total_steps : Int32
+  processed_nodes : Int32
+  total_nodes : Int32
+  processed_observations : Int32
+  total_observations : Int32
+  processed_samples : Int32
+  total_samples : Int32
+  remaining_steps : Int32
+}
+pub fn DiagnosticProgress::fraction(Self) -> Double
+pub fn DiagnosticProgress::remaining_work(Self) -> Int32
+
 pub(all) struct DiagnosticProvenance {
   contract_version : String
   input_schema : String
@@ -148,6 +180,16 @@ pub(all) struct EvidenceContribution {
   detail : String
 }
 
+pub(all) struct EvidenceScope {
+  measurement_source_id : String
+  channel_ids : Array[String]
+  affected_asset_ids : Array[String]
+  start_time : Double
+  end_time : Double
+  topology_assumption_ids : Array[String]
+}
+pub fn EvidenceScope::new(String, Double, Double, channel_ids? : Array[String], affected_asset_ids? : Array[String], topology_assumption_ids? : Array[String]) -> Self
+
 pub(all) struct FaultHypothesis {
   rank : Int32
   candidate : @model.Candidate
@@ -171,6 +213,7 @@ pub(all) struct MultiFaultReport {
   residual_outage_meter_ids : Array[String]
   iterations : Int32
   warnings : Array[String]
+  candidate_relationships : Array[CandidateRelationship]
 }
 
 pub(all) enum MultiFaultStrategy {
@@ -186,10 +229,13 @@ pub(all) struct PhaseFinding {
   metric : Double
   affected_phases : Array[String]
   summary : String
+  scope : EvidenceScope
 }
 
 pub(all) struct PhaseReading {
   node_id : String
+  source_id : String
+  asset_id : String
   timestamp : Double
   a_voltage : Double
   b_voltage : Double
@@ -198,7 +244,7 @@ pub(all) struct PhaseReading {
   b_current : Double
   c_current : Double
 }
-pub fn PhaseReading::new(String, Double, Double, Double, Double, a_current? : Double, b_current? : Double, c_current? : Double) -> Self
+pub fn PhaseReading::new(String, Double, Double, Double, Double, source_id? : String, asset_id? : String, a_current? : Double, b_current? : Double, c_current? : Double) -> Self
 
 pub(all) struct PhaseReport {
   findings : Array[PhaseFinding]
@@ -219,6 +265,7 @@ pub(all) struct PowerQualityEvent {
   minimum_voltage : Double
   maximum_voltage : Double
   variation_percent : Double
+  scope : EvidenceScope
 }
 
 pub(all) struct PowerQualityReport {
@@ -232,6 +279,7 @@ pub(all) struct TelemetryFinding {
   severity : @model.Severity
   summary : String
   metric : Double
+  scope : EvidenceScope
 }
 
 pub(all) struct TelemetryPoint {
@@ -247,9 +295,12 @@ pub(all) struct TelemetryReport {
 
 pub(all) struct TelemetrySeries {
   node_id : String
+  source_id : String
+  channel_id : String
+  asset_id : String
   samples : Array[TelemetryPoint]
 }
-pub fn TelemetrySeries::new(String, Array[TelemetryPoint]) -> Self
+pub fn TelemetrySeries::new(String, Array[TelemetryPoint], source_id? : String, channel_id? : String, asset_id? : String) -> Self
 
 pub(all) struct TopologyAssessment {
   status : String

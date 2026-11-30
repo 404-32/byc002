@@ -60,6 +60,23 @@
 - Batch replay uses `griddiagnose.batch.v1`; CIM topology ingestion supports
   the documented `ACLineSegment`/`Terminal` subset.
 
+## 0.13 to 0.14
+
+- Fault candidates now require `asset_id`, `cable_id`, `cabinet_id`, and
+  `topology_assumption_ids` in the combined output schema.
+- Phase, power-quality, and telemetry findings now require `evidence_scope`
+  with source, channel, asset, time, and topology-assumption fields.
+- Multi-fault outage reports now include `candidate_relationships`.
+- Native `--out` uses staged atomic publication. A failed process may leave
+  `<target>.griddiagnose-stage`; recover it explicitly with
+  `--recover-stale-lock` after confirming the process is gone.
+- Prefer the native `batch` command for new integrations. The Python
+  `scripts/batch_diagnose.py` remains a compatibility adapter.
+- `--progress-json` writes NDJSON to stderr. Progress `completed_steps` is
+  monotonic and reaches 10 before serialization and publication.
+- AMI imports may add `source_id`, `asset_id`, and `channel_id`; their absence
+  keeps deterministic node-based defaults.
+
 ## JSON compatibility
 
 JSON field names and enum strings remain stable unless a new schema version is

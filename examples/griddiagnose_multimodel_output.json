@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "analysis_time": 500,
   "critical_count": 6,
   "warning_count": 4,
@@ -15,7 +15,19 @@
         "affected_phases": [
           "C"
         ],
-        "summary": "one or more phase voltages are missing"
+        "summary": "one or more phase voltages are missing",
+        "evidence_scope": {
+          "measurement_source_id": "M21",
+          "channel_ids": [
+            "M21:voltage:C"
+          ],
+          "affected_asset_ids": [
+            "M21"
+          ],
+          "start_time": 495,
+          "end_time": 495,
+          "topology_assumption_ids": []
+        }
       },
       {
         "node_id": "M31",
@@ -27,7 +39,21 @@
           "B",
           "C"
         ],
-        "summary": "three-phase voltage unbalance exceeds 10%"
+        "summary": "three-phase voltage unbalance exceeds 10%",
+        "evidence_scope": {
+          "measurement_source_id": "M31",
+          "channel_ids": [
+            "M31:voltage:A",
+            "M31:voltage:B",
+            "M31:voltage:C"
+          ],
+          "affected_asset_ids": [
+            "M31"
+          ],
+          "start_time": 495,
+          "end_time": 495,
+          "topology_assumption_ids": []
+        }
       }
     ],
     "warnings": []
@@ -47,7 +73,19 @@
         "deviation_percent": 24.347826086956527,
         "minimum_voltage": 174,
         "maximum_voltage": 181,
-        "variation_percent": 3.0434782608695654
+        "variation_percent": 3.0434782608695654,
+        "evidence_scope": {
+          "measurement_source_id": "M33:default",
+          "channel_ids": [
+            "M33:default:voltage:A"
+          ],
+          "affected_asset_ids": [
+            "M33"
+          ],
+          "start_time": 490.01,
+          "end_time": 490.02,
+          "topology_assumption_ids": []
+        }
       },
       {
         "node_id": "M33",
@@ -62,7 +100,19 @@
         "deviation_percent": 16.086956521739125,
         "minimum_voltage": 261,
         "maximum_voltage": 267,
-        "variation_percent": 2.608695652173913
+        "variation_percent": 2.608695652173913,
+        "evidence_scope": {
+          "measurement_source_id": "M33:default",
+          "channel_ids": [
+            "M33:default:voltage:A"
+          ],
+          "affected_asset_ids": [
+            "M33"
+          ],
+          "start_time": 490.04,
+          "end_time": 490.05,
+          "topology_assumption_ids": []
+        }
       }
     ],
     "warnings": []
@@ -74,21 +124,57 @@
         "kind": "clock_anomaly",
         "severity": "warning",
         "summary": "timestamps are duplicated or not strictly increasing",
-        "metric": 1
+        "metric": 1,
+        "evidence_scope": {
+          "measurement_source_id": "M22",
+          "channel_ids": [
+            "telemetry:value"
+          ],
+          "affected_asset_ids": [
+            "M22"
+          ],
+          "start_time": 200,
+          "end_time": 320,
+          "topology_assumption_ids": []
+        }
       },
       {
         "node_id": "M22",
         "kind": "constant_series",
         "severity": "warning",
         "summary": "telemetry value is constant; this alone does not prove sensor failure",
-        "metric": 120
+        "metric": 120,
+        "evidence_scope": {
+          "measurement_source_id": "M22",
+          "channel_ids": [
+            "telemetry:value"
+          ],
+          "affected_asset_ids": [
+            "M22"
+          ],
+          "start_time": 200,
+          "end_time": 320,
+          "topology_assumption_ids": []
+        }
       },
       {
         "node_id": "M22",
         "kind": "topology_mismatch",
         "severity": "critical",
         "summary": "observed upstream relation differs from the registered topology",
-        "metric": 1
+        "metric": 1,
+        "evidence_scope": {
+          "measurement_source_id": "M22",
+          "channel_ids": [],
+          "affected_asset_ids": [
+            "M22"
+          ],
+          "start_time": 500,
+          "end_time": 500,
+          "topology_assumption_ids": [
+            "topology:M22:declared_parent"
+          ]
+        }
       }
     ],
     "warnings": []
@@ -349,15 +435,15 @@
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.13.2",
+    "engine_version": "0.14.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
-    "input_sha256": "2c4ed2da91e2c96b75e1a92146054e5ec2044b0b2a7b5146d42a3105bd2993b0",
-    "config_sha256": "f11d8327c036e397544b9ee8ec386cd39f19f5a5f68223982fed8ce7f52a520c",
+    "input_sha256": "827c7514c0b7a59da2aa5b912faa8589d8ebcf5d29236ba38e22341c8904162d",
+    "config_sha256": "7a71778da904690433be11c26a4c744543886d3148cf59eb4a600f18f0df8de2",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",
-    "trace_id": "gd-2c4ed2da91e2c96b"
+    "trace_id": "gd-827c7514c0b7a59d"
   },
   "topology": {
     "status": "partial",
@@ -381,6 +467,9 @@
           "edge_id": "E2",
           "fault_node_id": "J3",
           "section": "J1-J3 电缆",
+          "asset_id": "E2",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 1.3726749793257402,
           "confidence": 0.49854747480039957,
           "affected_meter_ids": [
@@ -397,7 +486,11 @@
           "contradicting_node_ids": [
             "M21"
           ],
-          "blind_node_ids": []
+          "blind_node_ids": [],
+          "topology_assumption_ids": [
+            "E0",
+            "E2"
+          ]
         },
         "newly_explained_meter_ids": [
           "M31",
@@ -411,6 +504,9 @@
           "edge_id": "E3",
           "fault_node_id": "M21",
           "section": "M21 入户线",
+          "asset_id": "E3",
+          "cable_id": "",
+          "cabinet_id": "",
           "raw_score": 1.7697207927487413,
           "confidence": 0.8016393636162891,
           "affected_meter_ids": [
@@ -425,6 +521,11 @@
             "M31",
             "M32",
             "M33"
+          ],
+          "topology_assumption_ids": [
+            "E0",
+            "E1",
+            "E3"
           ]
         },
         "newly_explained_meter_ids": [
@@ -434,6 +535,31 @@
     ],
     "residual_outage_meter_ids": [],
     "iterations": 2,
-    "warnings": []
+    "warnings": [],
+    "candidate_relationships": [
+      {
+        "left_edge_id": "E2",
+        "right_edge_id": "E3",
+        "shared_affected_meter_ids": [],
+        "left_only_affected_meter_ids": [
+          "M31",
+          "M32",
+          "M33"
+        ],
+        "right_only_affected_meter_ids": [
+          "M21"
+        ],
+        "shared_topology_assumption_ids": [
+          "E0"
+        ],
+        "left_only_topology_assumption_ids": [
+          "E2"
+        ],
+        "right_only_topology_assumption_ids": [
+          "E1",
+          "E3"
+        ]
+      }
+    ]
   }
 }

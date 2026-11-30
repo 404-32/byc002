@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.14.0 - 2026-11-30
+
+- Replaced Native direct final-path writes with same-directory staging,
+  file/directory synchronization, and operating-system no-overwrite publish.
+  Added Native stage recovery and Windows/Linux atomic-publication tests.
+- Added monotonic `DiagnosticProgress` snapshots with node, observation, sample,
+  model, current-object, completed-step, and remaining-step accounting.
+  `--progress-json` exposes them without mixing with report output.
+- Added the MoonBit-native `batch` command with 64-job bounds, per-job failure
+  isolation, global cancellation, manifest hashing, and per-job input/config/
+  engine provenance.
+- Added object-level evidence scopes for measurement source, channel, time
+  interval, asset, and topology assumption across phase, quality, and telemetry
+  findings.
+- Added cable/cabinet/asset mapping and candidate evidence intersection,
+  difference, and shared-topology-assumption relationships.
+- Added multi-vendor AMI column/state mappings and strict PhaseReading/
+  TelemetrySeries source and asset metadata.
+- Expanded OpenDSS handling for standard continuation syntax, device/state/edit
+  commands, and asset identifiers.
+- Added 768-node/6,136-row AMI, 1,000-node CIM, 1,500-bus OpenDSS, 64-case
+  multi-fault, and 501-variant external interoperability gates.
+
 ## 0.13.2 - 2026-11-30
 
 - Added browser-local AMI CSV import and automatic Worker execution.

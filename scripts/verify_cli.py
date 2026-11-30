@@ -63,6 +63,38 @@ def main() -> None:
             not any(temp_root.glob("diagnosis.json.griddiagnose-stage-*")),
             "atomic writer leaked a staging file",
         )
+        progress = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--json",
+            "--progress-json",
+        )
+        require(progress.returncode == 0, progress.stderr.strip())
+        progress_events = [
+            json.loads(line)
+            for line in progress.stderr.splitlines()
+            if line.strip()
+        ]
+        require(len(progress_events) == 11, "progress event count mismatch")
+        require(
+            [item["completed_steps"] for item in progress_events]
+            == [*range(1, 11), 10],
+            "progress steps are not monotonic",
+        )
+        require(
+            progress_events[-1]["fraction"] == 1.0,
+            "progress did not reach completion",
+        )
+        require(
+            all(
+                item["processed_nodes"] <= item["total_nodes"]
+                and item["processed_samples"] <= item["total_samples"]
+                for item in progress_events
+            ),
+            "progress exceeded known workload",
+        )
 
         html_path = temp_root / "diagnosis.html"
         html = run(

@@ -1,13 +1,14 @@
 # CLI contract
 
-The `griddiagnose` CLI supports combined diagnosis, legacy outage analysis,
-and restoration verification.
+The `griddiagnose` CLI supports combined diagnosis, native batch replay, legacy
+outage analysis, and restoration verification.
 
 ## Commands
 
 ```bash
 griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
 griddiagnose diagnose INPUT.json --format text|json|html|csv|svg|geojson
+griddiagnose batch MANIFEST.json [--json] [--out NEW_FILE] [--cancel-file FLAG]
 griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
   [--half-life SECONDS] [--prior WEIGHT]
 griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
@@ -44,6 +45,7 @@ Cooperative cancellation and interrupted-lock recovery:
 ```bash
 griddiagnose diagnose INPUT.json --cancel-file STOP.flag
 griddiagnose diagnose INPUT.json --out diagnosis.json --recover-stale-lock
+griddiagnose diagnose INPUT.json --json --progress-json
 ```
 
 `--cancel-file` is checked at named model-stage checkpoints. A pre-existing
@@ -51,11 +53,31 @@ marker cancels before analysis; a host may create it later to stop after the
 next checkpoint. `--recover-stale-lock` removes an explicitly abandoned
 `.griddiagnose.lock` directory; default runs never steal a live lock.
 
+`--progress-json` writes one bounded NDJSON event to stderr at every model and
+serialization checkpoint. Events include phase, current model/object, processed
+and total nodes/observations/samples, completed/total/remaining steps, and a
+monotonic fraction. Report data remains on stdout or in `--out`.
+
 Without `--out`, successful results are written to stdout. `--out` writes one
-new file and rejects an existing target. JavaScript targets stage the complete
-output, flush it, and publish with a no-overwrite hard link. Native targets use
-the standard filesystem API and remain lock-protected without claiming
-cross-device crash atomicity.
+new file and rejects an existing target. JavaScript and Native targets stage
+the complete output in the target directory, flush it, and publish with an
+operating-system no-overwrite operation. Native Windows uses `MoveFileExW` with
+`WRITE_THROUGH`; Native Unix synchronizes the staged file, publishes through a
+hard link, and synchronizes the parent directory.
+
+## Native batch replay
+
+`griddiagnose batch` executes `griddiagnose.batch.v1` manifests directly in
+MoonBit. IDs must be unique, input paths are resolved relative to the manifest,
+and at most 64 jobs are accepted. Invalid jobs do not prevent later jobs from
+running. A pre-existing cancel marker prevents publication; a marker observed
+between jobs stops the batch safely.
+
+Each successful result contains the trace ID, input/config hashes, engine
+version, profile version, strategy, primary class, and critical count. Each job
+may supply a bounded `config` object for strategy, threshold profile, and
+arbitration weights; absent values inherit the CLI configuration. A batch
+containing failures exits with code 2; cancellation exits with code 5.
 
 ## Structured errors
 

@@ -11,6 +11,9 @@ test("combined scenario renders diagnosis and downloads JSON", async ({ page }) 
   await expect(page.locator("#scenario-name")).toHaveText("台区综合异常");
   await expect(page.locator("#result-panel")).toContainText("供电故障为主因");
   await expect(page.locator("#result-panel")).toContainText("下一步建议");
+  await expect(page.locator("#result-panel")).toContainText("候选证据交集 / 差集");
+  await expect(page.locator("#result-panel")).toContainText("资产");
+  await expect(page.locator("#result-panel")).toContainText("通道");
   await expect(page.locator("#network-map .node")).not.toHaveCount(0);
 
   const downloadPromise = page.waitForEvent("download");

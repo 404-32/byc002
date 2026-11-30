@@ -24,6 +24,7 @@
             "properties": {
               "id": {"type": "string", "minLength": 1, "maxLength": 512},
               "label": {"type": "string", "maxLength": 512},
+              "asset_id": {"type": "string", "minLength": 1, "maxLength": 512},
               "kind": {"enum": ["source", "junction", "meter"]},
               "longitude": {"type": "number", "minimum": -180, "maximum": 180},
               "latitude": {"type": "number", "minimum": -90, "maximum": 90}
@@ -41,7 +42,10 @@
               "id": {"type": "string", "minLength": 1, "maxLength": 512},
               "from": {"type": "string", "minLength": 1, "maxLength": 512},
               "to": {"type": "string", "minLength": 1, "maxLength": 512},
-              "section": {"type": "string", "maxLength": 512}
+              "section": {"type": "string", "maxLength": 512},
+              "asset_id": {"type": "string", "minLength": 1, "maxLength": 512},
+              "cable_id": {"type": "string", "maxLength": 512},
+              "cabinet_id": {"type": "string", "maxLength": 512}
             }
           }
         }
@@ -78,6 +82,8 @@
         "required": ["node_id", "timestamp", "a_voltage", "b_voltage", "c_voltage"],
         "properties": {
           "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "source_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "asset_id": {"type": "string", "minLength": 1, "maxLength": 512},
           "timestamp": {"type": "number"},
           "a_voltage": {"type": "number", "minimum": 0},
           "b_voltage": {"type": "number", "minimum": 0},
@@ -125,6 +131,9 @@
         "required": ["node_id", "samples"],
         "properties": {
           "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "source_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "channel_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "asset_id": {"type": "string", "minLength": 1, "maxLength": 512},
           "samples": {
             "type": "array",
             "maxItems": 100000,

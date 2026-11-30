@@ -44,11 +44,16 @@ python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The committed check generates 30 deterministic incidents across nine
-left/right fault combinations. Sixteen cases contain two independent leaf
-faults, eight contain three, four contain four, and two contain five. All cases
+The CI check generates 64 deterministic incidents across nine left/right fault
+combinations. Sixteen cases contain two independent leaf faults, eight contain
+three, four contain four, and thirty-six contain five. All cases
 include dropout, unknown states, low confidence, and occasional false outage
 reports.
+
+For every accepted multi-fault result the report includes pairwise affected-user
+intersections, left-only and right-only users, and shared versus exclusive
+topology assumptions. This preserves ambiguity rather than forcing overlapping
+candidates into one exact asset.
 
 The strategy is still bounded and deterministic. It is not an exhaustive global
 optimizer over every subset of candidates, and it remains decision support that

@@ -38,7 +38,8 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
   power-quality, telemetry, arbitration, orchestration, provenance, and
   cooperative cancellation.
 - `io/`: strict parsing and stable JSON report serialization.
-- `host/`: cancel-marker and atomic output-lock host adapters.
+- `host/`: cancel-marker, output lock, staged atomic publication, and
+  interrupted-stage recovery.
 - `bridge/browser/`: MoonBit engine exported to the live browser Worker.
 - `gridlatch.mbt`: stable facade for the root package import path.
 - `cmd/griddiagnose/`: command-line entry point.
@@ -66,7 +67,8 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 - formatting checks;
 - explicit `wasm-gc` and `js` builds on Windows and Linux;
 - `wasm-gc` and `js` checks and tests with warnings denied;
-- a Native build and smoke test;
+- Native build and tests on both Ubuntu and Windows, including atomic output
+  publication and recovery;
 - JavaScript release build and both complete benchmark suites;
 - an independent Python graph oracle and minimum Top-1/Top-3 quality gates.
 - Playwright browser acceptance for the interactive demo.
@@ -77,6 +79,7 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 
 ```bash
 moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json
+moon run cmd/griddiagnose --target js -- batch examples/batch_jobs.json --json
 moon run cmd/griddiagnose --target js -- analyze examples/branch_fault.json
 moon run examples/sdk --target wasm-gc --release --deny-warn
 ```
@@ -88,11 +91,11 @@ The committed expected result is
 
 **Status: met.**
 
-The core package contains 44 tests, including `gridlatch_test.mbt`, generated
+The core package contains 49 tests, including `gridlatch_test.mbt`, generated
 network property tests, cancellation, and resource-boundary tests.
 `cmd/griddiagnose/cli_wbtest.mbt` contains 7 CLI
 contract tests. Core tests run on `wasm-gc` and `js`; CLI tests run on `js`, and
-the Native module is built and tested in CI. The core tests cover:
+the Native module builds and tests on Windows and Linux. The core tests cover:
 
 - radial topology validation and rejection;
 - source, branch, and service fault localization;
@@ -103,9 +106,12 @@ the Native module is built and tested in CI. The core tests cover:
 - supply, measurement, topology, mixed, undetermined, and model-inapplicable
   arbitration outcomes.
 - cooperative cancellation at stage boundaries and oversized-input rejection.
+- monotonic progress counts, object-level evidence scopes, and candidate
+  evidence relationships.
+- bounded batch configuration parsing and duplicate/unknown-field rejection.
 
-The 44 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
-JavaScript.
+The 49 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
+JavaScript, for 56 JavaScript tests in total.
 
 ## 8. Published to mooncakes.io
 
@@ -154,13 +160,16 @@ python scripts/evaluate_arbitration_calibration.py --bin _build/js/release/build
 python scripts/verify_ami_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_diagnostic_simulation.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
-python scripts/verify_opendss_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 600
+python scripts/verify_ami_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 768 --samples 8
+python scripts/verify_opendss_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 1500
 python scripts/verify_cli_concurrency.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_cim_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_cim_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 1000
+python scripts/verify_interop_matrix.py
 python scripts/verify_batch_run.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_bundle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python -m pip install -r requirements-interop.txt
 python scripts/verify_opendssdirect_interop.py
-python scripts/verify_multifault_strategies.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_multifault_strategies.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 64
 python scripts/check_coverage.py --minimum 75
 ```

@@ -1,6 +1,7 @@
 ///|
 enum Command {
   Diagnose
+  Batch
   Analyze
   Verify
 }
@@ -30,6 +31,31 @@ struct CliOptions {
   arbitration_weights : @core.ArbitrationWeights
   cancel_file : String?
   recover_stale_lock : Bool
+  progress_json : Bool
+}
+
+///|
+struct ExecutionOutcome {
+  output : String
+  control : @core.DiagnosticControl?
+  exit_code : Int32
+}
+
+///|
+struct BatchJobResult {
+  id : String
+  status : String
+  exit_code : Int32
+  category : String
+  message : String
+  trace_id : String
+  primary_class : String
+  critical_count : Int32
+  input_sha256 : String
+  config_sha256 : String
+  engine_version : String
+  profile_version : String
+  multi_fault_strategy : String
 }
 
 ///|
@@ -130,6 +156,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   }
   let command = match args[offset] {
     "diagnose" => Diagnose
+    "batch" => Batch
     "analyze" => Analyze
     "verify" => Verify
     other => return Err(UnknownCommand(other))
@@ -144,6 +171,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let mut output_path : String? = None
   let mut cancel_file : String? = None
   let mut recover_stale_lock = false
+  let mut progress_json = false
   let mut edge_id : String? = None
   let mut multi_fault_strategy = @core.MultiFaultStrategy::Greedy
   let mut profile_version = "default-2026.11"
@@ -203,6 +231,10 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
       }
       "--recover-stale-lock" => {
         recover_stale_lock = true
+        index += 1
+      }
+      "--progress-json" => {
+        progress_json = true
         index += 1
       }
       "--multi-fault-strategy" => {
@@ -313,11 +345,13 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     }
   }
   match (command, cancel_file) {
-    (Diagnose, _) | (_, None) => ()
+    (Diagnose | Batch, _) | (_, None) => ()
     _ => return Err(InvalidValue("--cancel-file"))
   }
   match (command, diagnostic_format) {
-    (_, Text | Json) | (Diagnose, Html | Csv | Svg | GeoJson) => ()
+    (Analyze | Verify, Text | Json)
+    | (Diagnose | Batch, Text | Json)
+    | (Diagnose, Html | Csv | Svg | GeoJson) => ()
     _ => return Err(InvalidValue("--format"))
   }
   Ok({
@@ -329,6 +363,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     output_path,
     cancel_file,
     recover_stale_lock,
+    progress_json,
     edge_id,
     multi_fault_strategy,
     policy: @core.InferencePolicy::balanced(half_life, prior),
@@ -379,6 +414,7 @@ fn usage() -> String {
     #|
     #|Usage:
     #|  griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE] [--multi-fault-strategy greedy|set-cover]
+    #|  griddiagnose batch MANIFEST.json [--json] [--out NEW_FILE] [--cancel-file FILE]
     #|  griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] [--half-life SECONDS] [--prior WEIGHT]
     #|  griddiagnose verify  INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
     #|
@@ -387,6 +423,7 @@ fn usage() -> String {
     #|  --format text|json|html|csv|svg|geojson  Select the report format
     #|  --out FILE    Write a new file; existing targets are rejected
     #|  --cancel-file FILE  Stop cooperatively when the marker file appears
+    #|  --progress-json  Emit monotonic progress events to stderr
     #|  --recover-stale-lock  Remove an explicitly abandoned output lock
     #|  --profile-version NAME  Label a custom diagnostic profile
     #|  --undervoltage-ratio R  Set snapshot undervoltage ratio
@@ -626,7 +663,285 @@ fn analysis_json(
 }
 
 ///|
-fn execute(options : CliOptions) -> Result[String, CliFailure] {
+fn progress_to_json(progress : @core.DiagnosticProgress) -> String {
+  let object : Map[String, Json] = Map([
+    ("schema", Json::string("griddiagnose.progress.v1")),
+    ("phase", Json::string(progress.phase)),
+    ("current_model", Json::string(progress.current_model)),
+    ("current_object_id", Json::string(progress.current_object_id)),
+    ("completed_steps", Json::number(progress.completed_steps.to_double())),
+    ("total_steps", Json::number(progress.total_steps.to_double())),
+    ("processed_nodes", Json::number(progress.processed_nodes.to_double())),
+    ("total_nodes", Json::number(progress.total_nodes.to_double())),
+    (
+      "processed_observations",
+      Json::number(progress.processed_observations.to_double()),
+    ),
+    (
+      "total_observations",
+      Json::number(progress.total_observations.to_double()),
+    ),
+    ("processed_samples", Json::number(progress.processed_samples.to_double())),
+    ("total_samples", Json::number(progress.total_samples.to_double())),
+    ("fraction", Json::number(progress.fraction())),
+  ])
+  Json::object(object).stringify()
+}
+
+///|
+fn progress_at_phase(
+  progress : @core.DiagnosticProgress,
+  phase : String,
+  completed_steps : Int32,
+) -> @core.DiagnosticProgress {
+  {
+    phase,
+    current_model: progress.current_model,
+    current_object_id: progress.current_object_id,
+    completed_steps,
+    total_steps: progress.total_steps,
+    processed_nodes: progress.processed_nodes,
+    total_nodes: progress.total_nodes,
+    processed_observations: progress.processed_observations,
+    total_observations: progress.total_observations,
+    processed_samples: progress.processed_samples,
+    total_samples: progress.total_samples,
+    remaining_steps: progress.total_steps - completed_steps,
+  }
+}
+
+///|
+fn cancelled_failure(stage : String) -> CliFailure {
+  {
+    kind: Cancelled,
+    message: "diagnostic cancelled during stage '" + stage + "'",
+  }
+}
+
+///|
+fn path_is_absolute(path : String) -> Bool {
+  if path.has_prefix("/") {
+    return true
+  }
+  path.length() >= 2 && path.get_char(1) is Some(':')
+}
+
+///|
+fn parent_directory(path : String) -> String {
+  let mut separator = -1
+  for index in 0..<path.length() {
+    match path.get_char(index) {
+      Some('/') | Some('\\') => separator = index
+      _ => ()
+    }
+  }
+  if separator < 0 {
+    "."
+  } else if separator == 0 {
+    path[:1].to_owned()
+  } else {
+    path[:separator].to_owned()
+  }
+}
+
+///|
+fn resolve_batch_input(manifest_path : String, input_path : String) -> String {
+  if path_is_absolute(input_path) {
+    input_path
+  } else {
+    parent_directory(manifest_path) + "/" + input_path
+  }
+}
+
+///|
+fn batch_result_json(result : BatchJobResult) -> Json {
+  Json::object(
+    Map([
+      ("id", Json::string(result.id)),
+      ("status", Json::string(result.status)),
+      ("exit_code", Json::number(result.exit_code.to_double())),
+      ("category", Json::string(result.category)),
+      ("message", Json::string(result.message)),
+      ("trace_id", Json::string(result.trace_id)),
+      ("primary_class", Json::string(result.primary_class)),
+      ("critical_count", Json::number(result.critical_count.to_double())),
+      ("input_sha256", Json::string(result.input_sha256)),
+      ("config_sha256", Json::string(result.config_sha256)),
+      ("engine_version", Json::string(result.engine_version)),
+      ("profile_version", Json::string(result.profile_version)),
+      ("multi_fault_strategy", Json::string(result.multi_fault_strategy)),
+    ]),
+  )
+}
+
+///|
+fn batch_json(
+  manifest : @core.BatchManifest,
+  results : Array[BatchJobResult],
+  exit_code : Int32,
+) -> String {
+  let passed = results.fold(init=0, fn(count, result) {
+    if result.status == "pass" {
+      count + 1
+    } else {
+      count
+    }
+  })
+  let object : Map[String, Json] = Map([
+    ("schema", Json::string("griddiagnose.batch-result.v1")),
+    ("manifest_sha256", Json::string(manifest.manifest_sha256)),
+    ("total", Json::number(results.length().to_double())),
+    ("passed", Json::number(passed.to_double())),
+    ("failed", Json::number((results.length() - passed).to_double())),
+    ("all_passed", Json::boolean(exit_code == 0)),
+    ("exit_code", Json::number(exit_code.to_double())),
+    ("results", Json::array(results.map(batch_result_json))),
+  ])
+  Json::object(object).stringify(indent=2)
+}
+
+///|
+fn batch_text(
+  manifest : @core.BatchManifest,
+  results : Array[BatchJobResult],
+  exit_code : Int32,
+) -> String {
+  let mut output = "GridDiagnose native batch replay\n"
+  output += "Manifest SHA-256: " + manifest.manifest_sha256 + "\n"
+  output += "Jobs: " + results.length().to_string() + "\n"
+  for result in results {
+    output += "  [" + result.status + "] " + result.id
+    if result.status != "pass" {
+      output += " (" + result.category + "): " + result.message
+    } else {
+      output += " " + result.primary_class + " trace=" + result.trace_id
+    }
+    output += "\n"
+  }
+  output += "Exit code: " + exit_code.to_string() + "\n"
+  output
+}
+
+///|
+fn failed_batch_job(
+  id : String,
+  category : String,
+  exit_code : Int32,
+  message : String,
+) -> BatchJobResult {
+  {
+    id,
+    status: "fail",
+    exit_code,
+    category,
+    message,
+    trace_id: "",
+    primary_class: "",
+    critical_count: 0,
+    input_sha256: "",
+    config_sha256: "",
+    engine_version: "",
+    profile_version: "",
+    multi_fault_strategy: "",
+  }
+}
+
+///|
+fn run_batch_job(
+  options : CliOptions,
+  manifest_path : String,
+  job : @core.BatchJob,
+  control : @core.DiagnosticControl,
+) -> BatchJobResult {
+  let input_path = resolve_batch_input(manifest_path, job.input)
+  let source = @fs.read_file_to_string(input_path) catch {
+    @fs.IOError::IOError(message) =>
+      return failed_batch_job(
+        job.id,
+        "input",
+        2,
+        "cannot read '" + input_path + "': " + message,
+      )
+  }
+  let input = @core.parse_diagnostic_input(source) catch {
+    error => {
+      let failure = analysis_failure(error)
+      return failed_batch_job(
+        job.id,
+        failure_category(failure.kind),
+        failure_exit_code(failure.kind),
+        failure.message,
+      )
+    }
+  }
+  let report_progress = fn(progress : @core.DiagnosticProgress) {
+    if options.progress_json {
+      eprintln(
+        Json::object(
+          Map([
+            ("schema", Json::string("griddiagnose.batch-progress.v1")),
+            ("job_id", Json::string(job.id)),
+            ("phase", Json::string(progress.phase)),
+            ("fraction", Json::number(progress.fraction())),
+            (
+              "processed_nodes",
+              Json::number(progress.processed_nodes.to_double()),
+            ),
+            ("total_nodes", Json::number(progress.total_nodes.to_double())),
+          ]),
+        ).stringify(),
+      )
+    }
+  }
+  let strategy = match job.config {
+    Some(value) => value.multi_fault_strategy
+    None => options.multi_fault_strategy
+  }
+  let profile = match job.config {
+    Some(value) => value.profile
+    None => options.profile
+  }
+  let weights = match job.config {
+    Some(value) => value.weights
+    None => options.arbitration_weights
+  }
+  let outcome = @core.run_diagnostic_with_progress(
+    input,
+    multi_fault_strategy=strategy,
+    profile~,
+    weights~,
+    control~,
+    on_progress=report_progress,
+  )
+  match outcome {
+    Ok(report) =>
+      {
+        id: job.id,
+        status: "pass",
+        exit_code: 0,
+        category: "",
+        message: "",
+        trace_id: report.provenance.trace_id,
+        primary_class: report.arbitration.primary_class.to_string(),
+        critical_count: report.critical_count,
+        input_sha256: report.provenance.input_sha256,
+        config_sha256: report.provenance.config_sha256,
+        engine_version: report.provenance.engine_version,
+        profile_version: report.provenance.profile_version,
+        multi_fault_strategy: report.provenance.multi_fault_strategy.to_string(),
+      }
+    Err(@core.DiagnosticCancelled::Cancelled(stage)) =>
+      failed_batch_job(
+        job.id,
+        "cancelled",
+        5,
+        "cancelled during stage '" + stage + "'",
+      )
+  }
+}
+
+///|
+fn execute(options : CliOptions) -> Result[ExecutionOutcome, CliFailure] {
   let source = @fs.read_file_to_string(options.path) catch {
     @fs.IOError::IOError(message) =>
       return Err({
@@ -635,6 +950,44 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
       })
   }
   match options.command {
+    Batch => {
+      let manifest = @core.parse_batch_manifest(source) catch {
+        error => return Err(analysis_failure(error))
+      }
+      let control = match options.cancel_file {
+        Some(path) =>
+          @host.cancel_file_control(@core.DiagnosticControl::new(), path)
+        None => @core.DiagnosticControl::new()
+      }
+      let results : Array[BatchJobResult] = []
+      let mut cancelled = false
+      let mut any_failed = false
+      for job in manifest.jobs {
+        if @core.should_cancel(control) {
+          cancelled = true
+          results.push(
+            failed_batch_job(
+              "__batch__", "cancelled", 5, "cancelled before starting the next job",
+            ),
+          )
+          break
+        }
+        let result = run_batch_job(options, options.path, job, control)
+        if result.status != "pass" {
+          any_failed = true
+        }
+        if result.exit_code == 5 {
+          cancelled = true
+        }
+        results.push(result)
+      }
+      let exit_code = if cancelled { 5 } else if any_failed { 2 } else { 0 }
+      let output = match options.diagnostic_format {
+        Json => batch_json(manifest, results, exit_code)
+        _ => batch_text(manifest, results, exit_code)
+      }
+      Ok({ output, control: Some(control), exit_code, })
+    }
     Diagnose => {
       let input = @core.parse_diagnostic_input(source) catch {
         error => return Err(analysis_failure(error))
@@ -644,43 +997,64 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
           @host.cancel_file_control(@core.DiagnosticControl::new(), path)
         None => @core.DiagnosticControl::new()
       }
-      let outcome = @core.run_diagnostic_with_control(
+      let mut latest_progress : @core.DiagnosticProgress? = None
+      let report_progress = fn(progress) {
+        latest_progress = Some(progress)
+        if options.progress_json {
+          eprintln(progress_to_json(progress))
+        }
+      }
+      let outcome = @core.run_diagnostic_with_progress(
         input,
         multi_fault_strategy=options.multi_fault_strategy,
         profile=options.profile,
         weights=options.arbitration_weights,
         control~,
+        on_progress=report_progress,
       )
       let report = match outcome {
         Ok(value) => value
         Err(@core.DiagnosticCancelled::Cancelled(stage)) =>
-          return Err({
-            kind: Cancelled,
-            message: "diagnostic cancelled during stage '" + stage + "'",
-          })
+          return Err(cancelled_failure(stage))
       }
-      match options.diagnostic_format {
-        Json => Ok(@core.diagnostic_json_string(report))
-        Html => Ok(@core.diagnostic_report_html(report))
-        Csv => Ok(@core.diagnostic_report_csv(report))
+      @core.notify_stage(control, "serialization_before")
+      match latest_progress {
+        Some(progress) => {
+          let progress = progress_at_phase(progress, "serialization_before", 10)
+          if options.progress_json {
+            eprintln(progress_to_json(progress))
+          }
+        }
+        None => ()
+      }
+      if @core.should_cancel(control) {
+        return Err(cancelled_failure("serialization_before"))
+      }
+      let output = match options.diagnostic_format {
+        Json => @core.diagnostic_json_string(report)
+        Html => @core.diagnostic_report_html(report)
+        Csv => @core.diagnostic_report_csv(report)
         Svg =>
           match input.network {
-            Some(network) => Ok(@core.diagnostic_report_svg(report, network))
+            Some(network) => @core.diagnostic_report_svg(report, network)
             None =>
-              Err({
+              return Err({
                 kind: Input,
                 message: "SVG report requires a radial network",
               })
           }
         GeoJson =>
           match input.network {
-            Some(network) =>
-              Ok(@core.diagnostic_report_geojson(report, network))
+            Some(network) => @core.diagnostic_report_geojson(report, network)
             None =>
-              Err({ kind: Input, message: "GeoJSON report requires a network", })
+              return Err({
+                kind: Input,
+                message: "GeoJSON report requires a network",
+              })
           }
-        Text => Ok(diagnostic_text(report))
+        Text => diagnostic_text(report)
       }
+      Ok({ output, control: Some(control), exit_code: 0, })
     }
     Analyze => {
       let document = @core.parse_input(source) catch {
@@ -695,9 +1069,17 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
         error => return Err(analysis_failure(error))
       }
       if options.json_output {
-        Ok(analysis_json(document, result))
+        Ok({
+          output: analysis_json(document, result),
+          control: None,
+          exit_code: 0,
+        })
       } else {
-        Ok(analyze_text(document, result))
+        Ok({
+          output: analyze_text(document, result),
+          control: None,
+          exit_code: 0,
+        })
       }
     }
     Verify => {
@@ -725,9 +1107,13 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
         error => return Err(analysis_failure(error))
       }
       if options.json_output {
-        Ok(@core.restore_json_string(report))
+        Ok({
+          output: @core.restore_json_string(report),
+          control: None,
+          exit_code: 0,
+        })
       } else {
-        Ok(restore_text(report))
+        Ok({ output: restore_text(report), control: None, exit_code: 0, })
       }
     }
   }
@@ -738,6 +1124,7 @@ fn write_output(
   path : String,
   output : String,
   recover_stale_lock : Bool,
+  control : @core.DiagnosticControl?,
 ) -> Result[Unit, CliFailure] {
   if @utf8.encode(output).length() > @core.max_diagnostic_output_bytes {
     return Err({
@@ -750,6 +1137,15 @@ fn write_output(
       kind: Output,
       message: "refusing to overwrite existing output '" + path + "'",
     })
+  }
+  match control {
+    Some(value) => {
+      @core.notify_stage(value, "write_before")
+      if @core.should_cancel(value) {
+        return Err(cancelled_failure("write_before"))
+      }
+    }
+    None => ()
   }
   let lock_path = path + ".griddiagnose.lock"
   if recover_stale_lock && !@host.recover_stale_output_lock(lock_path) {
@@ -785,6 +1181,10 @@ fn write_output(
     })
   }
   @host.release_output_lock(lock_path)
+  match control {
+    Some(value) => @core.notify_stage(value, "write_complete")
+    None => ()
+  }
   Ok(())
 }
 
@@ -827,17 +1227,28 @@ fn main {
     }
   }
   match execute(options) {
-    Ok(output) =>
+    Ok(outcome) =>
       match options.output_path {
         Some(path) =>
-          match write_output(path, output, options.recover_stale_lock) {
-            Ok(_) => ()
+          match
+            write_output(
+              path,
+              outcome.output,
+              options.recover_stale_lock,
+              outcome.control,
+            ) {
+            Ok(_) => if outcome.exit_code != 0 { @env.exit(outcome.exit_code) }
             Err(failure) => {
               print_failure(options.error_json, failure)
               @env.exit(failure_exit_code(failure.kind))
             }
           }
-        None => println(output)
+        None => {
+          println(outcome.output)
+          if outcome.exit_code != 0 {
+            @env.exit(outcome.exit_code)
+          }
+        }
       }
     Err(failure) => {
       print_failure(options.error_json, failure)

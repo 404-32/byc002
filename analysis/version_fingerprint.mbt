@@ -1,5 +1,5 @@
 ///|
-let engine_version : String = "0.13.2"
+let engine_version : String = "0.14.0"
 
 ///|
 pub let input_limit_bytes : Int32 = 2_097_152
@@ -17,6 +17,7 @@ fn network_fingerprint(network : Network) -> String {
     parts.push(hash_text_part(node.id))
     parts.push(hash_text_part(node.label))
     parts.push(node.kind.to_string())
+    parts.push(hash_text_part(node.asset_id))
   }
   for edge in network.edges {
     parts.push("edge")
@@ -24,6 +25,9 @@ fn network_fingerprint(network : Network) -> String {
     parts.push(hash_text_part(edge.from_id))
     parts.push(hash_text_part(edge.to_id))
     parts.push(hash_text_part(edge.section))
+    parts.push(hash_text_part(edge.asset_id))
+    parts.push(hash_text_part(edge.cable_id))
+    parts.push(hash_text_part(edge.cabinet_id))
   }
   parts.join("|")
 }
@@ -42,6 +46,10 @@ fn observation_fingerprint(value : Observation) -> String {
 ///|
 fn phase_reading_fingerprint(value : PhaseReading) -> String {
   hash_text_part(value.node_id) +
+  ":" +
+  hash_text_part(value.source_id) +
+  ":" +
+  hash_text_part(value.asset_id) +
   ":" +
   value.timestamp.to_string() +
   ":" +
@@ -74,7 +82,12 @@ fn voltage_series_fingerprint(value : VoltageSeries) -> String {
 
 ///|
 fn telemetry_series_fingerprint(value : TelemetrySeries) -> String {
-  let parts : Array[String] = [hash_text_part(value.node_id)]
+  let parts : Array[String] = [
+    hash_text_part(value.node_id),
+    hash_text_part(value.source_id),
+    hash_text_part(value.channel_id),
+    hash_text_part(value.asset_id),
+  ]
   for point in value.samples {
     parts.push(point.timestamp.to_string() + ":" + point.value.to_string())
   }

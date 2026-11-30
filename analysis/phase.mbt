@@ -1,6 +1,8 @@
 ///|
 pub(all) struct PhaseReading {
   node_id : String
+  source_id : String
+  asset_id : String
   timestamp : Double
   a_voltage : Double
   b_voltage : Double
@@ -17,10 +19,20 @@ pub fn PhaseReading::new(
   a_voltage : Double,
   b_voltage : Double,
   c_voltage : Double,
+  source_id? : String,
+  asset_id? : String,
   a_current? : Double,
   b_current? : Double,
   c_current? : Double,
 ) -> PhaseReading {
+  let source_id = match source_id {
+    Some(value) if value != "" => value
+    _ => node_id
+  }
+  let asset_id = match asset_id {
+    Some(value) if value != "" => value
+    _ => node_id
+  }
   let a_current = match a_current {
     Some(value) => value
     None => -1.0
@@ -35,6 +47,8 @@ pub fn PhaseReading::new(
   }
   {
     node_id,
+    source_id,
+    asset_id,
     timestamp,
     a_voltage,
     b_voltage,
@@ -53,6 +67,7 @@ pub(all) struct PhaseFinding {
   metric : Double
   affected_phases : Array[String]
   summary : String
+  scope : EvidenceScope
 }
 
 ///|
@@ -64,6 +79,14 @@ pub(all) struct PhaseReport {
 ///|
 fn phase_voltage(value : Double, nominal : Double, ratio : Double) -> Bool {
   value >= ratio * nominal
+}
+
+///|
+fn phase_channel_ids(
+  source_id : String,
+  phases : Array[String],
+) -> Array[String] {
+  phases.map(fn(phase) { source_id + ":voltage:" + phase })
 }
 
 ///|
@@ -162,6 +185,13 @@ pub fn diagnose_phase(
         metric: active.length().to_double(),
         affected_phases: missing,
         summary: "one or more phase voltages are missing",
+        scope: EvidenceScope::new(
+          reading.source_id,
+          reading.timestamp,
+          reading.timestamp,
+          channel_ids=phase_channel_ids(reading.source_id, missing),
+          affected_asset_ids=[reading.asset_id],
+        ),
       })
     } else {
       let unbalance = phase_unbalance(values)
@@ -173,6 +203,13 @@ pub fn diagnose_phase(
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 10%",
+          scope: EvidenceScope::new(
+            reading.source_id,
+            reading.timestamp,
+            reading.timestamp,
+            channel_ids=phase_channel_ids(reading.source_id, ["A", "B", "C"]),
+            affected_asset_ids=[reading.asset_id],
+          ),
         })
       } else if unbalance > profile.unbalance_warning_percent {
         findings.push({
@@ -182,6 +219,13 @@ pub fn diagnose_phase(
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 5%",
+          scope: EvidenceScope::new(
+            reading.source_id,
+            reading.timestamp,
+            reading.timestamp,
+            channel_ids=phase_channel_ids(reading.source_id, ["A", "B", "C"]),
+            affected_asset_ids=[reading.asset_id],
+          ),
         })
       }
       let minimum = match values.get(0) {
@@ -210,6 +254,13 @@ pub fn diagnose_phase(
           metric: 100.0 * (1.0 - min_value / nominal),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is below 90% nominal voltage",
+          scope: EvidenceScope::new(
+            reading.source_id,
+            reading.timestamp,
+            reading.timestamp,
+            channel_ids=phase_channel_ids(reading.source_id, ["A", "B", "C"]),
+            affected_asset_ids=[reading.asset_id],
+          ),
         })
       }
       if max_value > profile.overvoltage_ratio * nominal {
@@ -220,6 +271,13 @@ pub fn diagnose_phase(
           metric: 100.0 * (max_value / nominal - 1.0),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is above 110% nominal voltage",
+          scope: EvidenceScope::new(
+            reading.source_id,
+            reading.timestamp,
+            reading.timestamp,
+            channel_ids=phase_channel_ids(reading.source_id, ["A", "B", "C"]),
+            affected_asset_ids=[reading.asset_id],
+          ),
         })
       }
     }

@@ -3,8 +3,12 @@ priv struct CandidatePlan {
   edge_id : String
   fault_node_id : String
   section : String
+  asset_id : String
+  cable_id : String
+  cabinet_id : String
   mask : Array[Bool]
   affected_meters : Array[String]
+  topology_assumption_ids : Array[String]
 }
 
 ///|
@@ -80,17 +84,35 @@ fn plan_for_node(network : Network, tree : Tree, node : Int32) -> CandidatePlan 
       edge_id: "SOURCE",
       fault_node_id: network.root_id,
       section: "Transformer / feeder",
+      asset_id: network.nodes[node].asset_id,
+      cable_id: "",
+      cabinet_id: "",
       mask: Array::make(network.nodes.length(), true),
       affected_meters: all_meter_ids(network),
+      topology_assumption_ids: network.edges.map(fn(edge) { edge.id }),
     }
   }
   let edge = network.edges[tree.parent_edge[node]]
+  let assumptions : Array[String] = []
+  let mut cursor = node
+  while cursor != tree.root {
+    let path_edge = tree.parent_edge[cursor]
+    if path_edge >= 0 {
+      assumptions.push(network.edges[path_edge].id)
+    }
+    cursor = tree.parent[cursor]
+  }
+  assumptions.sort()
   {
     edge_id: edge.id,
     fault_node_id: network.nodes[node].id,
     section: edge.section,
+    asset_id: edge.asset_id,
+    cable_id: edge.cable_id,
+    cabinet_id: edge.cabinet_id,
     mask: downstream_mask(tree, node),
     affected_meters: downstream_meter_ids(network, tree, node),
+    topology_assumption_ids: assumptions,
   }
 }
 
@@ -152,12 +174,16 @@ fn score_plan(
     edge_id: plan.edge_id,
     fault_node_id: plan.fault_node_id,
     section: plan.section,
+    asset_id: plan.asset_id,
+    cable_id: plan.cable_id,
+    cabinet_id: plan.cabinet_id,
     raw_score,
     confidence: 0.0,
     affected_meter_ids: plan.affected_meters,
     supporting_node_ids: supporting,
     contradicting_node_ids: contradicting,
     blind_node_ids: blind,
+    topology_assumption_ids: plan.topology_assumption_ids,
   }
 }
 

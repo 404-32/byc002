@@ -25,17 +25,27 @@ class AdapterError(ValueError):
 def logical_lines(source: str) -> list[str]:
     result: list[str] = []
     pending = ""
+    continuation = False
     for raw in source.splitlines():
         line = re.split(r"!|//", raw, maxsplit=1)[0].strip()
         if not line:
             continue
-        if line.startswith("~"):
+        if continuation:
+            pending += " " + line.lstrip("~").strip()
+            continuation = False
+        elif line.startswith("~"):
             pending += " " + line[1:].strip()
-            continue
-        if pending:
+        else:
+            if pending:
+                result.append(pending)
+            pending = line
+        if pending.endswith("~"):
+            pending = pending[:-1].strip()
+            continuation = True
+        if not continuation:
             result.append(pending)
-        pending = line
-    if pending:
+            pending = ""
+    if pending and (not result or result[-1] != pending):
         result.append(pending)
     return result
 
@@ -72,6 +82,8 @@ def parse_network(source: str) -> tuple[dict, dict]:
         "switch": 0,
         "load": 0,
         "meter": 0,
+        "device": 0,
+        "state_change": 0,
         "ignored": 0,
     }
 
@@ -83,7 +95,24 @@ def parse_network(source: str) -> tuple[dict, dict]:
     for line in logical_lines(source):
         match = OBJECT_RE.match(line)
         if match is None:
-            if line.lower().startswith(("set ", "redirect ", "compile ", "solve", "show ")):
+            lowered = line.lower()
+            if lowered.startswith(("open ", "close ")):
+                counts["state_change"] += 1
+                continue
+            if lowered.startswith(
+                (
+                    "set ",
+                    "redirect ",
+                    "compile ",
+                    "solve",
+                    "show ",
+                    "plot ",
+                    "export ",
+                    "calcvoltagebases",
+                    "edit ",
+                    "clear",
+                )
+            ):
                 counts["ignored"] += 1
                 continue
             raise AdapterError(f"unsupported statement: {line}")
@@ -105,6 +134,9 @@ def parse_network(source: str) -> tuple[dict, dict]:
                     "from": first,
                     "to": second,
                     "section": name,
+                    "asset_id": values.get("asset") or values.get("name") or name,
+                    "cable_id": values.get("cable") or name,
+                    "cabinet_id": values.get("cabinet") or "",
                 }
             )
             if values.get("switch", "").strip().lower() in {
@@ -126,6 +158,8 @@ def parse_network(source: str) -> tuple[dict, dict]:
                     "from": first,
                     "to": second,
                     "section": name,
+                    "asset_id": values.get("asset") or name,
+                    "cabinet_id": values.get("cabinet") or "",
                 }
             )
             counts["reactor"] += 1
@@ -143,6 +177,8 @@ def parse_network(source: str) -> tuple[dict, dict]:
                         "from": buses[index],
                         "to": buses[index + 1],
                         "section": name,
+                        "asset_id": values.get("asset") or name,
+                        "cabinet_id": values.get("cabinet") or "",
                     }
                 )
             counts["transformer"] += 1
@@ -158,6 +194,21 @@ def parse_network(source: str) -> tuple[dict, dict]:
                 nodes.setdefault(bus, {"id": bus})
                 meter_buses.add(bus)
             counts["meter"] += 1
+        elif kind in {
+            "linecode",
+            "linegeometry",
+            "loadshape",
+            "tshape",
+            "xycurve",
+            "capacitor",
+            "fault",
+            "fuse",
+            "recloser",
+            "regcontrol",
+            "monitor",
+            "generator",
+        }:
+            counts["device"] += 1
         else:
             counts["ignored"] += 1
 
@@ -211,7 +262,8 @@ def main() -> None:
         f"{len(network['nodes'])} nodes, {len(network['edges'])} edges; "
         f"lines={counts['line']}, transformers={counts['transformer']}, "
         f"reactors={counts['reactor']}, switches={counts['switch']}, "
-        f"loads={counts['load']}, meters={counts['meter']}",
+        f"loads={counts['load']}, meters={counts['meter']}, "
+        f"devices={counts['device']}, state_changes={counts['state_change']}",
         file=__import__("sys").stderr,
     )
 

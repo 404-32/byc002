@@ -17,7 +17,29 @@
         "required": ["id", "input"],
         "properties": {
           "id": {"type": "string", "minLength": 1, "maxLength": 128},
-          "input": {"type": "string", "minLength": 1, "maxLength": 512}
+          "input": {"type": "string", "minLength": 1, "maxLength": 512},
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "multi_fault_strategy": {"enum": ["greedy", "set-cover"]},
+              "profile_version": {"type": "string", "minLength": 1, "maxLength": 128},
+              "phase_present_ratio": {"type": "number", "exclusiveMinimum": 0},
+              "unbalance_warning_percent": {"type": "number", "minimum": 0},
+              "unbalance_critical_percent": {"type": "number", "minimum": 0},
+              "undervoltage_ratio": {"type": "number", "exclusiveMinimum": 0},
+              "overvoltage_ratio": {"type": "number", "exclusiveMinimum": 0},
+              "sag_ratio": {"type": "number", "exclusiveMinimum": 0},
+              "swell_ratio": {"type": "number", "exclusiveMinimum": 0},
+              "minimum_event_duration_sec": {"type": "number", "exclusiveMinimum": 0},
+              "stale_after_sec": {"type": "number", "exclusiveMinimum": 0},
+              "stuck_window_sec": {"type": "number", "exclusiveMinimum": 0},
+              "supply_scale": {"type": "number", "minimum": 0},
+              "measurement_scale": {"type": "number", "minimum": 0},
+              "topology_scale": {"type": "number", "minimum": 0},
+              "model_scale": {"type": "number", "minimum": 0}
+            }
+          }
         }
       }
     }

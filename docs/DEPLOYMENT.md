@@ -85,6 +85,8 @@ Log:
 - top candidate and confidence;
 - warning codes;
 - engine version;
+- progress phase, processed nodes/samples, and cancellation state;
+- finding channel, exact time interval, asset, and topology-assumption scope;
 - whether an operator accepted or rejected the recommendation.
 
 Do not log customer names or addresses in the core engine. Meter IDs are

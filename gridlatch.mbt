@@ -28,6 +28,7 @@ pub using @analysis {
   type Tree,
   type TopologyAssessment,
   type FaultHypothesis,
+  type CandidateRelationship,
   type MultiFaultReport,
   type MultiFaultStrategy,
   type PhaseReading,
@@ -48,11 +49,13 @@ pub using @analysis {
   type ArbitrationWeights,
   type DiagnosticInput,
   type DiagnosticReport,
+  type EvidenceScope,
   type DiagnosticProvenance,
   type InspectionAction,
   type DiagnosticActionPlan,
   type DiagnosticControl,
   type DiagnosticCancelled,
+  type DiagnosticProgress,
   input_limit_bytes,
   diagnostic_input_fingerprint_text,
   plan_inspection_actions,
@@ -60,6 +63,7 @@ pub using @analysis {
   should_cancel,
   notify_stage,
   run_diagnostic_with_control,
+  run_diagnostic_with_progress,
   build_tree,
   downstream_mask,
   downstream_meter_ids,
@@ -69,6 +73,7 @@ pub using @analysis {
   verify_restoration,
   infer_multiple_faults,
   infer_multiple_faults_set_cover,
+  compare_candidate_evidence,
   diagnose_phase,
   diagnose_power_quality,
   diagnose_telemetry,
@@ -81,9 +86,15 @@ pub using @analysis {
 pub using @io {
   type InputDocument,
   type DiagnosticSnapshot,
+  type BatchJob,
+  type BatchJobConfig,
+  type BatchManifest,
   max_diagnostic_output_bytes,
+  max_batch_manifest_bytes,
+  max_batch_jobs,
   parse_input,
   parse_diagnostic_input,
+  parse_batch_manifest,
   network_to_json,
   observations_to_json,
   result_to_json,
@@ -104,5 +115,5 @@ pub using @io {
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.13.2"
+  "0.14.0"
 }

@@ -132,11 +132,15 @@ def score(report: dict, affected: set[str], truth_edges: set[str]) -> dict:
         for meter_id in fault["newly_explained_meter_ids"]
     }
     predicted_edges = {fault["candidate"]["edge_id"] for fault in report["faults"]}
+    relationship_count = len(report.get("candidate_relationships", []))
     return {
         "coverage": len(covered & affected) / len(affected),
         "exact_components": predicted_edges == truth_edges,
         "fault_count": len(report["faults"]),
         "predicted_edges": sorted(predicted_edges),
+        "relationship_count": relationship_count,
+        "relationships_blocked": len(report["faults"]) > 1
+        and relationship_count == 0,
     }
 
 
@@ -177,6 +181,13 @@ def main() -> None:
             / len(results),
             "mean_fault_count": sum(item["fault_count"] for item in results)
             / len(results),
+            "mean_candidate_relationships": sum(
+                item["relationship_count"] for item in results
+            )
+            / len(results),
+            "multi_fault_without_relationships": sum(
+                item["relationships_blocked"] for item in results
+            ),
         }
 
     print(
@@ -200,6 +211,11 @@ def main() -> None:
         for result in summary.values()
     ):
         raise SystemExit(1)
+    if any(
+        result["multi_fault_without_relationships"] != 0
+        for result in summary.values()
+    ):
+        raise SystemExit("multi-fault evidence relationships were missing")
 
 
 if __name__ == "__main__":

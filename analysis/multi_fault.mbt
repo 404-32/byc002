@@ -11,6 +11,19 @@ pub(all) struct MultiFaultReport {
   residual_outage_meter_ids : Array[String]
   iterations : Int32
   warnings : Array[String]
+  candidate_relationships : Array[CandidateRelationship]
+}
+
+///|
+pub(all) struct CandidateRelationship {
+  left_edge_id : String
+  right_edge_id : String
+  shared_affected_meter_ids : Array[String]
+  left_only_affected_meter_ids : Array[String]
+  right_only_affected_meter_ids : Array[String]
+  shared_topology_assumption_ids : Array[String]
+  left_only_topology_assumption_ids : Array[String]
+  right_only_topology_assumption_ids : Array[String]
 }
 
 ///|
@@ -21,6 +34,81 @@ fn contains_string(values : Array[String], target : String) -> Bool {
     }
   }
   false
+}
+
+///|
+fn shared_ids(left : Array[String], right : Array[String]) -> Array[String] {
+  let result : Array[String] = []
+  for value in left {
+    if right.contains(value) && !result.contains(value) {
+      result.push(value)
+    }
+  }
+  result.sort()
+  result
+}
+
+///|
+fn left_only_ids(left : Array[String], right : Array[String]) -> Array[String] {
+  let result = left.filter(fn(value) { !right.contains(value) })
+  result.sort()
+  result
+}
+
+///|
+/// Explain how two fault candidates overlap without collapsing their evidence.
+/// Shared topology assumptions show which conclusions would fail together if a
+/// registered upstream relation were wrong.
+pub fn compare_candidate_evidence(
+  left : Candidate,
+  right : Candidate,
+) -> CandidateRelationship {
+  {
+    left_edge_id: left.edge_id,
+    right_edge_id: right.edge_id,
+    shared_affected_meter_ids: shared_ids(
+      left.affected_meter_ids,
+      right.affected_meter_ids,
+    ),
+    left_only_affected_meter_ids: left_only_ids(
+      left.affected_meter_ids,
+      right.affected_meter_ids,
+    ),
+    right_only_affected_meter_ids: left_only_ids(
+      right.affected_meter_ids,
+      left.affected_meter_ids,
+    ),
+    shared_topology_assumption_ids: shared_ids(
+      left.topology_assumption_ids,
+      right.topology_assumption_ids,
+    ),
+    left_only_topology_assumption_ids: left_only_ids(
+      left.topology_assumption_ids,
+      right.topology_assumption_ids,
+    ),
+    right_only_topology_assumption_ids: left_only_ids(
+      right.topology_assumption_ids,
+      left.topology_assumption_ids,
+    ),
+  }
+}
+
+///|
+fn candidate_relationships(
+  faults : Array[FaultHypothesis],
+) -> Array[CandidateRelationship] {
+  let result : Array[CandidateRelationship] = []
+  for left in 0..<faults.length() {
+    for right in (left + 1)..<faults.length() {
+      result.push(
+        compare_candidate_evidence(
+          faults[left].candidate,
+          faults[right].candidate,
+        ),
+      )
+    }
+  }
+  result
 }
 
 ///|
@@ -144,7 +232,13 @@ pub fn infer_multiple_faults(
       "fault limit reached with unexplained outage evidence remaining",
     )
   }
-  { faults, residual_outage_meter_ids: residual, iterations, warnings, }
+  {
+    faults,
+    residual_outage_meter_ids: residual,
+    iterations,
+    warnings,
+    candidate_relationships: candidate_relationships(faults),
+  }
 }
 
 ///|
@@ -309,5 +403,11 @@ pub fn infer_multiple_faults_set_cover(
       "fault limit reached with unexplained outage evidence remaining",
     )
   }
-  { faults, residual_outage_meter_ids: residual, iterations, warnings, }
+  {
+    faults,
+    residual_outage_meter_ids: residual,
+    iterations,
+    warnings,
+    candidate_relationships: candidate_relationships(faults),
+  }
 }

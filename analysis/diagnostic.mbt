@@ -139,11 +139,90 @@ pub fn run_diagnostic_with_control(
   weights? : ArbitrationWeights,
   control? : DiagnosticControl,
 ) -> Result[DiagnosticReport, DiagnosticCancelled] {
+  let strategy = match multi_fault_strategy {
+    Some(value) => value
+    None => Greedy
+  }
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
+  let weights = match weights {
+    Some(value) => value
+    None => ArbitrationWeights::default()
+  }
   let control = match control {
     Some(value) => value
     None => DiagnosticControl::new()
   }
-  match cancellation_checkpoint(control, "input") {
+  run_diagnostic_with_progress(
+    input,
+    multi_fault_strategy=strategy,
+    profile~,
+    weights~,
+    control~,
+    on_progress=fn(_progress) { () },
+  )
+}
+
+///|
+/// Run the engine with both cooperative cancellation and monotonic progress
+/// snapshots. Every phase publishes processed object and sample counts before
+/// checking cancellation, so a caller can distinguish observed progress from
+/// an untouched queued task.
+pub fn run_diagnostic_with_progress(
+  input : DiagnosticInput,
+  multi_fault_strategy? : MultiFaultStrategy,
+  profile? : DiagnosticProfile,
+  weights? : ArbitrationWeights,
+  control? : DiagnosticControl,
+  on_progress? : (DiagnosticProgress) -> Unit,
+) -> Result[DiagnosticReport, DiagnosticCancelled] {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_progress = match on_progress {
+    Some(value) => value
+    None => fn(_progress) { () }
+  }
+  let total_nodes = match input.network {
+    Some(network) => network.nodes.length()
+    None => 0
+  }
+  let total_observations = input.outage_observations.length()
+  let phase_sample_count = input.phase_readings.length()
+  let voltage_sample_count = input.voltage_series.fold(init=0, fn(
+    accumulator,
+    item,
+  ) {
+    accumulator + item.samples.length()
+  })
+  let telemetry_sample_count = input.telemetry_series.fold(init=0, fn(
+    accumulator,
+    item,
+  ) {
+    accumulator + item.samples.length()
+  })
+  let total_samples = phase_sample_count +
+    voltage_sample_count +
+    telemetry_sample_count
+  let total_steps = 10
+  let input_progress : DiagnosticProgress = {
+    phase: "input",
+    current_model: "all",
+    current_object_id: "",
+    completed_steps: 1,
+    total_steps,
+    processed_nodes: 0,
+    total_nodes,
+    processed_observations: 0,
+    total_observations,
+    processed_samples: 0,
+    total_samples,
+    remaining_steps: total_steps - 1,
+  }
+  match progress_checkpoint(control, on_progress, input_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
@@ -170,7 +249,24 @@ pub fn run_diagnostic_with_control(
       )
     None => None
   }
-  match cancellation_checkpoint(control, "topology") {
+  let topology_progress : DiagnosticProgress = {
+    phase: "topology",
+    current_model: "topology",
+    current_object_id: match input.network {
+      Some(network) => network.root_id
+      None => ""
+    },
+    completed_steps: 2,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: 0,
+    total_observations,
+    processed_samples: 0,
+    total_samples,
+    remaining_steps: total_steps - 2,
+  }
+  match progress_checkpoint(control, on_progress, topology_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
@@ -206,17 +302,80 @@ pub fn run_diagnostic_with_control(
     }
     _ => None
   }
-  match cancellation_checkpoint(control, "outage") {
+  let outage_progress : DiagnosticProgress = {
+    phase: "outage",
+    current_model: "outage",
+    current_object_id: match outage {
+      Some(report) =>
+        match report.faults.get(0) {
+          Some(fault) => fault.candidate.edge_id
+          None => ""
+        }
+      None => ""
+    },
+    completed_steps: 3,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: 0,
+    total_samples,
+    remaining_steps: total_steps - 3,
+  }
+  match progress_checkpoint(control, on_progress, outage_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
   let phase = diagnose_phase(input.phase_readings, profile~)
-  match cancellation_checkpoint(control, "phase") {
+  let phase_progress : DiagnosticProgress = {
+    phase: "phase",
+    current_model: "phase",
+    current_object_id: match phase.findings.get(0) {
+      Some(finding) => finding.node_id
+      None =>
+        match input.phase_readings.get(0) {
+          Some(reading) => reading.node_id
+          None => ""
+        }
+    },
+    completed_steps: 4,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: phase_sample_count,
+    total_samples,
+    remaining_steps: total_steps - 4,
+  }
+  match progress_checkpoint(control, on_progress, phase_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
   let power_quality = diagnose_power_quality(input.voltage_series, profile~)
-  match cancellation_checkpoint(control, "power_quality") {
+  let power_quality_progress : DiagnosticProgress = {
+    phase: "power_quality",
+    current_model: "power_quality",
+    current_object_id: match power_quality.events.get(0) {
+      Some(event) => event.source_id
+      None =>
+        match input.voltage_series.get(0) {
+          Some(series) => series.source_id
+          None => ""
+        }
+    },
+    completed_steps: 5,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: phase_sample_count + voltage_sample_count,
+    total_samples,
+    remaining_steps: total_steps - 5,
+  }
+  match progress_checkpoint(control, on_progress, power_quality_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
@@ -226,7 +385,32 @@ pub fn run_diagnostic_with_control(
     input.analysis_time,
     profile~,
   )
-  match cancellation_checkpoint(control, "telemetry") {
+  let telemetry_progress : DiagnosticProgress = {
+    phase: "telemetry",
+    current_model: "telemetry",
+    current_object_id: match telemetry.findings.get(0) {
+      Some(finding) => finding.node_id
+      None =>
+        match input.telemetry_series.get(0) {
+          Some(series) => series.node_id
+          None =>
+            match input.topology_links.get(0) {
+              Some(link) => link.node_id
+              None => ""
+            }
+        }
+    },
+    completed_steps: 6,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: total_samples,
+    total_samples,
+    remaining_steps: total_steps - 6,
+  }
+  match progress_checkpoint(control, on_progress, telemetry_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
@@ -240,7 +424,28 @@ pub fn run_diagnostic_with_control(
     voltage_series=input.voltage_series,
     weights~,
   )
-  match cancellation_checkpoint(control, "arbitration") {
+  let arbitration_progress : DiagnosticProgress = {
+    phase: "arbitration",
+    current_model: "joint_arbitration",
+    current_object_id: match arbitration.causes.get(0) {
+      Some(cause) =>
+        match cause.subject_ids.get(0) {
+          Some(subject) => subject
+          None => ""
+        }
+      None => ""
+    },
+    completed_steps: 7,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: total_samples,
+    total_samples,
+    remaining_steps: total_steps - 7,
+  }
+  match progress_checkpoint(control, on_progress, arbitration_progress) {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
@@ -285,6 +490,31 @@ pub fn run_diagnostic_with_control(
     input.phase_readings,
     arbitration,
   )
+  let action_progress : DiagnosticProgress = {
+    phase: "action_plan",
+    current_model: "action_optimization",
+    current_object_id: match action_plan.actions.get(0) {
+      Some(action) =>
+        match action.target_ids.get(0) {
+          Some(target) => target
+          None => ""
+        }
+      None => ""
+    },
+    completed_steps: 8,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: total_samples,
+    total_samples,
+    remaining_steps: total_steps - 8,
+  }
+  match progress_checkpoint(control, on_progress, action_progress) {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let input_sha256 = sha256_hex(diagnostic_input_fingerprint_text(input))
   let config_text = "contract=griddiagnose.diagnosis.v1;" +
     "schema=griddiagnose.input.v1;" +
@@ -315,6 +545,42 @@ pub fn run_diagnostic_with_control(
     "," +
     weights.model_scale.to_string(),
   )
+  let provenance_progress : DiagnosticProgress = {
+    phase: "provenance",
+    current_model: "provenance",
+    current_object_id: "gd-" + input_sha256[:16].to_owned(),
+    completed_steps: 9,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: total_samples,
+    total_samples,
+    remaining_steps: total_steps - 9,
+  }
+  match progress_checkpoint(control, on_progress, provenance_progress) {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
+  let completed_progress : DiagnosticProgress = {
+    phase: "analysis_complete",
+    current_model: "all",
+    current_object_id: "",
+    completed_steps: 10,
+    total_steps,
+    processed_nodes: total_nodes,
+    total_nodes,
+    processed_observations: total_observations,
+    total_observations,
+    processed_samples: total_samples,
+    total_samples,
+    remaining_steps: 0,
+  }
+  match progress_checkpoint(control, on_progress, completed_progress) {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   Ok({
     version: engine_version,
     analysis_time: input.analysis_time,

@@ -6,8 +6,10 @@ import {
 supported_targets = "js+native"
 
 options(
+  "native-stub": [ "output_publish_native.c" ],
   targets: {
     "output_lock_js.mbt": [ "js" ],
     "output_lock_native.mbt": [ "native" ],
+    "output_lock_native_wbtest.mbt": [ "native" ],
   },
 )

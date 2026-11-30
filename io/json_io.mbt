@@ -213,21 +213,23 @@ fn parse_node(value : Json) -> Node raise AnalysisError {
   let object = object_of(value)
   ensure_fields(
     object,
-    ["id", "kind", "label", "longitude", "latitude"],
+    ["id", "kind", "label", "asset_id", "longitude", "latitude"],
     "network.nodes[]",
   )
   let id = required_string(object, "id")
   require_identifier(id, "node id")
   let kind = parse_node_kind(required_string(object, "kind"))
   let label = optional_string(object, "label")
+  let asset_id = optional_string(object, "asset_id")
   let longitude = optional_number_value(object, "longitude")
   let latitude = optional_number_value(object, "latitude")
   match (longitude, latitude) {
     (Some(lon), Some(lat)) if lon >= -180.0 &&
       lon <= 180.0 &&
       lat >= -90.0 &&
-      lat <= 90.0 => Node::new(id, kind, label?, longitude=lon, latitude=lat)
-    (None, None) => Node::new(id, kind, label?)
+      lat <= 90.0 =>
+      Node::new(id, kind, label?, asset_id?, longitude=lon, latitude=lat)
+    (None, None) => Node::new(id, kind, label?, asset_id?)
     _ =>
       raise AnalysisError::InvalidInput(
         "node '" + id + "' requires paired finite longitude/latitude in range",
@@ -238,7 +240,11 @@ fn parse_node(value : Json) -> Node raise AnalysisError {
 ///|
 fn parse_edge(value : Json) -> Edge raise AnalysisError {
   let object = object_of(value)
-  ensure_fields(object, ["id", "from", "to", "section"], "network.edges[]")
+  ensure_fields(
+    object,
+    ["id", "from", "to", "section", "asset_id", "cable_id", "cabinet_id"],
+    "network.edges[]",
+  )
   let id = required_string(object, "id")
   require_identifier(id, "edge id")
   let from_id = required_string(object, "from")
@@ -246,9 +252,21 @@ fn parse_edge(value : Json) -> Edge raise AnalysisError {
   require_identifier(from_id, "edge source")
   require_identifier(to_id, "edge target")
   let section = optional_string(object, "section")
+  let asset_id = optional_string(object, "asset_id")
+  let cable_id = optional_string(object, "cable_id")
+  let cabinet_id = optional_string(object, "cabinet_id")
   match section {
-    Some(value) => Edge::new(id, from_id, to_id, section=value)
-    None => Edge::new(id, from_id, to_id)
+    Some(value) =>
+      Edge::new(
+        id,
+        from_id,
+        to_id,
+        section=value,
+        asset_id?,
+        cable_id?,
+        cabinet_id?,
+      )
+    None => Edge::new(id, from_id, to_id, asset_id?, cable_id?, cabinet_id?)
   }
 }
 
@@ -362,6 +380,7 @@ fn node_json(node : Node) -> Json {
     ("id", Json::string(node.id)),
     ("label", Json::string(node.label)),
     ("kind", Json::string(node.kind.to_string())),
+    ("asset_id", Json::string(node.asset_id)),
   ])
   match (node.longitude, node.latitude) {
     (Some(longitude), Some(latitude)) => {
@@ -381,6 +400,9 @@ fn edge_json(edge : Edge) -> Json {
       ("from", Json::string(edge.from_id)),
       ("to", Json::string(edge.to_id)),
       ("section", Json::string(edge.section)),
+      ("asset_id", Json::string(edge.asset_id)),
+      ("cable_id", Json::string(edge.cable_id)),
+      ("cabinet_id", Json::string(edge.cabinet_id)),
     ]),
   )
 }
@@ -420,12 +442,19 @@ fn candidate_json(candidate : Candidate) -> Json {
       ("edge_id", Json::string(candidate.edge_id)),
       ("fault_node_id", Json::string(candidate.fault_node_id)),
       ("section", Json::string(candidate.section)),
+      ("asset_id", Json::string(candidate.asset_id)),
+      ("cable_id", Json::string(candidate.cable_id)),
+      ("cabinet_id", Json::string(candidate.cabinet_id)),
       ("raw_score", Json::number(candidate.raw_score)),
       ("confidence", Json::number(candidate.confidence)),
       ("affected_meter_ids", strings_json(candidate.affected_meter_ids)),
       ("supporting_node_ids", strings_json(candidate.supporting_node_ids)),
       ("contradicting_node_ids", strings_json(candidate.contradicting_node_ids)),
       ("blind_node_ids", strings_json(candidate.blind_node_ids)),
+      (
+        "topology_assumption_ids",
+        strings_json(candidate.topology_assumption_ids),
+      ),
     ]),
   )
 }

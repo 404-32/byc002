@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "analysis_time": 520,
   "critical_count": 1,
   "warning_count": 0,
@@ -17,7 +17,19 @@
         "affected_phases": [
           "C"
         ],
-        "summary": "one or more phase voltages are missing"
+        "summary": "one or more phase voltages are missing",
+        "evidence_scope": {
+          "measurement_source_id": "M1:ami",
+          "channel_ids": [
+            "M1:ami:voltage:C"
+          ],
+          "affected_asset_ids": [
+            "M1"
+          ],
+          "start_time": 520,
+          "end_time": 520,
+          "topology_assumption_ids": []
+        }
       }
     ],
     "warnings": []
@@ -88,15 +100,15 @@
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.13.2",
+    "engine_version": "0.14.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
-    "input_sha256": "155b271f456e1aeb0c0caf821d3183309293ab4a53d6d2d56465e8f742be5b1c",
-    "config_sha256": "f11d8327c036e397544b9ee8ec386cd39f19f5a5f68223982fed8ce7f52a520c",
+    "input_sha256": "8ef2f09237d85860434f447597f9b01909e1a94ab3f3182af55aaf2ac87cf9ed",
+    "config_sha256": "7a71778da904690433be11c26a4c744543886d3148cf59eb4a600f18f0df8de2",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",
-    "trace_id": "gd-155b271f456e1aeb"
+    "trace_id": "gd-8ef2f09237d85860"
   },
   "topology": {
     "status": "radial",
@@ -112,6 +124,7 @@
     "faults": [],
     "residual_outage_meter_ids": [],
     "iterations": 1,
-    "warnings": []
+    "warnings": [],
+    "candidate_relationships": []
   }
 }

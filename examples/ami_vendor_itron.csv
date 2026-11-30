@@ -1,0 +1,3 @@
+MeterID,ReadTime,ServicePointStatus,VoltageA,VoltageB,VoltageC,CurrentA,CurrentB,CurrentC,CollectorId,PhaseCode,AssetId
+M1,100,ON,230,230,0,3.1,2.9,0,HE-01,A,METER-ASSET-1
+M2,100,LOST,230,230,230,0,0,0,HE-01,A,METER-ASSET-2

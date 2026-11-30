@@ -17,6 +17,7 @@ using @model {
 using @analysis {
   type TopologyAssessment,
   type FaultHypothesis,
+  type CandidateRelationship,
   type MultiFaultReport,
   type PhaseReading,
   type PhaseFinding,
@@ -27,6 +28,7 @@ using @analysis {
   type TelemetrySeries,
   type TopologyLinkObservation,
   type TelemetryFinding,
+  type EvidenceScope,
   type CauseHypothesis,
   type EvidenceContribution,
   type CausalArbitration,

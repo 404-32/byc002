@@ -25,6 +25,18 @@ existing labels are reliable.
   failure isolation, and cross-platform consistency checks.
 - Added exact-toolchain recording and graph/time invariance regression tests.
 
+## Completed in 0.14.0
+
+- Replaced Native direct final-path writes with staged, synchronized,
+  no-overwrite publication and Windows/Linux publication tests.
+- Added monotonic progress work accounting and `--progress-json`.
+- Moved batch replay into the MoonBit CLI with global cancellation and
+  per-job provenance.
+- Added measurement-channel, time, asset, and topology-assumption evidence
+  scopes; added candidate evidence intersections and differences.
+- Added multi-vendor AMI mappings, large AMI/CIM/OpenDSS replays, and a
+  501-variant external interoperability matrix.
+
 ## Completed in 0.11.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
@@ -57,13 +69,10 @@ existing labels are reliable.
 
 ## Next: contract and integration
 
-1. Add input-size and elapsed-time reporting to CLI success metadata.
-2. Expand the OpenDSS subset to additional standard feeder assets and Redirect
-   file expansion.
-3. Deploy the browser-tested demo with its live MoonBit Worker through GitHub
-   Pages.
-4. Split the root package into public model, analysis, IO, and host packages
-   once the 0.8 API contract is stable.
+1. Add elapsed-time reporting alongside byte and work accounting.
+2. Add recursive Redirect file expansion with cycle and path-escape bounds.
+3. Validate AMI mappings against additional anonymized utility exports.
+4. Add asset inventory reconciliation against GIS keys and maintenance records.
 
 ## Next: diagnostic depth
 
@@ -79,8 +88,8 @@ existing labels are reliable.
 
 ## Next: robustness
 
-1. Add generated time-series property tests.
-2. Add malformed/truncated JSON and resource-boundary tests.
+1. Add generated time-series property tests with varied event gaps.
+2. Add process-kill fault injection at every staged-publication boundary.
 3. Add multi-host benchmark runs for gateway sizing.
 
 ## Explicit non-goals

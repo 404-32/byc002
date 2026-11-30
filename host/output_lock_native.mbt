@@ -14,20 +14,55 @@ pub fn release_output_lock(path : String) -> Unit {
 }
 
 ///|
-/// Native fallback is protected by the CLI lock. The standard filesystem
-/// package currently exposes no portable rename/link primitive for a stronger
-/// crash-atomic publication contract.
+/// Native publication uses a same-directory staging file followed by an
+/// operating-system no-overwrite publish. The C stub synchronizes the staged
+/// bytes and the containing directory before reporting success.
+#borrow(staged_path, target_path)
+extern "C" fn publish_staged_output_ffi(
+  staged_path : String,
+  target_path : String,
+) -> Int32 = "griddiagnose_publish_staged_output"
+
+///|
+fn native_stage_path(path : String) -> String {
+  path + ".griddiagnose-stage"
+}
+
+///|
 pub fn write_new_atomic_file(path : String, content : String) -> Bool {
   if @fs.path_exists(path) {
     return false
   }
-  @fs.write_string_to_file(path, content) catch {
-    @fs.IOError::IOError(_) => return false
+  let staged_path = native_stage_path(path)
+  @fs.write_string_to_file(staged_path, content) catch {
+    @fs.IOError::IOError(_) => {
+      @fs.remove_file(staged_path) catch {
+        @fs.IOError::IOError(_) => ()
+      }
+      return false
+    }
   }
-  true
+  let published = publish_staged_output_ffi(staged_path, path) == 0
+  if published {
+    true
+  } else {
+    @fs.remove_file(staged_path) catch {
+      @fs.IOError::IOError(_) => ()
+    }
+    false
+  }
 }
 
 ///|
-pub fn recover_abandoned_output_stages(_target_path : String) -> Bool {
+/// Remove a staging file left by an interrupted process. It is safe to remove
+/// only after the caller has explicitly reclaimed the target lock.
+pub fn recover_abandoned_output_stages(target_path : String) -> Bool {
+  let staged_path = native_stage_path(target_path)
+  if !@fs.path_exists(staged_path) {
+    return true
+  }
+  @fs.remove_file(staged_path) catch {
+    @fs.IOError::IOError(_) => return false
+  }
   true
 }

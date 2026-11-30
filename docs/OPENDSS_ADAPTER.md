@@ -13,7 +13,11 @@ documented subset of OpenDSS topology commands into a GridDiagnose network.
 - `New Load.<name> ... bus1=<bus>`; load buses become meter nodes
 - `New EnergyMeter.<name> ... bus1=<bus>`; optional meter-node annotation
 - `Set`, `Redirect`, `Compile`, `Solve`, and `Show` are counted but ignored
-- `~` continuation lines and `!` / `//` comments are accepted
+- trailing/leading `~` continuation syntax and `!` / `//` comments are accepted
+- `Open`, `Close`, and `Edit` commands are recognized as state/edit operations
+- common non-topology objects such as LineCode, XYCurve, Capacitor, Fault,
+  Fuse, Recloser, RegControl, Monitor, and Generator are counted and skipped
+- line `asset`, `cable`, and `cabinet` properties are retained for findings
 
 Phase suffixes such as `M2.1.2.3` are reduced to the physical bus name `M2`.
 
@@ -59,8 +63,8 @@ and verifies both the fault section and `supply_fault` classification.
 The simulation includes voltage and load current. At the opened service, M2
 voltage and all phase currents collapse while M1/M3 evidence remains live.
 `scripts/verify_opendss_large_scale.py` repeats the method on a generated
-600-bus feeder, opening line 400 and requiring downstream voltage collapse,
-upstream voltage retention, and localization to `E.L400`.
+1,500-bus feeder, opening line 1000 and requiring downstream voltage collapse,
+upstream voltage retention, localization to `E.L1000`, and cable retention.
 
 ## Third-party engine interoperability
 

@@ -12,7 +12,9 @@ CIM/RDF topology subset.
 - `cim:ConnectivityNode` or `cim:TopologicalNode`.
 
 Each line must have exactly two terminals. The adapter requires exactly one
-equivalent-injection source bus and at least one line segment.
+equivalent-injection source bus and at least one line segment. Equipment names
+are retained as node/edge asset IDs and line names are also exported as cable
+IDs.
 
 ## Limits
 
@@ -36,3 +38,7 @@ python scripts/verify_cim_adapter.py \
 
 The check imports `examples/cim_lv_subset.xml`, runs the real CLI, and verifies
 that the M2 outage localizes to the corresponding CIM line segment.
+
+`scripts/verify_cim_large_scale.py --nodes 1000` additionally imports 999
+ACLineSegments, verifies cable identities, and replays a 1,000-node outage
+through the real CLI.

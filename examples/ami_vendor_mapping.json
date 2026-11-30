@@ -1,0 +1,23 @@
+{
+  "schema": "griddiagnose.ami-mapping.v1",
+  "columns": {
+    "node_id": "MeterID",
+    "timestamp": "ReadTime",
+    "state": "ServicePointStatus",
+    "a_voltage": "VoltageA",
+    "b_voltage": "VoltageB",
+    "c_voltage": "VoltageC",
+    "a_current": "CurrentA",
+    "b_current": "CurrentB",
+    "c_current": "CurrentC",
+    "source_id": "CollectorId",
+    "phase": "PhaseCode",
+    "asset_id": "AssetId"
+  },
+  "states": {
+    "ON": "energized",
+    "OFF": "outage",
+    "LOST": "outage",
+    "BLIND": "unknown"
+  }
+}

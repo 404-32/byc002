@@ -86,7 +86,11 @@ fn parse_telemetry_point(value : Json) -> TelemetryPoint raise AnalysisError {
 ///|
 fn parse_telemetry_series(value : Json) -> TelemetrySeries raise AnalysisError {
   let object = object_of(value)
-  ensure_fields(object, ["node_id", "samples"], "telemetry_series[]")
+  ensure_fields(
+    object,
+    ["node_id", "source_id", "channel_id", "asset_id", "samples"],
+    "telemetry_series[]",
+  )
   let samples : Array[TelemetryPoint] = []
   for
     sample in bounded_array(
@@ -98,7 +102,10 @@ fn parse_telemetry_series(value : Json) -> TelemetrySeries raise AnalysisError {
   }
   let node_id = required_string(object, "node_id")
   require_identifier(node_id, "telemetry-series node id")
-  TelemetrySeries::new(node_id, samples)
+  let source_id = optional_string(object, "source_id")
+  let channel_id = optional_string(object, "channel_id")
+  let asset_id = optional_string(object, "asset_id")
+  TelemetrySeries::new(node_id, samples, source_id?, channel_id?, asset_id?)
 }
 
 ///|
@@ -108,18 +115,22 @@ fn parse_phase_reading(value : Json) -> PhaseReading raise AnalysisError {
     object,
     [
       "node_id", "timestamp", "a_voltage", "b_voltage", "c_voltage", "a_current",
-      "b_current", "c_current",
+      "b_current", "c_current", "source_id", "asset_id",
     ],
     "phase_readings[]",
   )
   let node_id = required_string(object, "node_id")
   require_identifier(node_id, "phase-reading node id")
+  let source_id = optional_string(object, "source_id")
+  let asset_id = optional_string(object, "asset_id")
   PhaseReading::new(
     node_id,
     required_number(object, "timestamp"),
     required_non_negative_number(object, "a_voltage"),
     required_non_negative_number(object, "b_voltage"),
     required_non_negative_number(object, "c_voltage"),
+    source_id?,
+    asset_id?,
     a_current=optional_optional_current(object, "a_current"),
     b_current=optional_optional_current(object, "b_current"),
     c_current=optional_optional_current(object, "c_current"),
@@ -233,6 +244,8 @@ fn phase_reading_json(reading : PhaseReading) -> Json {
   Json::object(
     Map([
       ("node_id", Json::string(reading.node_id)),
+      ("source_id", Json::string(reading.source_id)),
+      ("asset_id", Json::string(reading.asset_id)),
       ("timestamp", Json::number(reading.timestamp)),
       ("a_voltage", Json::number(reading.a_voltage)),
       ("b_voltage", Json::number(reading.b_voltage)),
@@ -274,6 +287,9 @@ fn telemetry_series_json(series : TelemetrySeries) -> Json {
   Json::object(
     Map([
       ("node_id", Json::string(series.node_id)),
+      ("source_id", Json::string(series.source_id)),
+      ("channel_id", Json::string(series.channel_id)),
+      ("asset_id", Json::string(series.asset_id)),
       (
         "samples",
         Json::array(
@@ -343,6 +359,28 @@ fn phase_finding_json(finding : PhaseFinding) -> Json {
       ("metric", Json::number(finding.metric)),
       ("affected_phases", strings_json(finding.affected_phases)),
       ("summary", Json::string(finding.summary)),
+      (
+        "evidence_scope",
+        Json::object(
+          Map([
+            (
+              "measurement_source_id",
+              Json::string(finding.scope.measurement_source_id),
+            ),
+            ("channel_ids", strings_json(finding.scope.channel_ids)),
+            (
+              "affected_asset_ids",
+              strings_json(finding.scope.affected_asset_ids),
+            ),
+            ("start_time", Json::number(finding.scope.start_time)),
+            ("end_time", Json::number(finding.scope.end_time)),
+            (
+              "topology_assumption_ids",
+              strings_json(finding.scope.topology_assumption_ids),
+            ),
+          ]),
+        ),
+      ),
     ]),
   )
 }
@@ -364,6 +402,25 @@ fn power_quality_event_json(event : PowerQualityEvent) -> Json {
       ("minimum_voltage", Json::number(event.minimum_voltage)),
       ("maximum_voltage", Json::number(event.maximum_voltage)),
       ("variation_percent", Json::number(event.variation_percent)),
+      (
+        "evidence_scope",
+        Json::object(
+          Map([
+            (
+              "measurement_source_id",
+              Json::string(event.scope.measurement_source_id),
+            ),
+            ("channel_ids", strings_json(event.scope.channel_ids)),
+            ("affected_asset_ids", strings_json(event.scope.affected_asset_ids)),
+            ("start_time", Json::number(event.scope.start_time)),
+            ("end_time", Json::number(event.scope.end_time)),
+            (
+              "topology_assumption_ids",
+              strings_json(event.scope.topology_assumption_ids),
+            ),
+          ]),
+        ),
+      ),
     ]),
   )
 }
@@ -377,6 +434,28 @@ fn telemetry_finding_json(finding : TelemetryFinding) -> Json {
       ("severity", Json::string(finding.severity.to_string())),
       ("summary", Json::string(finding.summary)),
       ("metric", Json::number(finding.metric)),
+      (
+        "evidence_scope",
+        Json::object(
+          Map([
+            (
+              "measurement_source_id",
+              Json::string(finding.scope.measurement_source_id),
+            ),
+            ("channel_ids", strings_json(finding.scope.channel_ids)),
+            (
+              "affected_asset_ids",
+              strings_json(finding.scope.affected_asset_ids),
+            ),
+            ("start_time", Json::number(finding.scope.start_time)),
+            ("end_time", Json::number(finding.scope.end_time)),
+            (
+              "topology_assumption_ids",
+              strings_json(finding.scope.topology_assumption_ids),
+            ),
+          ]),
+        ),
+      ),
     ]),
   )
 }
@@ -522,6 +601,40 @@ fn fault_hypothesis_json(hypothesis : FaultHypothesis) -> Json {
 }
 
 ///|
+fn candidate_relationship_json(relationship : CandidateRelationship) -> Json {
+  Json::object(
+    Map([
+      ("left_edge_id", Json::string(relationship.left_edge_id)),
+      ("right_edge_id", Json::string(relationship.right_edge_id)),
+      (
+        "shared_affected_meter_ids",
+        strings_json(relationship.shared_affected_meter_ids),
+      ),
+      (
+        "left_only_affected_meter_ids",
+        strings_json(relationship.left_only_affected_meter_ids),
+      ),
+      (
+        "right_only_affected_meter_ids",
+        strings_json(relationship.right_only_affected_meter_ids),
+      ),
+      (
+        "shared_topology_assumption_ids",
+        strings_json(relationship.shared_topology_assumption_ids),
+      ),
+      (
+        "left_only_topology_assumption_ids",
+        strings_json(relationship.left_only_topology_assumption_ids),
+      ),
+      (
+        "right_only_topology_assumption_ids",
+        strings_json(relationship.right_only_topology_assumption_ids),
+      ),
+    ]),
+  )
+}
+
+///|
 fn multi_fault_json(report : MultiFaultReport) -> Json {
   Json::object(
     Map([
@@ -532,6 +645,12 @@ fn multi_fault_json(report : MultiFaultReport) -> Json {
       ),
       ("iterations", Json::number(report.iterations.to_double())),
       ("warnings", strings_json(report.warnings)),
+      (
+        "candidate_relationships",
+        Json::array(
+          report.candidate_relationships.map(candidate_relationship_json),
+        ),
+      ),
     ]),
   )
 }

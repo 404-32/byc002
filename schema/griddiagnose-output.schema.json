@@ -71,7 +71,7 @@
     "phaseFinding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["node_id", "kind", "severity", "metric", "affected_phases", "summary"],
+      "required": ["node_id", "kind", "severity", "metric", "affected_phases", "summary", "evidence_scope"],
       "properties": {
         "node_id": {"type": "string"},
         "kind": {"type": "string"},
@@ -82,7 +82,8 @@
           "items": {"enum": ["A", "B", "C"]},
           "uniqueItems": true
         },
-        "summary": {"type": "string"}
+        "summary": {"type": "string"},
+        "evidence_scope": {"$ref": "#/$defs/evidenceScope"}
       }
     },
     "powerQualityEvent": {
@@ -101,7 +102,8 @@
         "deviation_percent",
         "minimum_voltage",
         "maximum_voltage",
-        "variation_percent"
+        "variation_percent",
+        "evidence_scope"
       ],
       "properties": {
         "node_id": {"type": "string"},
@@ -116,19 +118,21 @@
         "deviation_percent": {"type": "number", "minimum": 0},
         "minimum_voltage": {"type": "number", "minimum": 0},
         "maximum_voltage": {"type": "number", "minimum": 0},
-        "variation_percent": {"type": "number", "minimum": 0}
+        "variation_percent": {"type": "number", "minimum": 0},
+        "evidence_scope": {"$ref": "#/$defs/evidenceScope"}
       }
     },
     "telemetryFinding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["node_id", "kind", "severity", "summary", "metric"],
+      "required": ["node_id", "kind", "severity", "summary", "metric", "evidence_scope"],
       "properties": {
         "node_id": {"type": "string"},
         "kind": {"type": "string"},
         "severity": {"enum": ["warning", "critical"]},
         "summary": {"type": "string"},
-        "metric": {"type": "number"}
+        "metric": {"type": "number"},
+        "evidence_scope": {"$ref": "#/$defs/evidenceScope"}
       }
     },
     "cause": {
@@ -339,29 +343,37 @@
         "edge_id",
         "fault_node_id",
         "section",
+        "asset_id",
+        "cable_id",
+        "cabinet_id",
         "raw_score",
         "confidence",
         "affected_meter_ids",
         "supporting_node_ids",
         "contradicting_node_ids",
-        "blind_node_ids"
+        "blind_node_ids",
+        "topology_assumption_ids"
       ],
       "properties": {
         "edge_id": {"type": "string"},
         "fault_node_id": {"type": "string"},
         "section": {"type": "string"},
+        "asset_id": {"type": "string"},
+        "cable_id": {"type": "string"},
+        "cabinet_id": {"type": "string"},
         "raw_score": {"type": "number"},
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
         "affected_meter_ids": {"type": "array", "items": {"type": "string"}},
         "supporting_node_ids": {"type": "array", "items": {"type": "string"}},
         "contradicting_node_ids": {"type": "array", "items": {"type": "string"}},
-        "blind_node_ids": {"type": "array", "items": {"type": "string"}}
+        "blind_node_ids": {"type": "array", "items": {"type": "string"}},
+        "topology_assumption_ids": {"type": "array", "items": {"type": "string"}}
       }
     },
     "outage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["faults", "residual_outage_meter_ids", "iterations", "warnings"],
+      "required": ["faults", "residual_outage_meter_ids", "iterations", "warnings", "candidate_relationships"],
       "properties": {
         "faults": {
           "type": "array",
@@ -384,7 +396,55 @@
           "items": {"type": "string"}
         },
         "iterations": {"type": "integer", "minimum": 0},
-        "warnings": {"type": "array", "items": {"type": "string"}}
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "candidate_relationships": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/candidateRelationship"}
+        }
+      }
+    },
+    "evidenceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measurement_source_id",
+        "channel_ids",
+        "affected_asset_ids",
+        "start_time",
+        "end_time",
+        "topology_assumption_ids"
+      ],
+      "properties": {
+        "measurement_source_id": {"type": "string"},
+        "channel_ids": {"type": "array", "items": {"type": "string"}},
+        "affected_asset_ids": {"type": "array", "items": {"type": "string"}},
+        "start_time": {"type": "number"},
+        "end_time": {"type": "number"},
+        "topology_assumption_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "candidateRelationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left_edge_id",
+        "right_edge_id",
+        "shared_affected_meter_ids",
+        "left_only_affected_meter_ids",
+        "right_only_affected_meter_ids",
+        "shared_topology_assumption_ids",
+        "left_only_topology_assumption_ids",
+        "right_only_topology_assumption_ids"
+      ],
+      "properties": {
+        "left_edge_id": {"type": "string"},
+        "right_edge_id": {"type": "string"},
+        "shared_affected_meter_ids": {"type": "array", "items": {"type": "string"}},
+        "left_only_affected_meter_ids": {"type": "array", "items": {"type": "string"}},
+        "right_only_affected_meter_ids": {"type": "array", "items": {"type": "string"}},
+        "shared_topology_assumption_ids": {"type": "array", "items": {"type": "string"}},
+        "left_only_topology_assumption_ids": {"type": "array", "items": {"type": "string"}},
+        "right_only_topology_assumption_ids": {"type": "array", "items": {"type": "string"}}
       }
     }
   }

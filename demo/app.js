@@ -207,14 +207,15 @@
         issues.push({
           severity: "critical",
           title: `故障假设 ${fault.candidate.edge_id} · ${fault.candidate.section}`,
-          detail: `影响 ${fault.candidate.affected_meter_ids.length} 户，阶段置信度 ${(fault.candidate.confidence * 100).toFixed(1)}%`,
+          detail: `影响 ${fault.candidate.affected_meter_ids.length} 户，阶段置信度 ${(fault.candidate.confidence * 100).toFixed(1)}%；资产 ${fault.candidate.asset_id}，电缆 ${fault.candidate.cable_id || "未登记"}，柜体 ${fault.candidate.cabinet_id || "未登记"}`,
         });
       }
       for (const finding of diagnostic.phase.findings) {
+        const scope = finding.evidence_scope;
         issues.push({
           severity: finding.severity,
           title: `三相诊断 · ${finding.node_id} · ${finding.kind}`,
-          detail: finding.summary,
+          detail: `${finding.summary}；通道 ${scope.channel_ids.join(", ")}；资产 ${scope.affected_asset_ids.join(", ")}；时间 ${scope.start_time}–${scope.end_time} s`,
         });
       }
       for (const event of diagnostic.power_quality.events) {
@@ -225,10 +226,11 @@
         });
       }
       for (const finding of diagnostic.telemetry.findings) {
+        const scope = finding.evidence_scope;
         issues.push({
           severity: finding.severity,
           title: `可信度诊断 · ${finding.node_id} · ${finding.kind}`,
-          detail: finding.summary,
+          detail: `${finding.summary}；来源 ${scope.measurement_source_id}；通道 ${scope.channel_ids.join(", ")}；时间 ${scope.start_time}–${scope.end_time} s`,
         });
       }
       const primaryLabels = {
@@ -283,6 +285,15 @@
               <span class="rank-pct">${(fault.candidate.confidence * 100).toFixed(0)}%</span>
             </div>
           </button>`).join("")}</div>` : ""}
+        ${diagnostic.outage?.candidate_relationships?.length ? `<div class="panel-title">候选证据交集 / 差集</div>
+        <div class="finding-list">${diagnostic.outage.candidate_relationships.map((relationship) => `
+          <div class="finding warning">
+            <i></i>
+            <div>
+              <strong>${escapeXml(relationship.left_edge_id)} ↔ ${escapeXml(relationship.right_edge_id)}</strong>
+              <span>共有用户 ${escapeXml(relationship.shared_affected_meter_ids.join(", ") || "无")}；仅左 ${escapeXml(relationship.left_only_affected_meter_ids.join(", ") || "无")}；仅右 ${escapeXml(relationship.right_only_affected_meter_ids.join(", ") || "无")}；共享拓扑假设 ${escapeXml(relationship.shared_topology_assumption_ids.join(", ") || "无")}</span>
+            </div>
+          </div>`).join("")}</div>` : ""}
         <div class="panel-title">下一步建议</div>
         <div class="finding-list">${(diagnostic.action_plan?.actions || []).map((action) => `
           <div class="finding warning">

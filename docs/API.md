@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.13.2
+moon add 404-32/griddiagnose@0.14.0
 ```
 
 Consumer `moon.pkg`:
@@ -50,6 +50,28 @@ let outcome = @griddiagnose.run_diagnostic_with_control(
 The checkpoints are `input`, `topology`, `outage`, `phase`,
 `power_quality`, `telemetry`, and `arbitration`. Cancellation is cooperative:
 it occurs between model stages, not by preempting an algorithm in progress.
+
+Hosts that also need workload progress can use:
+
+```moonbit
+let outcome = @griddiagnose.run_diagnostic_with_progress(
+  input,
+  control=control,
+  on_progress=fn(progress) {
+    println(
+      progress.phase + " " +
+      progress.fraction().to_string() + " " +
+      progress.processed_samples.to_string() + "/" +
+      progress.total_samples.to_string(),
+    )
+  },
+)
+```
+
+`DiagnosticProgress` includes current model/object, nodes, observations,
+samples, completed/total/remaining steps, and a monotonic fraction. The
+callbacks cover the model stages, action planning, provenance, analysis
+completion, and serialization checkpoint.
 
 For a report that cannot be changed by later caller-array mutation, prepare an
 immutable snapshot:
@@ -139,19 +161,20 @@ Current limits:
 | `diagnostic_report_svg` | Render a schematic topology and fault graph |
 | `diagnostic_report_geojson` | Export located nodes and sections as GeoJSON |
 | `apply_candidate_repair` | Build a counterfactual repaired input |
-
-Network nodes may provide paired `longitude` and `latitude` values in the
-documented WGS84 range. GeoJSON omission of unlocated nodes is reported in its
-top-level metadata.
 | `infer_faults` | Rank outage candidates for one snapshot with bounded Top-N output |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
 | `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
+| `compare_candidate_evidence` | Compute candidate user/assumption overlap and differences |
 | `verify_restoration` | Compare expected and observed restoration |
 | `diagnose_phase` | Diagnose the latest per-node phase snapshot |
 | `diagnose_power_quality` | Detect sustained sag and swell events |
 | `diagnose_telemetry` | Check freshness, clock, constant values, and topology relations |
 | `assess_topology` | Classify radial, meshed, partial, disconnected, and empty graphs |
 | `arbitrate_causes` | Score supply, measurement, topology, model, mixed, and undetermined causes |
+
+Network nodes may provide paired `longitude` and `latitude` values in the
+documented WGS84 range. GeoJSON omission of unlocated nodes is reported in its
+top-level metadata.
 
 `diagnose_phase` uses the latest reading per node. Sustained voltage findings
 come from `voltage_series` and include start time, end time, duration, extreme
@@ -171,7 +194,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.2"
+  "version": "0.14.0"
 }
 ```
 
@@ -184,6 +207,12 @@ action plan, warnings, and severity counts. Causal arbitration contains typed
 category strings in the JSON contract, evidence contributions, independent
 evidence sources, conflicts, decision margin, and explicit undetermined
 reasons.
+
+Every phase, quality, and telemetry finding includes an `evidence_scope` with
+source ID, channel IDs, affected asset IDs, inclusive start/end time, and
+topology assumptions. Outage candidates include section asset, cable, cabinet,
+and upstream topology-assumption IDs. Multi-fault output adds pairwise
+candidate user intersections/differences and shared assumptions.
 
 `provenance` records the output contract, input schema, engine version,
 multi-fault strategy, diagnostic profile version, input-size limit, canonical

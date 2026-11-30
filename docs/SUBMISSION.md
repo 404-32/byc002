@@ -99,8 +99,8 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 44 core MoonBit tests pass on `wasm-gc` and `js`; 7 CLI contract tests pass
-  on JS, and CI builds and tests the Native module.
+- 49 core MoonBit tests pass on `wasm-gc` and `js`; 7 CLI contract tests pass
+  on JS, and CI builds and tests Native on Windows and Linux.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.
 - The legacy outage benchmark contains 36 cases: 91.7% Top-1 accuracy, 94.4%
@@ -123,7 +123,7 @@ capability is domain-specific evidence orchestration:
 - An OpenDSS line-open fault simulation is converted back into GridDiagnose
   input and must localize to the opened service section.
 - Voltage and load-current evidence are both read from OpenDSS; a generated
-  600-bus feeder is faulted and localized end to end.
+  1,500-bus feeder is faulted and localized end to end.
 - A bounded CIM/RDF terminal adapter imports an additional standard topology
   format.
 - Multi-fault decomposition includes compatible greedy and marginal set-cover
@@ -135,9 +135,18 @@ capability is domain-specific evidence orchestration:
 - CLI output uses staged no-overwrite JavaScript publication, stale-stage
   recovery, HTML/CSV exports, output-size enforcement, and stable structured
   errors and exit codes.
+- Native output uses staged file/directory synchronization, an OS no-overwrite
+  publish, and explicit interrupted-stage recovery.
+- Monotonic progress exposes processed nodes, observations, and samples without
+  mixing NDJSON progress with report data.
 - Candidate repair, automatic recomputation, action work cost, affected-customer
   scope, restoration order, SVG/GeoJSON, and complete ZIP bundles are verified.
-- Batch replay isolates malformed jobs and binds its manifest digest.
+- Native MoonBit batch replay isolates malformed jobs, binds per-job
+  provenance, supports global cancellation, and protects the summary output.
+- Object-level evidence scopes add measurement channel, exact interval, asset,
+  and topology-assumption context to findings and candidate relationships.
+- A 501-variant AMI/CIM/OpenDSS matrix complements 6,136-row AMI, 1,000-node
+  CIM, and 1,500-bus OpenDSS end-to-end replays.
 - Playwright tests cover the interactive scenes, diagnosis and restoration
   rendering, candidate switching, JSON download, a Worker-backed live MoonBit
   calculation after input editing, and browser console errors.

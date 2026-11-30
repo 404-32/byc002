@@ -75,6 +75,8 @@ def main() -> None:
                     "from": f"B{index - 1}",
                     "to": f"B{index}",
                     "section": f"L{index}",
+                    "asset_id": f"ASSET-L{index}",
+                    "cable_id": f"CABLE-L{index}",
                 }
                 for index in range(1, args.nodes)
             ],
@@ -126,6 +128,9 @@ def main() -> None:
                 f"large OpenDSS fault localized to {localized}, "
                 f"expected E.L{open_index}"
             )
+        candidate_data = faults[0]["candidate"]
+        if candidate_data["cable_id"] != f"CABLE-L{open_index}":
+            raise SystemExit("large OpenDSS candidate lost the cable asset")
         if elapsed > args.max_seconds:
             raise SystemExit(
                 f"large OpenDSS diagnostic took {elapsed:.2f}s, "
@@ -140,6 +145,7 @@ def main() -> None:
                     "upstream_voltage": upstream,
                     "downstream_voltage": downstream,
                     "localized_edge": localized,
+                    "cable_id": candidate_data["cable_id"],
                     "elapsed_sec": elapsed,
                     "faults": len(faults),
                 },

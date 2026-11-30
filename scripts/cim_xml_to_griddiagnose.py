@@ -83,6 +83,10 @@ def parse_cim(source: str) -> dict:
         if kind == "EnergyConsumer"
         for node in by_equipment.get(equipment, [])
     }
+    node_assets: dict[str, str] = {}
+    for equipment, kind in equipment_kind.items():
+        for node in by_equipment.get(equipment, []):
+            node_assets.setdefault(node, names.get(equipment, equipment))
     node_ids = {node for nodes in by_equipment.values() for node in nodes}
     if not node_ids:
         raise AdapterError("CIM file contains no connectivity nodes")
@@ -104,6 +108,8 @@ def parse_cim(source: str) -> dict:
                 "from": endpoints[0],
                 "to": endpoints[1],
                 "section": names.get(equipment, equipment),
+                "asset_id": names.get(equipment, equipment),
+                "cable_id": names.get(equipment, equipment),
             }
         )
     if not edges:
@@ -123,6 +129,7 @@ def parse_cim(source: str) -> dict:
                 else "meter"
                 if node in meter_nodes
                 else "junction",
+                "asset_id": node_assets.get(node, node),
             }
             for node in ordered
         ],

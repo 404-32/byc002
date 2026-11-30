@@ -9,7 +9,7 @@
 | Library backends | `wasm-gc`, `js`, `native` |
 | CLI backends | `js`, `native` |
 | Browser demo | Chromium via Playwright |
-| CI OS | Ubuntu and Windows for portable backends; Ubuntu for Native |
+| CI OS | Ubuntu and Windows for portable and Native backends |
 
 ## Package layout
 
@@ -28,10 +28,13 @@
 | Unified input | `griddiagnose.input.v1` | Required since 0.6.0 |
 | Combined output | `griddiagnose.diagnosis.v1` | Current |
 | Legacy outage input | `schema/gridlatch-input.schema.json` | Retained |
-| AMI adapter | normalized CSV plus optional meter metadata | Host-side converter |
-| OpenDSS adapter | lines, transformers, reactors, switches, loads, meters | Host-side converter |
-| CIM adapter | `ACLineSegment`/`Terminal` topology subset | Host-side converter |
-| Batch manifest | `griddiagnose.batch.v1` | Host-side isolated runner |
+| AMI adapter | normalized/multi-vendor CSV with column/state mapping and object metadata | Host-side converter |
+| AMI mapping | `griddiagnose.ami-mapping.v1` | Host-side converter |
+| OpenDSS adapter | lines, transformers, reactors, switches, loads, meters, continuation/edit/state commands | Host-side converter |
+| CIM adapter | `ACLineSegment`/`Terminal` topology subset with cable assets | Host-side converter |
+| Batch manifest | `griddiagnose.batch.v1` | Native MoonBit runner with optional per-job config |
+| Batch result | `griddiagnose.batch-result.v1` | Native MoonBit runner |
+| Progress event | `griddiagnose.progress.v1` | NDJSON on stderr |
 | Diagnostic snapshot | immutable serialized JSON and SHA-256 | `wasm-gc`, `js`, `native` |
 
 ## Strategy and profile identifiers
@@ -46,7 +49,8 @@
 ## Unsupported scope
 
 - full OpenDSS language or load-flow execution;
-- vendor-specific AMI/SCADA exports;
+- arbitrary vendor-specific AMI/SCADA exports beyond the documented mapping
+  contract;
 - meshed-network outage localization;
 - protection, switching, or automatic dispatch;
 - field-specific threshold calibration.

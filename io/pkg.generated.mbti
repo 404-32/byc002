@@ -24,11 +24,17 @@ pub fn diagnostic_report_svg(@analysis.DiagnosticReport, @model.Network) -> Stri
 
 pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
 
+pub let max_batch_jobs : Int32
+
+pub let max_batch_manifest_bytes : Int32
+
 pub let max_diagnostic_output_bytes : Int32
 
 pub fn network_to_json(@model.Network) -> @json.Json
 
 pub fn observations_to_json(Array[@model.Observation]) -> @json.Json
+
+pub fn parse_batch_manifest(String) -> BatchManifest raise @model.AnalysisError
 
 pub fn parse_diagnostic_input(String) -> @analysis.DiagnosticInput raise @model.AnalysisError
 
@@ -47,6 +53,23 @@ pub fn result_to_json(@model.InferenceResult) -> @json.Json
 // Errors
 
 // Types and methods
+pub(all) struct BatchJob {
+  id : String
+  input : String
+  config : BatchJobConfig?
+}
+
+pub(all) struct BatchJobConfig {
+  multi_fault_strategy : @analysis.MultiFaultStrategy
+  profile : @model.DiagnosticProfile
+  weights : @analysis.ArbitrationWeights
+}
+
+pub(all) struct BatchManifest {
+  manifest_sha256 : String
+  jobs : Array[BatchJob]
+}
+
 pub(all) struct DiagnosticSnapshot {
   json_text : String
   digest : String

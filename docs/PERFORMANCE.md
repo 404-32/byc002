@@ -35,16 +35,19 @@ evidence only for bounded Top-N candidates.
 The same gate also requires rejection of a 10,001-node document and a
 2,097,153-byte document at the declared resource limits.
 
-## 0.13 deterministic diagnostics
+## 0.14 deterministic diagnostics
 
 | Metric | Current result |
 |---|---:|
 | Outage Top-1 accuracy, 36 cases | 91.67% |
 | Outage Top-3 recall, 36 cases | 94.44% |
 | Multi-model accuracy, 72 cases | 100% |
-| Three-to-five-fault set-cover coverage, 30 cases | 88.06% |
-| Core line coverage | 79.69% |
-| OpenDSS 600-bus fault replay | approximately 0.14 s diagnostic stage |
+| Two-to-five-fault set-cover coverage, 64 CI cases | gate >= 75% |
+| Core line coverage | 80.69% (gate >= 75%) |
+| OpenDSS 1,500-bus fault replay | approximately 0.37 s end to end locally |
+| AMI large replay, 6,136 rows / 768 nodes | approximately 1.65 MiB input |
+| CIM large replay, 1,000 nodes / 999 edges | passes end to end |
+| External interop matrix | 501 deterministic variants |
 
 ## Quality gates
 

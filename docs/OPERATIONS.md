@@ -1,6 +1,6 @@
 # Operations workflow
 
-GridDiagnose `0.13.2` closes the loop from an immutable diagnostic snapshot to
+GridDiagnose `0.14.0` closes the loop from an immutable diagnostic snapshot to
 an operator action, batch replay, and auditable export.
 
 ## Trusted result path
@@ -89,21 +89,20 @@ model.
 
 ## Atomic delivery
 
-JavaScript targets stage a complete UTF-8 file, flush it, and publish it with a
-no-overwrite hard link. A crash before publication leaves no final target.
-`--recover-stale-lock` removes an explicitly abandoned lock and matching
-`.griddiagnose-stage-*` residue.
+JavaScript and Native targets stage a complete UTF-8 file in the target
+directory, synchronize it, and publish it with an OS no-overwrite operation. A
+crash before publication leaves no final target. Windows uses
+`MoveFileExW`/`WRITE_THROUGH`; Unix uses a synchronized hard link followed by a
+parent-directory `fsync`.
 
-The Native standard filesystem package currently lacks a portable rename/link
-primitive. Native output remains lock-protected but is not claimed to be
-crash-atomic; CI verifies its conflict and cancellation behavior separately.
+`--recover-stale-lock` removes an explicitly abandoned lock and the target's
+owned staging residue. Windows and Linux Native CI execute the same conflict,
+interruption, recovery, and cancellation contract.
 
 ## Batch replay
 
 ```bash
-python scripts/batch_diagnose.py jobs.json \
-  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
-  --out batch-result.json
+griddiagnose batch jobs.json --json --out batch-result.json
 ```
 
 Manifest schema:
@@ -112,14 +111,28 @@ Manifest schema:
 {
   "schema": "griddiagnose.batch.v1",
   "jobs": [
-    {"id": "incident-1", "input": "incident-1.json"},
-    {"id": "incident-2", "input": "incident-2.json"}
+    {
+      "id": "incident-1",
+      "input": "incident-1.json",
+      "config": {
+        "multi_fault_strategy": "set-cover",
+        "profile_version": "site-a",
+        "undervoltage_ratio": 0.88
+      }
+    },
+    {
+      "id": "incident-2",
+      "input": "incident-2.json",
+      "config": {"profile_version": "site-b"}
+    }
   ]
 }
 ```
 
-Each job is isolated. A malformed incident does not stop later jobs. The
-summary binds the manifest SHA-256 and records pass/fail plus each trace ID.
+Each job is isolated and may bind its own strategy, threshold profile, and
+arbitration weights. A malformed incident does not stop later jobs. The
+summary binds the manifest SHA-256 and records pass/fail plus each trace ID,
+input/config hashes, engine, profile, and strategy.
 
 ## External topology
 

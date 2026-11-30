@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.13.2`
+Current release: `0.14.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -17,7 +17,9 @@ The project started as the narrower GridLatch outage locator. Version `0.2.0`
 retains GridLatch as a compatible diagnostic module while broadening the
 project into a reusable distribution-grid diagnostic engine.
 
-Version `0.13.2` adds an immutable result snapshot, prioritized evidence
+Version `0.14.0` adds crash-atomic Native publication, monotonic progress,
+MoonBit-native batch replay, object-level evidence, and large interop gates.
+It retains the immutable result snapshot, prioritized evidence
 acquisition, atomic JavaScript output, batch replay, HTML/CSV exports, a live
 MoonBit browser engine, a bounded CIM/RDF adapter, and OpenDSS fault-simulation
 validation.
@@ -134,6 +136,12 @@ moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimod
 # Safe new-file delivery:
 moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json --json --out diagnosis.json
 
+# Monotonic NDJSON progress on stderr:
+moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json --json --progress-json
+
+# Native MoonBit batch replay with per-job isolation:
+moon run cmd/griddiagnose --target js -- batch examples/batch_jobs.json --json
+
 # Legacy outage commands remain available:
 moon run cmd/griddiagnose --target js -- analyze examples/branch_fault.json
 moon run cmd/griddiagnose --target js -- verify examples/restore_case.json
@@ -145,12 +153,16 @@ A Native build can be used when a C/MSVC toolchain is available:
 moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_multimodel.json
 ```
 
+Native `--out` publishes through synchronized same-directory staging and an
+OS no-overwrite operation. Windows and Linux Native publication are both tested
+in CI.
+
 ## Use as a MoonBit package
 
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.13.2
+moon add 404-32/griddiagnose@0.14.0
 ```
 
 Import the package in `moon.pkg`:

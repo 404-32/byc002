@@ -61,6 +61,16 @@ def verify_suite(prefix: list[str], label: str) -> None:
             raise SystemExit(f"{label}: concurrent winner wrote an invalid report")
         if Path(str(target) + ".griddiagnose.lock").exists():
             raise SystemExit(f"{label}: successful writer leaked its output lock")
+        if Path(str(target) + ".griddiagnose-stage").exists():
+            raise SystemExit(f"{label}: successful writer leaked its staging file")
+
+        existing_target = root / "existing.json"
+        existing_target.write_text('{"kept":true}\n', encoding="utf-8")
+        overwrite = invoke(prefix, existing_target)
+        if overwrite.returncode != 4:
+            raise SystemExit(f"{label}: existing target was not protected")
+        if json.loads(existing_target.read_text(encoding="utf-8")) != {"kept": True}:
+            raise SystemExit(f"{label}: existing target content was modified")
 
         missing_parent = root / "missing" / "report.json"
         failed = invoke(prefix, missing_parent)
@@ -87,6 +97,9 @@ def verify_suite(prefix: list[str], label: str) -> None:
             abandoned_stage = Path(
                 str(stale_target) + ".griddiagnose-stage-interrupted"
             )
+            abandoned_stage.write_text("partial", encoding="utf-8")
+        else:
+            abandoned_stage = Path(str(stale_target) + ".griddiagnose-stage")
             abandoned_stage.write_text("partial", encoding="utf-8")
         locked = invoke(prefix, stale_target)
         if locked.returncode != 4:

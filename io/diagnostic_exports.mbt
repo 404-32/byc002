@@ -17,6 +17,39 @@ fn csv_escape(value : String) -> String {
 }
 
 ///|
+fn html_scope(scope : EvidenceScope) -> String {
+  html_escape(
+    scope.measurement_source_id +
+    " / " +
+    scope.channel_ids.join(", ") +
+    " / " +
+    scope.affected_asset_ids.join(", ") +
+    " / " +
+    scope.start_time.to_string() +
+    "-" +
+    scope.end_time.to_string() +
+    " s / " +
+    scope.topology_assumption_ids.join(", "),
+  )
+}
+
+///|
+fn csv_scope_fields(scope : EvidenceScope) -> String {
+  "," +
+  csv_escape(scope.measurement_source_id) +
+  "," +
+  csv_escape(scope.channel_ids.join("|")) +
+  "," +
+  csv_escape(scope.affected_asset_ids.join("|")) +
+  "," +
+  scope.start_time.to_string() +
+  "," +
+  scope.end_time.to_string() +
+  "," +
+  csv_escape(scope.topology_assumption_ids.join("|"))
+}
+
+///|
 /// Produce a self-contained operator report suitable for local review.
 pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
   let action_rows : Array[String] = report.action_plan.actions.map(fn(action) {
@@ -39,6 +72,8 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
     html_escape(finding.kind.to_string()) +
     "</td><td>" +
     html_escape(finding.summary) +
+    "</td><td>" +
+    html_scope(finding.scope) +
     "</td></tr>"
   })
   let quality_rows : Array[String] = report.power_quality.events.map(fn(event) {
@@ -48,7 +83,9 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
     html_escape(event.kind.to_string()) +
     "</td><td>" +
     event.duration_sec.to_string() +
-    " s</td></tr>"
+    " s</td><td>" +
+    html_scope(event.scope) +
+    "</td></tr>"
   })
   let telemetry_rows : Array[String] = report.telemetry.findings.map(fn(
     finding,
@@ -59,6 +96,8 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
     html_escape(finding.kind.to_string()) +
     "</td><td>" +
     html_escape(finding.summary) +
+    "</td><td>" +
+    html_scope(finding.scope) +
     "</td></tr>"
   })
   "<!doctype html><html><head><meta charset=\"utf-8\"><title>GridDiagnose " +
@@ -77,7 +116,7 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
   html_escape(report.action_plan.summary) +
   "</p><h2>建议行动</h2><table><thead><tr><th>顺序</th><th>动作</th><th>对象</th><th>原因</th><th>期望信息增益</th></tr></thead><tbody>" +
   action_rows.join("") +
-  "</tbody></table><h2>诊断证据</h2><table><thead><tr><th>模型</th><th>对象</th><th>类型</th><th>说明</th></tr></thead><tbody>" +
+  "</tbody></table><h2>诊断证据</h2><table><thead><tr><th>模型</th><th>对象</th><th>类型</th><th>说明</th><th>证据范围</th></tr></thead><tbody>" +
   phase_rows.join("") +
   quality_rows.join("") +
   telemetry_rows.join("") +
@@ -87,7 +126,9 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
 ///|
 /// Produce normalized rows for spreadsheet and SIEM ingestion.
 pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
-  let rows : Array[String] = ["model,rank,node,kind,severity,summary,metric"]
+  let rows : Array[String] = [
+    "model,rank,node,kind,severity,summary,metric,measurement_source,channels,assets,start_time,end_time,topology_assumptions",
+  ]
   for finding in report.phase.findings {
     rows.push(
       "phase,0," +
@@ -99,7 +140,8 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
       "," +
       csv_escape(finding.summary) +
       "," +
-      finding.metric.to_string(),
+      finding.metric.to_string() +
+      csv_scope_fields(finding.scope),
     )
   }
   for event in report.power_quality.events {
@@ -115,7 +157,8 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
         event.start_time.to_string() + "-" + event.end_time.to_string() + "s",
       ) +
       "," +
-      event.deviation_percent.to_string(),
+      event.deviation_percent.to_string() +
+      csv_scope_fields(event.scope),
     )
   }
   for finding in report.telemetry.findings {
@@ -129,7 +172,8 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
       "," +
       csv_escape(finding.summary) +
       "," +
-      finding.metric.to_string(),
+      finding.metric.to_string() +
+      csv_scope_fields(finding.scope),
     )
   }
   for action in report.action_plan.actions {
@@ -143,7 +187,8 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
       ",info," +
       csv_escape(action.rationale) +
       "," +
-      action.expected_information_gain.to_string(),
+      action.expected_information_gain.to_string() +
+      ",,,,,,",
     )
   }
   rows.join("\n")

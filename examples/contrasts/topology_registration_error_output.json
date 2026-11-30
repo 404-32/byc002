@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "analysis_time": 500,
   "critical_count": 1,
   "warning_count": 0,
@@ -27,7 +27,19 @@
         "kind": "topology_mismatch",
         "severity": "critical",
         "summary": "observed upstream relation differs from the registered topology",
-        "metric": 1
+        "metric": 1,
+        "evidence_scope": {
+          "measurement_source_id": "M1",
+          "channel_ids": [],
+          "affected_asset_ids": [
+            "M1"
+          ],
+          "start_time": 500,
+          "end_time": 500,
+          "topology_assumption_ids": [
+            "topology:M1:declared_parent"
+          ]
+        }
       }
     ],
     "warnings": []
@@ -89,15 +101,15 @@
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.13.2",
+    "engine_version": "0.14.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
-    "input_sha256": "0271046ca7ba2e69e2ec5cdcb5851df1e6ff7030710b1bd39fb8065e38c2f92a",
-    "config_sha256": "f11d8327c036e397544b9ee8ec386cd39f19f5a5f68223982fed8ce7f52a520c",
+    "input_sha256": "acf60ddb4fb4e2fefe2e80c6a51f8856f4752031275b87623270f13808e5789c",
+    "config_sha256": "7a71778da904690433be11c26a4c744543886d3148cf59eb4a600f18f0df8de2",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",
-    "trace_id": "gd-0271046ca7ba2e69"
+    "trace_id": "gd-acf60ddb4fb4e2fe"
   },
   "topology": {
     "status": "radial",

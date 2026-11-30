@@ -15,6 +15,9 @@ pub fn TelemetryPoint::new(
 ///|
 pub(all) struct TelemetrySeries {
   node_id : String
+  source_id : String
+  channel_id : String
+  asset_id : String
   samples : Array[TelemetryPoint]
 }
 
@@ -22,8 +25,26 @@ pub(all) struct TelemetrySeries {
 pub fn TelemetrySeries::new(
   node_id : String,
   samples : Array[TelemetryPoint],
+  source_id? : String,
+  channel_id? : String,
+  asset_id? : String,
 ) -> TelemetrySeries {
-  { node_id, samples, }
+  {
+    node_id,
+    source_id: match source_id {
+      Some(value) if value != "" => value
+      _ => node_id
+    },
+    channel_id: match channel_id {
+      Some(value) if value != "" => value
+      _ => "telemetry:value"
+    },
+    asset_id: match asset_id {
+      Some(value) if value != "" => value
+      _ => node_id
+    },
+    samples,
+  }
 }
 
 ///|
@@ -49,6 +70,7 @@ pub(all) struct TelemetryFinding {
   severity : Severity
   summary : String
   metric : Double
+  scope : EvidenceScope
 }
 
 ///|
@@ -112,6 +134,13 @@ pub fn diagnose_telemetry(
         severity: Severity::Warning,
         summary: "no telemetry samples are available",
         metric: 0.0,
+        scope: EvidenceScope::new(
+          item.source_id,
+          analysis_time,
+          analysis_time,
+          channel_ids=[item.channel_id],
+          affected_asset_ids=[item.asset_id],
+        ),
       })
       continue
     }
@@ -128,6 +157,13 @@ pub fn diagnose_telemetry(
         severity: Severity::Warning,
         summary: "timestamps are duplicated or not strictly increasing",
         metric: clock_issues.to_double(),
+        scope: EvidenceScope::new(
+          item.source_id,
+          item.samples[0].timestamp,
+          item.samples[item.samples.length() - 1].timestamp,
+          channel_ids=[item.channel_id],
+          affected_asset_ids=[item.asset_id],
+        ),
       })
     }
     let points = sorted_telemetry_points(item.samples)
@@ -144,6 +180,13 @@ pub fn diagnose_telemetry(
         },
         summary: "latest telemetry sample is older than the stale threshold",
         metric: age,
+        scope: EvidenceScope::new(
+          item.source_id,
+          latest.timestamp,
+          analysis_time,
+          channel_ids=[item.channel_id],
+          affected_asset_ids=[item.asset_id],
+        ),
       })
     }
     let mut run_start = points[0].timestamp
@@ -170,6 +213,13 @@ pub fn diagnose_telemetry(
         severity: Severity::Warning,
         summary: "telemetry value is constant; this alone does not prove sensor failure",
         metric: run_end - run_start,
+        scope: EvidenceScope::new(
+          item.source_id,
+          run_start,
+          run_end,
+          channel_ids=[item.channel_id],
+          affected_asset_ids=[item.asset_id],
+        ),
       })
     }
   }
@@ -181,6 +231,15 @@ pub fn diagnose_telemetry(
         severity: Severity::Critical,
         summary: "observed upstream relation differs from the registered topology",
         metric: 1.0,
+        scope: EvidenceScope::new(
+          link.node_id,
+          analysis_time,
+          analysis_time,
+          affected_asset_ids=[link.node_id],
+          topology_assumption_ids=[
+            "topology:" + link.node_id + ":declared_parent",
+          ],
+        ),
       })
     }
   }

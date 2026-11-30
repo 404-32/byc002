@@ -3,11 +3,27 @@
   "jobs": [
     {
       "id": "combined-demo",
-      "input": "griddiagnose_multimodel.json"
+      "input": "griddiagnose_multimodel.json",
+      "config": {
+        "multi_fault_strategy": "set-cover",
+        "profile_version": "batch-combined-2026.11",
+        "undervoltage_ratio": 0.9,
+        "supply_scale": 1.0,
+        "measurement_scale": 1.0,
+        "topology_scale": 1.0,
+        "model_scale": 1.0
+      }
     },
     {
       "id": "ami-demo",
-      "input": "ami_snapshot.json"
+      "input": "ami_snapshot.json",
+      "config": {
+        "multi_fault_strategy": "greedy",
+        "profile_version": "batch-ami-2026.11",
+        "phase_present_ratio": 0.15,
+        "stale_after_sec": 300,
+        "stuck_window_sec": 60
+      }
     }
   ]
 }

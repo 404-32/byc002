@@ -93,6 +93,7 @@ pub(all) struct Node {
   id : String
   label : String
   kind : NodeKind
+  asset_id : String
   longitude : Double?
   latitude : Double?
 }
@@ -102,6 +103,7 @@ pub fn Node::new(
   id : String,
   kind : NodeKind,
   label? : String,
+  asset_id? : String,
   longitude? : Double,
   latitude? : Double,
 ) -> Node {
@@ -109,7 +111,11 @@ pub fn Node::new(
     Some(value) if value != "" => value
     _ => id
   }
-  { id, label, kind, longitude, latitude, }
+  let asset_id = match asset_id {
+    Some(value) if value != "" => value
+    _ => id
+  }
+  { id, label, kind, asset_id, longitude, latitude, }
 }
 
 ///|
@@ -118,6 +124,9 @@ pub(all) struct Edge {
   from_id : String
   to_id : String
   section : String
+  asset_id : String
+  cable_id : String
+  cabinet_id : String
 }
 
 ///|
@@ -126,12 +135,27 @@ pub fn Edge::new(
   from_id : String,
   to_id : String,
   section? : String,
+  asset_id? : String,
+  cable_id? : String,
+  cabinet_id? : String,
 ) -> Edge {
   let section = match section {
     Some(value) if value != "" => value
     _ => id
   }
-  { id, from_id, to_id, section, }
+  let asset_id = match asset_id {
+    Some(value) if value != "" => value
+    _ => id
+  }
+  let cable_id = match cable_id {
+    Some(value) => value
+    None => ""
+  }
+  let cabinet_id = match cabinet_id {
+    Some(value) => value
+    None => ""
+  }
+  { id, from_id, to_id, section, asset_id, cable_id, cabinet_id, }
 }
 
 ///|
@@ -232,12 +256,16 @@ pub(all) struct Candidate {
   edge_id : String
   fault_node_id : String
   section : String
+  asset_id : String
+  cable_id : String
+  cabinet_id : String
   raw_score : Double
   mut confidence : Double
   affected_meter_ids : Array[String]
   supporting_node_ids : Array[String]
   contradicting_node_ids : Array[String]
   blind_node_ids : Array[String]
+  topology_assumption_ids : Array[String]
 }
 
 ///|
