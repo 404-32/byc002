@@ -61,6 +61,11 @@ pub fn diagnostic_report_html(report : DiagnosticReport) -> String {
     html_escape(action.target_ids.join(", ")) +
     "</td><td>" +
     html_escape(action.rationale) +
+    (if action.target_channel_ids.length() > 0 {
+      "；通道：" + html_escape(action.target_channel_ids.join(", "))
+    } else {
+      ""
+    }) +
     "</td><td>" +
     action.expected_information_gain.to_string() +
     "</td></tr>"
@@ -185,7 +190,14 @@ pub fn diagnostic_report_csv(report : DiagnosticReport) -> String {
       "," +
       csv_escape(action.kind) +
       ",info," +
-      csv_escape(action.rationale) +
+      csv_escape(
+        action.rationale +
+        (if action.target_channel_ids.length() > 0 {
+          " | channels=" + action.target_channel_ids.join("|")
+        } else {
+          ""
+        }),
+      ) +
       "," +
       action.expected_information_gain.to_string() +
       ",,,,,,",

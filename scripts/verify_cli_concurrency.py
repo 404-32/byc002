@@ -57,7 +57,7 @@ def verify_suite(prefix: list[str], label: str) -> None:
                 raise SystemExit(f"{label}: concurrent conflict used wrong category")
 
         report = json.loads(target.read_text(encoding="utf-8"))
-        if report["schema"] != "griddiagnose.diagnosis.v1":
+        if report["schema"] != "griddiagnose.diagnosis.v2":
             raise SystemExit(f"{label}: concurrent winner wrote an invalid report")
         if Path(str(target) + ".griddiagnose.lock").exists():
             raise SystemExit(f"{label}: successful writer leaked its output lock")

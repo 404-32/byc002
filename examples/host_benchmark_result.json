@@ -1,0 +1,15 @@
+{
+  "schema": "griddiagnose.host-benchmark.v1",
+  "runs": 3,
+  "results": [
+    {
+      "id": "developer-workstation",
+      "transport": "local",
+      "passed": true,
+      "median_seconds": 0.0878,
+      "p95_seconds": 0.1014,
+      "output_bytes": 4096,
+      "platform": "Windows-AMD64"
+    }
+  ]
+}

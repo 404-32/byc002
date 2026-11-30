@@ -56,41 +56,96 @@ extern "js" fn link_sync(existing_path : String, new_path : String) -> Unit = "l
 extern "js" fn unlink_sync(path : String) -> Unit = "unlinkSync"
 
 ///|
-extern "js" fn write_new_atomic_ffi(
+extern "js" fn stage_path_ffi(path : String) -> String =
+  #| function(path) {
+  #|   return path + ".griddiagnose-stage-" + process.pid + "-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  #| }
+
+///|
+extern "js" fn write_stage_ffi(
   write_file : (String, String) -> Unit,
+  stage : String,
+  content : String,
+) -> Bool =
+  #| function(writeFile, stage, content) {
+  #|   try {
+  #|     writeFile(stage, content);
+  #|     return true;
+  #|   } catch (_) { return false; }
+  #| }
+
+///|
+extern "js" fn sync_stage_ffi(
   open_file : (String, String) -> Int32,
   fsync_file : (Int32) -> Unit,
   close_file : (Int32) -> Unit,
-  link_file : (String, String) -> Unit,
-  unlink_file : (String) -> Unit,
-  path : String,
-  content : String,
+  stage : String,
 ) -> Bool =
-  #| function(writeFile, openFile, fsyncFile, closeFile, linkFile, unlinkFile, path, content) {
-  #|   const stage = path + ".griddiagnose-stage-" + process.pid + "-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  #| function(openFile, fsyncFile, closeFile, stage) {
   #|   let fd = null;
   #|   try {
-  #|     writeFile(stage, content);
   #|     fd = openFile(stage, "r+");
   #|     fsyncFile(fd);
   #|     closeFile(fd);
-  #|     fd = null;
-  #|     linkFile(stage, path);
-  #|     unlinkFile(stage);
   #|     return true;
   #|   } catch (_) {
   #|     if (fd !== null) { try { closeFile(fd); } catch (_) {} }
-  #|     try { unlinkFile(stage); } catch (_) {}
   #|     return false;
   #|   }
   #| }
 
 ///|
+extern "js" fn publish_stage_ffi(
+  link_file : (String, String) -> Unit,
+  stage : String,
+  path : String,
+) -> Bool =
+  #| function(linkFile, stage, path) {
+  #|   try {
+  #|     linkFile(stage, path);
+  #|     return true;
+  #|   } catch (_) { return false; }
+  #| }
+
+///|
+extern "js" fn unlink_ffi(
+  unlink_file : (String) -> Unit,
+  path : String,
+) -> Unit =
+  #| function(unlinkFile, path) { try { unlinkFile(path); } catch (_) {} }
+
+///|
 pub fn write_new_atomic_file(path : String, content : String) -> Bool {
-  write_new_atomic_ffi(
-    write_file_sync, open_sync, fsync_sync, close_sync, link_sync, unlink_sync, path,
-    content,
-  )
+  write_new_atomic_file_with_hook(path, content, fn() { () })
+}
+
+///|
+/// Testable publication boundary. The hook runs after the staged bytes have
+/// been synchronized and before the no-overwrite publish link.
+pub fn write_new_atomic_file_with_hook(
+  path : String,
+  content : String,
+  before_publish : () -> Unit,
+) -> Bool {
+  if @fs.path_exists(path) {
+    return false
+  }
+  let stage = stage_path_ffi(path)
+  if !write_stage_ffi(write_file_sync, stage, content) {
+    unlink_ffi(unlink_sync, stage)
+    return false
+  }
+  if !sync_stage_ffi(open_sync, fsync_sync, close_sync, stage) {
+    unlink_ffi(unlink_sync, stage)
+    return false
+  }
+  before_publish()
+  if !publish_stage_ffi(link_sync, stage, path) {
+    unlink_ffi(unlink_sync, stage)
+    return false
+  }
+  unlink_ffi(unlink_sync, stage)
+  true
 }
 
 ///|

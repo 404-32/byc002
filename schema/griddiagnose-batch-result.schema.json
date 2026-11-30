@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-batch-result.schema.json",
+  "title": "GridDiagnose batch result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "manifest_sha256",
+    "total",
+    "passed",
+    "failed",
+    "all_passed",
+    "exit_code",
+    "results"
+  ],
+  "properties": {
+    "schema": {"const": "griddiagnose.batch-result.v1"},
+    "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "total": {"type": "integer", "minimum": 0, "maximum": 64},
+    "passed": {"type": "integer", "minimum": 0, "maximum": 64},
+    "failed": {"type": "integer", "minimum": 0, "maximum": 64},
+    "all_passed": {"type": "boolean"},
+    "exit_code": {"enum": [0, 2, 5]},
+    "results": {
+      "type": "array",
+      "maxItems": 65,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "exit_code",
+          "category",
+          "message",
+          "trace_id",
+          "primary_class",
+          "critical_count",
+          "input_sha256",
+          "config_sha256",
+          "engine_version",
+          "profile_version",
+          "multi_fault_strategy"
+        ],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["pass", "fail"]},
+          "exit_code": {"type": "integer", "minimum": 0, "maximum": 5},
+          "category": {"type": "string"},
+          "message": {"type": "string"},
+          "trace_id": {
+            "type": "string",
+            "pattern": "^(|gd-[0-9a-f]{16})$"
+          },
+          "primary_class": {"type": "string"},
+          "critical_count": {"type": "integer", "minimum": 0},
+          "input_sha256": {
+            "type": "string",
+            "pattern": "^(|[0-9a-f]{64})$"
+          },
+          "config_sha256": {
+            "type": "string",
+            "pattern": "^(|[0-9a-f]{64})$"
+          },
+          "engine_version": {"type": "string"},
+          "profile_version": {"type": "string"},
+          "multi_fault_strategy": {"type": "string"}
+        }
+      }
+    }
+  }
+}

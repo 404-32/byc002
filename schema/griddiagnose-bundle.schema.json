@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-bundle.schema.json",
+  "title": "GridDiagnose reproducible bundle manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "trace_id", "input_sha256", "files"],
+  "properties": {
+    "schema": {"const": "griddiagnose.bundle.v1"},
+    "trace_id": {"type": "string", "pattern": "^gd-[0-9a-f]{16}$"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bytes", "sha256"],
+        "properties": {
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  }
+}

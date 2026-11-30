@@ -40,13 +40,10 @@ static wchar_t *griddiagnose_windows_string(moonbit_string_t value) {
 }
 
 MOONBIT_FFI_EXPORT int32_t
-griddiagnose_publish_staged_output(moonbit_string_t staged_path,
-                                   moonbit_string_t target_path) {
+griddiagnose_sync_staged_output(moonbit_string_t staged_path) {
   wchar_t *staged = griddiagnose_windows_string(staged_path);
-  wchar_t *target = griddiagnose_windows_string(target_path);
-  if (staged == NULL || target == NULL) {
+  if (staged == NULL) {
     free(staged);
-    free(target);
     return GRIDDIAGNOSE_PUBLISH_FAILED;
   }
 
@@ -56,16 +53,28 @@ griddiagnose_publish_staged_output(moonbit_string_t staged_path,
                   OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
   if (staged_handle == INVALID_HANDLE_VALUE) {
     free(staged);
-    free(target);
     return GRIDDIAGNOSE_PUBLISH_SYNC_FAILED;
   }
   if (!FlushFileBuffers(staged_handle)) {
     CloseHandle(staged_handle);
     free(staged);
-    free(target);
     return GRIDDIAGNOSE_PUBLISH_SYNC_FAILED;
   }
   CloseHandle(staged_handle);
+  free(staged);
+  return GRIDDIAGNOSE_PUBLISH_OK;
+}
+
+MOONBIT_FFI_EXPORT int32_t
+griddiagnose_publish_synced_output(moonbit_string_t staged_path,
+                                   moonbit_string_t target_path) {
+  wchar_t *staged = griddiagnose_windows_string(staged_path);
+  wchar_t *target = griddiagnose_windows_string(target_path);
+  if (staged == NULL || target == NULL) {
+    free(staged);
+    free(target);
+    return GRIDDIAGNOSE_PUBLISH_FAILED;
+  }
 
   // MoveFileEx without REPLACE_EXISTING is the Windows no-overwrite publish.
   // WRITE_THROUGH waits for the directory update before returning.
@@ -157,7 +166,22 @@ static void griddiagnose_sync_parent(const char *path) {
 }
 
 MOONBIT_FFI_EXPORT int32_t
-griddiagnose_publish_staged_output(moonbit_string_t staged_path,
+griddiagnose_sync_staged_output(moonbit_string_t staged_path) {
+  char *staged = griddiagnose_unix_string(staged_path);
+  if (staged == NULL) {
+    free(staged);
+    return GRIDDIAGNOSE_PUBLISH_FAILED;
+  }
+  if (griddiagnose_sync_file(staged) != 0) {
+    free(staged);
+    return GRIDDIAGNOSE_PUBLISH_SYNC_FAILED;
+  }
+  free(staged);
+  return GRIDDIAGNOSE_PUBLISH_OK;
+}
+
+MOONBIT_FFI_EXPORT int32_t
+griddiagnose_publish_synced_output(moonbit_string_t staged_path,
                                    moonbit_string_t target_path) {
   char *staged = griddiagnose_unix_string(staged_path);
   char *target = griddiagnose_unix_string(target_path);
@@ -165,11 +189,6 @@ griddiagnose_publish_staged_output(moonbit_string_t staged_path,
     free(staged);
     free(target);
     return GRIDDIAGNOSE_PUBLISH_FAILED;
-  }
-  if (griddiagnose_sync_file(staged) != 0) {
-    free(staged);
-    free(target);
-    return GRIDDIAGNOSE_PUBLISH_SYNC_FAILED;
   }
   if (link(staged, target) != 0) {
     int saved = errno;

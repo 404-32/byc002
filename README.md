@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.14.0`
+Current release: `0.15.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -17,8 +17,10 @@ The project started as the narrower GridLatch outage locator. Version `0.2.0`
 retains GridLatch as a compatible diagnostic module while broadening the
 project into a reusable distribution-grid diagnostic engine.
 
-Version `0.14.0` adds crash-atomic Native publication, monotonic progress,
-MoonBit-native batch replay, object-level evidence, and large interop gates.
+Version `0.15.0` adds entropy-based action ranking, item-level cancellation,
+`diagnosis.v2`, formal auxiliary contracts, process-kill tests, browser
+engineering exports, real DXF parsing, recursive OpenDSS Redirects, asset
+reconciliation, calibration examples, and host benchmark tooling.
 It retains the immutable result snapshot, prioritized evidence
 acquisition, atomic JavaScript output, batch replay, HTML/CSV exports, a live
 MoonBit browser engine, a bounded CIM/RDF adapter, and OpenDSS fault-simulation
@@ -27,6 +29,14 @@ validation.
 The latest loop also supports browser-local AMI upload, candidate repair and
 automatic recomputation, work cost/benefit ordering, GeoJSON, and eight-file
 ZIP bundles with SVG and schematic DXF.
+
+Additional reproducible examples cover
+[asset reconciliation](docs/ASSET_RECONCILIATION.md),
+[calibration replay](docs/CALIBRATION.md), and
+[host benchmarking](docs/HOST_BENCHMARKING.md). All wire contracts are indexed
+in [docs/CONTRACTS.md](docs/CONTRACTS.md), and every declared feature is mapped
+to code and verification evidence in
+[docs/PROMISE_MATRIX.md](docs/PROMISE_MATRIX.md).
 
 ![GridDiagnose multi-model demo](docs/demo-preview.png)
 
@@ -162,7 +172,7 @@ in CI.
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.14.0
+moon add 404-32/griddiagnose@0.15.0
 ```
 
 Import the package in `moon.pkg`:

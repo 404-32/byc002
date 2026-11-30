@@ -32,6 +32,9 @@ struct CliOptions {
   cancel_file : String?
   recover_stale_lock : Bool
   progress_json : Bool
+  timing_json : Bool
+  test_pause_before_publish : String?
+  test_pause_after_publish : String?
 }
 
 ///|
@@ -172,6 +175,9 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let mut cancel_file : String? = None
   let mut recover_stale_lock = false
   let mut progress_json = false
+  let mut timing_json = false
+  let mut test_pause_before_publish : String? = None
+  let mut test_pause_after_publish : String? = None
   let mut edge_id : String? = None
   let mut multi_fault_strategy = @core.MultiFaultStrategy::Greedy
   let mut profile_version = "default-2026.11"
@@ -236,6 +242,24 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
       "--progress-json" => {
         progress_json = true
         index += 1
+      }
+      "--timing-json" => {
+        timing_json = true
+        index += 1
+      }
+      "--test-pause-before-publish" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--test-pause-before-publish"))
+        }
+        test_pause_before_publish = Some(args[index + 1])
+        index += 2
+      }
+      "--test-pause-after-publish" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--test-pause-after-publish"))
+        }
+        test_pause_after_publish = Some(args[index + 1])
+        index += 2
       }
       "--multi-fault-strategy" => {
         if index + 1 >= args.length() {
@@ -364,6 +388,9 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     cancel_file,
     recover_stale_lock,
     progress_json,
+    timing_json,
+    test_pause_before_publish,
+    test_pause_after_publish,
     edge_id,
     multi_fault_strategy,
     policy: @core.InferencePolicy::balanced(half_life, prior),
@@ -424,6 +451,9 @@ fn usage() -> String {
     #|  --out FILE    Write a new file; existing targets are rejected
     #|  --cancel-file FILE  Stop cooperatively when the marker file appears
     #|  --progress-json  Emit monotonic progress events to stderr
+    #|  --timing-json  Emit elapsed time and output size to stderr
+    #|  --test-pause-before-publish MARKER  Fault-injection test hook
+    #|  --test-pause-after-publish MARKER   Fault-injection test hook
     #|  --recover-stale-lock  Remove an explicitly abandoned output lock
     #|  --profile-version NAME  Label a custom diagnostic profile
     #|  --undervoltage-ratio R  Set snapshot undervoltage ratio
@@ -1120,11 +1150,29 @@ fn execute(options : CliOptions) -> Result[ExecutionOutcome, CliFailure] {
 }
 
 ///|
+/// Bounded spin used only by cross-process crash-injection tests. The process
+/// is expected to be terminated after the marker appears.
+fn pause_for_fault_test(marker : String) -> Unit {
+  @fs.write_string_to_file(marker, "ready") catch {
+    @fs.IOError::IOError(_) => ()
+  }
+  let mut spins = 0
+  while spins < 20_000_000 {
+    if @fs.path_exists(marker + ".release") {
+      return
+    }
+    spins += 1
+  }
+}
+
+///|
 fn write_output(
   path : String,
   output : String,
   recover_stale_lock : Bool,
   control : @core.DiagnosticControl?,
+  pause_before_publish : String?,
+  pause_after_publish : String?,
 ) -> Result[Unit, CliFailure] {
   if @utf8.encode(output).length() > @core.max_diagnostic_output_bytes {
     return Err({
@@ -1132,7 +1180,21 @@ fn write_output(
       message: "serialized report exceeds the diagnostic output byte limit",
     })
   }
-  if @fs.path_exists(path) {
+  let target_exists = @fs.path_exists(path)
+  if recover_stale_lock &&
+    !@host.recover_stale_output_lock(path + ".griddiagnose.lock") {
+    return Err({
+      kind: Output,
+      message: "cannot recover stale output lock for '" + path + "'",
+    })
+  }
+  if recover_stale_lock && !@host.recover_abandoned_output_stages(path) {
+    return Err({
+      kind: Output,
+      message: "cannot remove abandoned output staging for '" + path + "'",
+    })
+  }
+  if target_exists {
     return Err({
       kind: Output,
       message: "refusing to overwrite existing output '" + path + "'",
@@ -1148,18 +1210,6 @@ fn write_output(
     None => ()
   }
   let lock_path = path + ".griddiagnose.lock"
-  if recover_stale_lock && !@host.recover_stale_output_lock(lock_path) {
-    return Err({
-      kind: Output,
-      message: "cannot recover stale output lock for '" + path + "'",
-    })
-  }
-  if recover_stale_lock && !@host.recover_abandoned_output_stages(path) {
-    return Err({
-      kind: Output,
-      message: "cannot remove abandoned output staging for '" + path + "'",
-    })
-  }
   if !@host.try_acquire_output_lock(lock_path) {
     return Err({
       kind: Output,
@@ -1173,12 +1223,22 @@ fn write_output(
       message: "refusing to overwrite existing output '" + path + "'",
     })
   }
-  if !@host.write_new_atomic_file(path, output + "\n") {
+  let before_publish = fn() {
+    match pause_before_publish {
+      Some(marker) => pause_for_fault_test(marker)
+      None => ()
+    }
+  }
+  if !@host.write_new_atomic_file_with_hook(path, output + "\n", before_publish) {
     @host.release_output_lock(lock_path)
     return Err({
       kind: Output,
       message: "cannot atomically write '" + path + "'",
     })
+  }
+  match pause_after_publish {
+    Some(marker) => pause_for_fault_test(marker)
+    None => ()
   }
   @host.release_output_lock(lock_path)
   match control {
@@ -1204,6 +1264,29 @@ fn print_failure(error_json : Bool, failure : CliFailure) -> Unit {
 }
 
 ///|
+fn print_timing(
+  started : @bench.Timestamp,
+  enabled : Bool,
+  output_bytes : Int32,
+  exit_code : Int32,
+) -> Unit {
+  if !enabled {
+    return
+  }
+  let elapsed = @bench.monotonic_clock_end(started)
+  eprintln(
+    Json::object(
+      Map([
+        ("schema", Json::string("griddiagnose.timing.v1")),
+        ("elapsed_seconds", Json::number(elapsed)),
+        ("output_bytes", Json::number(output_bytes.to_double())),
+        ("exit_code", Json::number(exit_code.to_double())),
+      ]),
+    ).stringify(),
+  )
+}
+
+///|
 fn main {
   let args = @env.args()
   if args.contains("--version") {
@@ -1226,6 +1309,7 @@ fn main {
       return
     }
   }
+  let started = @bench.monotonic_clock_start()
   match execute(options) {
     Ok(outcome) =>
       match options.output_path {
@@ -1236,8 +1320,20 @@ fn main {
               outcome.output,
               options.recover_stale_lock,
               outcome.control,
+              options.test_pause_before_publish,
+              options.test_pause_after_publish,
             ) {
-            Ok(_) => if outcome.exit_code != 0 { @env.exit(outcome.exit_code) }
+            Ok(_) => {
+              print_timing(
+                started,
+                options.timing_json,
+                @utf8.encode(outcome.output).length() + 1,
+                outcome.exit_code,
+              )
+              if outcome.exit_code != 0 {
+                @env.exit(outcome.exit_code)
+              }
+            }
             Err(failure) => {
               print_failure(options.error_json, failure)
               @env.exit(failure_exit_code(failure.kind))
@@ -1245,6 +1341,12 @@ fn main {
           }
         None => {
           println(outcome.output)
+          print_timing(
+            started,
+            options.timing_json,
+            @utf8.encode(outcome.output).length(),
+            outcome.exit_code,
+          )
           if outcome.exit_code != 0 {
             @env.exit(outcome.exit_code)
           }

@@ -1,6 +1,6 @@
 # Operations workflow
 
-GridDiagnose `0.14.0` closes the loop from an immutable diagnostic snapshot to
+GridDiagnose `0.15.0` closes the loop from an immutable diagnostic snapshot to
 an operator action, batch replay, and auditable export.
 
 ## Trusted result path

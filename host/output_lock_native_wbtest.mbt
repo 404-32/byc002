@@ -56,3 +56,33 @@ test "native stage recovery removes only the owned staging name" {
   assert_true(@fs.path_exists(neighbor))
   native_test_cleanup(neighbor)
 }
+
+///|
+test "native publication hook sees a synchronized stage before target" {
+  let root = "_build/griddiagnose-native-hook-test"
+  let target = root + "/report.json"
+  let stage = target + ".griddiagnose-stage"
+  @fs.create_dir(root) catch {
+    @fs.IOError::IOError(_) => ()
+  }
+  native_test_cleanup(target)
+  native_test_cleanup(stage)
+  let mut stage_seen = false
+  let mut target_seen = false
+  let content = "{\"hooked\":true}\n"
+  assert_true(
+    write_new_atomic_file_with_hook(target, content, fn() {
+      stage_seen = @fs.path_exists(stage)
+      target_seen = @fs.path_exists(target)
+    }),
+  )
+  assert_true(stage_seen)
+  assert_true(!target_seen)
+  assert_eq(
+    @fs.read_file_to_string(target) catch {
+      @fs.IOError::IOError(_) => ""
+    },
+    content,
+  )
+  native_test_cleanup(target)
+}

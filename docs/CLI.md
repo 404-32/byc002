@@ -46,6 +46,7 @@ Cooperative cancellation and interrupted-lock recovery:
 griddiagnose diagnose INPUT.json --cancel-file STOP.flag
 griddiagnose diagnose INPUT.json --out diagnosis.json --recover-stale-lock
 griddiagnose diagnose INPUT.json --json --progress-json
+griddiagnose diagnose INPUT.json --json --timing-json
 ```
 
 `--cancel-file` is checked at named model-stage checkpoints. A pre-existing
@@ -57,6 +58,9 @@ next checkpoint. `--recover-stale-lock` removes an explicitly abandoned
 serialization checkpoint. Events include phase, current model/object, processed
 and total nodes/observations/samples, completed/total/remaining steps, and a
 monotonic fraction. Report data remains on stdout or in `--out`.
+
+`--timing-json` emits one `griddiagnose.timing.v1` event containing elapsed
+seconds, output bytes, and the final exit code.
 
 Without `--out`, successful results are written to stdout. `--out` writes one
 new file and rejects an existing target. JavaScript and Native targets stage
@@ -111,6 +115,9 @@ containing failures exits with code 2; cancellation exits with code 5.
 - Output conflicts with the input path because the input already exists.
 - A per-target lock directory serializes same-target producers; exactly one
   concurrent writer may succeed.
+- `--test-pause-before-publish` and `--test-pause-after-publish` are bounded
+  fault-injection hooks used by cross-process kill tests, not operator workflow
+  options.
 - An interrupted lock remains protected until `--recover-stale-lock` is
   explicitly supplied.
 - Text and JSON output use the same delivery and exit-code rules.

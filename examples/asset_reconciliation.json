@@ -1,0 +1,11 @@
+{
+  "schema": "griddiagnose.asset-reconciliation.v1",
+  "network_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "registry_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "counts": {
+    "network_assets": 11,
+    "registry_assets": 11,
+    "issues": 0
+  },
+  "issues": []
+}

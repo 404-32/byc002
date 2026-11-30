@@ -26,15 +26,20 @@
 | Contract | Version | Compatibility |
 |---|---|---|
 | Unified input | `griddiagnose.input.v1` | Required since 0.6.0 |
-| Combined output | `griddiagnose.diagnosis.v1` | Current |
+| Combined output | `griddiagnose.diagnosis.v2` | Current |
 | Legacy outage input | `schema/gridlatch-input.schema.json` | Retained |
 | AMI adapter | normalized/multi-vendor CSV with column/state mapping and object metadata | Host-side converter |
 | AMI mapping | `griddiagnose.ami-mapping.v1` | Host-side converter |
-| OpenDSS adapter | lines, transformers, reactors, switches, loads, meters, continuation/edit/state commands | Host-side converter |
+| OpenDSS adapter | bounded recursive Redirects, lines, transformers, reactors, switches, loads, meters, continuation/edit/state commands | Host-side converter |
 | CIM adapter | `ACLineSegment`/`Terminal` topology subset with cable assets | Host-side converter |
 | Batch manifest | `griddiagnose.batch.v1` | Native MoonBit runner with optional per-job config |
 | Batch result | `griddiagnose.batch-result.v1` | Native MoonBit runner |
 | Progress event | `griddiagnose.progress.v1` | NDJSON on stderr |
+| Timing event | `griddiagnose.timing.v1` | NDJSON on stderr |
+| Asset registry | `griddiagnose.asset-registry.v1` | Host-side reconciliation |
+| Asset reconciliation | `griddiagnose.asset-reconciliation.v1` | Host-side report |
+| Calibration set | `griddiagnose.calibration.v1` | Labeled replay |
+| Host benchmark plan/result | `griddiagnose.host-benchmark*.v1` | Local or SSH execution |
 | Diagnostic snapshot | immutable serialized JSON and SHA-256 | `wasm-gc`, `js`, `native` |
 
 ## Strategy and profile identifiers

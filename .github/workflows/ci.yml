@@ -61,6 +61,11 @@ jobs:
         run: >-
           python scripts/verify_cli_concurrency.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify real process-kill publication boundaries
+        if: matrix.target == 'js'
+        run: >-
+          python scripts/verify_process_kill.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
       - name: Export cross-platform consistency manifest
         if: matrix.target == 'js'
         run: >-
@@ -113,6 +118,7 @@ jobs:
             | head -n 1)
           test -n "$native_bin"
           python scripts/verify_cli_concurrency.py --native-bin "$native_bin"
+          python scripts/verify_process_kill.py --native-bin "$native_bin"
 
   native-windows:
     name: Native Windows build and atomic publication
@@ -140,6 +146,7 @@ jobs:
             Select-Object -First 1
           if (-not $native) { throw 'native CLI was not built' }
           python scripts/verify_cli_concurrency.py --native-bin $native.FullName
+          python scripts/verify_process_kill.py --native-bin $native.FullName
 
   coverage:
     name: Coverage gate
@@ -186,8 +193,8 @@ jobs:
         run: moon update
       - name: Check MoonBit toolchain
         run: python scripts/check_toolchain.py --minimum 1.0.0-rc1 --exact-file .moonbit-version
-      - name: Install OpenDSS simulation dependency
-        run: python -m pip install -r requirements-interop.txt
+      - name: Install benchmark and simulation dependencies
+        run: python -m pip install -r requirements-test.txt -r requirements-interop.txt
       - name: Build JavaScript CLI
         run: moon build cmd/griddiagnose --target js --release
       - name: Run full 36-case benchmark
@@ -233,10 +240,26 @@ jobs:
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
           --nodes 768
           --samples 8
+      - name: Verify long irregular voltage-series properties
+        run: >-
+          python scripts/verify_long_series_properties.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify labeled calibration dataset
+        run: >-
+          python scripts/verify_calibration_dataset.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify asset registry reconciliation
+        run: python scripts/verify_asset_reconciliation.py
+      - name: Verify host benchmark framework
+        run: >-
+          python scripts/verify_host_benchmark.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
       - name: Verify OpenDSS topology adapter end to end
         run: >-
           python scripts/verify_opendss_adapter.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify recursive OpenDSS Redirect boundaries
+        run: python scripts/verify_opendss_redirect.py
       - name: Run OpenDSS fault simulation and diagnose result
         run: >-
           python scripts/verify_opendss_diagnostic_simulation.py

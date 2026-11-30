@@ -121,7 +121,17 @@ pub fn infer_multiple_faults(
   analysis_time : Double,
   max_faults? : Int32,
   minimum_confidence? : Double,
+  control? : DiagnosticControl,
+  on_iteration? : (String, Int32, Int32) -> Unit,
 ) -> MultiFaultReport raise AnalysisError {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_iteration = match on_iteration {
+    Some(value) => value
+    None => fn(_object_id, _processed, _total) { () }
+  }
   let limit = match max_faults {
     Some(value) if value > 0 => value
     _ => 3
@@ -149,6 +159,12 @@ pub fn infer_multiple_faults(
   let warnings : Array[String] = []
   let mut iterations = 0
   while iterations < limit {
+    if should_cancel(control) {
+      warnings.push(
+        "cooperative cancellation requested during multi-fault search",
+      )
+      break
+    }
     iterations += 1
     let result = infer_faults(
       network,
@@ -165,6 +181,7 @@ pub fn infer_multiple_faults(
       Some(value) => value
       None => break
     }
+    on_iteration(top.edge_id, iterations, limit)
     if top.confidence < threshold {
       warnings.push(
         "stopped multi-fault search at confidence " +
@@ -310,7 +327,17 @@ pub fn infer_multiple_faults_set_cover(
   analysis_time : Double,
   max_faults? : Int32,
   minimum_confidence? : Double,
+  control? : DiagnosticControl,
+  on_iteration? : (String, Int32, Int32) -> Unit,
 ) -> MultiFaultReport raise AnalysisError {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_iteration = match on_iteration {
+    Some(value) => value
+    None => fn(_object_id, _processed, _total) { () }
+  }
   let limit = match max_faults {
     Some(value) if value > 0 => value
     _ => 3
@@ -335,6 +362,12 @@ pub fn infer_multiple_faults_set_cover(
   let warnings = result.warnings.copy()
   let mut iterations = 0
   while iterations < limit && covered.length() < target.length() {
+    if should_cancel(control) {
+      warnings.push(
+        "cooperative cancellation requested during set-cover search",
+      )
+      break
+    }
     iterations += 1
     let mut best_index = -1
     let mut best_coverage : Array[String] = []
@@ -382,6 +415,7 @@ pub fn infer_multiple_faults_set_cover(
       break
     }
     let candidate = candidates[best_index]
+    on_iteration(candidate.edge_id, iterations, limit)
     selected.push(candidate.edge_id)
     for meter_id in best_coverage {
       covered.set(meter_id, true)

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-ami-mapping.schema.json",
+  "title": "GridDiagnose AMI mapping",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "columns", "states"],
+  "properties": {
+    "schema": {"const": "griddiagnose.ami-mapping.v1"},
+    "columns": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "propertyNames": {
+        "enum": [
+          "node_id",
+          "timestamp",
+          "state",
+          "a_voltage",
+          "b_voltage",
+          "c_voltage",
+          "a_current",
+          "b_current",
+          "c_current",
+          "source_id",
+          "phase",
+          "nominal_voltage",
+          "asset_id"
+        ]
+      },
+      "required": [
+        "node_id",
+        "timestamp",
+        "state",
+        "a_voltage",
+        "b_voltage",
+        "c_voltage"
+      ]
+    },
+    "states": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "energized",
+          "powered",
+          "on",
+          "outage",
+          "off",
+          "lost",
+          "unknown",
+          "blind"
+        ]
+      }
+    }
+  }
+}

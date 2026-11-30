@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +41,20 @@ def main() -> None:
     parser.add_argument("--node", default="node")
     args = parser.parse_args()
     cli = args.bin.resolve()
+    progress_validator = Draft202012Validator(
+        json.loads(
+            (ROOT / "schema/griddiagnose-progress.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+    )
+    timing_validator = Draft202012Validator(
+        json.loads(
+            (ROOT / "schema/griddiagnose-timing.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+    )
 
     with tempfile.TemporaryDirectory(prefix="griddiagnose-cli-") as temp:
         temp_root = Path(temp)
@@ -55,7 +71,7 @@ def main() -> None:
         require(first.returncode == 0, first.stderr.strip())
         report = json.loads(output_path.read_text(encoding="utf-8"))
         require(
-            report["schema"] == "griddiagnose.diagnosis.v1",
+            report["schema"] == "griddiagnose.diagnosis.v2",
             "CLI output schema mismatch",
         )
         require(first.stdout == "", "CLI --out must not duplicate output on stdout")
@@ -77,10 +93,13 @@ def main() -> None:
             for line in progress.stderr.splitlines()
             if line.strip()
         ]
-        require(len(progress_events) == 11, "progress event count mismatch")
+        for event in progress_events:
+            errors = list(progress_validator.iter_errors(event))
+            require(not errors, f"progress schema mismatch: {errors}")
+        require(len(progress_events) >= 11, "progress event count mismatch")
+        steps = [item["completed_steps"] for item in progress_events]
         require(
-            [item["completed_steps"] for item in progress_events]
-            == [*range(1, 11), 10],
+            all(left <= right for left, right in zip(steps, steps[1:])),
             "progress steps are not monotonic",
         )
         require(
@@ -94,6 +113,30 @@ def main() -> None:
                 for item in progress_events
             ),
             "progress exceeded known workload",
+        )
+        timing = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--json",
+            "--timing-json",
+        )
+        require(timing.returncode == 0, timing.stderr.strip())
+        timing_event = json.loads(timing.stderr)
+        require(
+            not list(timing_validator.iter_errors(timing_event)),
+            "timing event failed JSON Schema validation",
+        )
+        require(
+            timing_event["schema"] == "griddiagnose.timing.v1",
+            "timing schema mismatch",
+        )
+        require(
+            timing_event["elapsed_seconds"] >= 0
+            and timing_event["output_bytes"] > 0
+            and timing_event["exit_code"] == 0,
+            "timing event contains invalid values",
         )
 
         html_path = temp_root / "diagnosis.html"

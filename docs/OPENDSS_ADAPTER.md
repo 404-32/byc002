@@ -12,7 +12,10 @@ documented subset of OpenDSS topology commands into a GridDiagnose network.
 - `New Reactor.<name> ... bus1=<bus> bus2=<bus>` as a two-terminal series edge
 - `New Load.<name> ... bus1=<bus>`; load buses become meter nodes
 - `New EnergyMeter.<name> ... bus1=<bus>`; optional meter-node annotation
-- `Set`, `Redirect`, `Compile`, `Solve`, and `Show` are counted but ignored
+- `Set`, `Solve`, and `Show` are counted but ignored
+- `Redirect` and `Compile` recursively include relative `.dss`/`.txt` files,
+  with a 16-level depth limit, 2 MiB expansion limit, cycle detection, and
+  path-escape rejection
 - trailing/leading `~` continuation syntax and `!` / `//` comments are accepted
 - `Open`, `Close`, and `Edit` commands are recognized as state/edit operations
 - common non-topology objects such as LineCode, XYCurve, Capacitor, Fault,
@@ -28,7 +31,7 @@ This is a topology adapter, not an OpenDSS simulator or a complete parser.
 - It does not solve load flow, execute control logic, or interpret faults.
 - It does not infer meters from every OpenDSS object.
 - It ignores unsupported object types and reports only supported-object counts.
-- It does not support `Redirect` file expansion or line-code geometry.
+- It imports Redirect contents but does not implement line-code geometry.
 - Transformer support is limited to an ordered multi-bus chain.
 
 Claims and tests in this repository apply only to this documented subset.
@@ -54,6 +57,9 @@ python scripts/verify_opendss_adapter.py \
 The committed sample checks source selection, phase-suffix normalization,
 line/reactor/switch edge mapping, load-to-meter mapping, object counts,
 topology assessment, and outage localization through the real CLI.
+
+`scripts/verify_opendss_redirect.py` covers nested files and all bounded failure
+modes.
 
 `scripts/verify_opendss_diagnostic_simulation.py` additionally uses the actual
 OpenDSS solver. It takes baseline bus voltages, opens `Line.service_m2`, solves

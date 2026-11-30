@@ -72,6 +72,9 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 - JavaScript release build and both complete benchmark suites;
 - an independent Python graph oracle and minimum Top-1/Top-3 quality gates.
 - Playwright browser acceptance for the interactive demo.
+- real process-kill publication checks for JS and Native;
+- recursive OpenDSS, long-series, DXF, asset, calibration, and host benchmark
+  gates.
 
 ## 6. At least one runnable example or minimal usage sample
 
@@ -91,7 +94,7 @@ The committed expected result is
 
 **Status: met.**
 
-The core package contains 49 tests, including `gridlatch_test.mbt`, generated
+The core package contains 51 tests, including `gridlatch_test.mbt`, generated
 network property tests, cancellation, and resource-boundary tests.
 `cmd/griddiagnose/cli_wbtest.mbt` contains 7 CLI
 contract tests. Core tests run on `wasm-gc` and `js`; CLI tests run on `js`, and
@@ -109,9 +112,10 @@ the Native module builds and tests on Windows and Linux. The core tests cover:
 - monotonic progress counts, object-level evidence scopes, and candidate
   evidence relationships.
 - bounded batch configuration parsing and duplicate/unknown-field rejection.
+- entropy-based action scores and item-level cancellation.
 
-The 49 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
-JavaScript, for 56 JavaScript tests in total.
+The 51 core tests pass on both `wasm-gc` and `js`; all 7 CLI tests pass on
+JavaScript, for 58 JavaScript tests in total.
 
 ## 8. Published to mooncakes.io
 
@@ -119,7 +123,7 @@ JavaScript, for 56 JavaScript tests in total.
 
 - Package: `404-32/griddiagnose`
 - Registry page: <https://mooncakes.io/docs/404-32/griddiagnose>
-- A new patch release is published only after CI succeeds for the exact commit.
+- A new release is published only after CI succeeds for the exact commit.
 
 ## 9. OSI-approved license and source compliance
 
@@ -166,6 +170,12 @@ python scripts/verify_cli_concurrency.py --bin _build/js/release/build/cmd/gridd
 python scripts/verify_cim_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_cim_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 1000
 python scripts/verify_interop_matrix.py
+python scripts/verify_opendss_redirect.py
+python scripts/verify_long_series_properties.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_asset_reconciliation.py
+python scripts/verify_calibration_dataset.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_host_benchmark.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_process_kill.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_batch_run.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_bundle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python -m pip install -r requirements-interop.txt

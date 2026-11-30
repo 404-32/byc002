@@ -1,0 +1,75 @@
+{
+  "schema": "griddiagnose.asset-registry.v1",
+  "assets": [
+    {
+      "asset_id": "ASSET-TX-01",
+      "kind": "node",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CAB-01",
+      "kind": "cabinet",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CAB-02",
+      "kind": "cabinet",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-METER-01",
+      "kind": "meter",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-METER-02",
+      "kind": "meter",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-METER-03",
+      "kind": "meter",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CABLE-0",
+      "kind": "cable",
+      "edge_id": "E0",
+      "cable_id": "CABLE-0",
+      "cabinet_id": "CAB-01",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CABLE-1",
+      "kind": "cable",
+      "edge_id": "E1",
+      "cable_id": "CABLE-1",
+      "cabinet_id": "CAB-02",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CABLE-2",
+      "kind": "cable",
+      "edge_id": "E2",
+      "cable_id": "CABLE-2",
+      "cabinet_id": "CAB-01",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CABLE-3",
+      "kind": "cable",
+      "edge_id": "E3",
+      "cable_id": "CABLE-3",
+      "cabinet_id": "CAB-02",
+      "status": "active"
+    },
+    {
+      "asset_id": "ASSET-CABLE-4",
+      "kind": "cable",
+      "edge_id": "E4",
+      "cable_id": "CABLE-4",
+      "cabinet_id": "CAB-02",
+      "status": "active"
+    }
+  ]
+}

@@ -19,7 +19,7 @@
     "provenance"
   ],
   "properties": {
-    "schema": {"const": "griddiagnose.diagnosis.v1"},
+    "schema": {"const": "griddiagnose.diagnosis.v2"},
     "version": {"type": "string"},
     "analysis_time": {"type": "number"},
     "critical_count": {"type": "integer", "minimum": 0},
@@ -235,6 +235,7 @@
               "priority",
               "kind",
               "target_ids",
+              "target_channel_ids",
               "rationale",
               "expected_information_gain",
               "estimated_minutes",
@@ -259,6 +260,10 @@
                 ]
               },
               "target_ids": {"type": "array", "items": {"type": "string"}},
+              "target_channel_ids": {
+                "type": "array",
+                "items": {"type": "string"}
+              },
               "rationale": {"type": "string"},
               "expected_information_gain": {
                 "type": "number",
@@ -299,7 +304,7 @@
         "trace_id"
       ],
       "properties": {
-        "contract_version": {"const": "griddiagnose.diagnosis.v1"},
+        "contract_version": {"const": "griddiagnose.diagnosis.v2"},
         "input_schema": {"const": "griddiagnose.input.v1"},
         "engine_version": {"type": "string"},
         "multi_fault_strategy": {"enum": ["greedy", "set-cover"]},

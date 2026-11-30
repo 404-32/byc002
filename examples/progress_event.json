@@ -1,0 +1,15 @@
+{
+  "schema": "griddiagnose.progress.v1",
+  "phase": "telemetry",
+  "current_model": "telemetry",
+  "current_object_id": "M22",
+  "completed_steps": 6,
+  "total_steps": 10,
+  "processed_nodes": 9,
+  "total_nodes": 9,
+  "processed_observations": 9,
+  "total_observations": 9,
+  "processed_samples": 48,
+  "total_samples": 48,
+  "fraction": 0.6
+}

@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,6 +75,14 @@ def main() -> None:
         if completed.returncode != 2:
             raise SystemExit(completed.stderr or "batch failure exit was not 2")
         summary = json.loads(output.read_text(encoding="utf-8"))
+        schema = json.loads(
+            (ROOT / "schema/griddiagnose-batch-result.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        errors = list(Draft202012Validator(schema).iter_errors(summary))
+        if errors:
+            raise SystemExit(f"batch result schema mismatch: {errors[0].message}")
         if summary["passed"] != 2 or summary["failed"] != 1:
             raise SystemExit(f"batch failure isolation mismatch: {summary}")
         if summary["all_passed"]:

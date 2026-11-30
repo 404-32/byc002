@@ -82,7 +82,17 @@ pub fn diagnose_power_quality(
   series : Array[VoltageSeries],
   minimum_duration_sec? : Double,
   profile? : DiagnosticProfile,
+  control? : DiagnosticControl,
+  on_item? : (DiagnosticItemProgress) -> Unit,
 ) -> PowerQualityReport {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_item = match on_item {
+    Some(value) => value
+    None => fn(_progress) { () }
+  }
   let profile = match profile {
     Some(value) => value
     None => DiagnosticProfile::default()
@@ -93,7 +103,21 @@ pub fn diagnose_power_quality(
   }
   let events : Array[PowerQualityEvent] = []
   let warnings : Array[String] = []
+  let total_samples = series.fold(init=0, fn(total, item) {
+    total + item.samples.length()
+  })
+  let mut processed_samples = 0
   for item in series {
+    match
+      item_checkpoint(control, on_item, {
+        phase: "power_quality",
+        current_object_id: item.source_id,
+        processed_items: processed_samples,
+        total_items: total_samples,
+      }) {
+      Ok(_) => ()
+      Err(_) => return { events, warnings, }
+    }
     let points = sorted_voltage_points(item.samples)
     if points.length() < 2 {
       warnings.push(
@@ -114,6 +138,16 @@ pub fn diagnose_power_quality(
     let sample_period = intervals[intervals.length() / 2]
     let mut index = 0
     while index < points.length() {
+      match
+        item_checkpoint(control, on_item, {
+          phase: "power_quality",
+          current_object_id: item.source_id,
+          processed_items: processed_samples + index,
+          total_items: total_samples,
+        }) {
+        Ok(_) => ()
+        Err(_) => return { events, warnings, }
+      }
       let point = points[index]
       let kind = if point.voltage < profile.sag_ratio * nominal {
         Some(FindingKind::VoltageSag)
@@ -197,6 +231,7 @@ pub fn diagnose_power_quality(
       }
       index = next
     }
+    processed_samples += points.length()
   }
   if series.length() == 0 {
     warnings.push("no voltage series were supplied")

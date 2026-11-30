@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-asset-reconciliation.schema.json",
+  "title": "GridDiagnose asset reconciliation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "network_sha256", "registry_sha256", "counts", "issues"],
+  "properties": {
+    "schema": {"const": "griddiagnose.asset-reconciliation.v1"},
+    "network_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "registry_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network_assets", "registry_assets", "issues"],
+      "properties": {
+        "network_assets": {"type": "integer", "minimum": 0},
+        "registry_assets": {"type": "integer", "minimum": 0},
+        "issues": {"type": "integer", "minimum": 0}
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "object_id", "asset_id", "message"],
+        "properties": {
+          "code": {
+            "enum": [
+              "missing_registry_asset",
+              "retired_asset_in_use",
+              "orphan_registry_asset",
+              "asset_edge_mismatch",
+              "cabinet_mismatch",
+              "cable_mismatch"
+            ]
+          },
+          "severity": {"enum": ["warning", "critical"]},
+          "object_id": {"type": "string"},
+          "asset_id": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  }
+}

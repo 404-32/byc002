@@ -66,6 +66,17 @@ pub fn DiagnosticProgress::remaining_work(self : DiagnosticProgress) -> Int32 {
 }
 
 ///|
+/// One object-level checkpoint inside a diagnostic model. These events allow
+/// hosts to observe and cancel long phase, telemetry, voltage-series, and
+/// multi-fault loops before the whole model completes.
+pub(all) struct DiagnosticItemProgress {
+  phase : String
+  current_object_id : String
+  processed_items : Int32
+  total_items : Int32
+}
+
+///|
 #derive(Eq)
 pub(all) enum DiagnosticCancelled {
   Cancelled(String)
@@ -79,6 +90,20 @@ fn progress_checkpoint(
 ) -> Result[Unit, DiagnosticCancelled] {
   notify_stage(control, progress.phase)
   on_progress(progress)
+  if should_cancel(control) {
+    Err(Cancelled(progress.phase))
+  } else {
+    Ok(())
+  }
+}
+
+///|
+pub fn item_checkpoint(
+  control : DiagnosticControl,
+  on_item : (DiagnosticItemProgress) -> Unit,
+  progress : DiagnosticItemProgress,
+) -> Result[Unit, DiagnosticCancelled] {
+  on_item(progress)
   if should_cancel(control) {
     Err(Cancelled(progress.phase))
   } else {

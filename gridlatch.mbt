@@ -56,12 +56,14 @@ pub using @analysis {
   type DiagnosticControl,
   type DiagnosticCancelled,
   type DiagnosticProgress,
+  type DiagnosticItemProgress,
   input_limit_bytes,
   diagnostic_input_fingerprint_text,
   plan_inspection_actions,
   apply_candidate_repair,
   should_cancel,
   notify_stage,
+  item_checkpoint,
   run_diagnostic_with_control,
   run_diagnostic_with_progress,
   build_tree,
@@ -115,5 +117,5 @@ pub using @io {
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.14.0"
+  "0.15.0"
 }

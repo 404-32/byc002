@@ -77,6 +77,21 @@
 - AMI imports may add `source_id`, `asset_id`, and `channel_id`; their absence
   keeps deterministic node-based defaults.
 
+## 0.14 to 0.15
+
+- Combined reports now use `griddiagnose.diagnosis.v2`; update closed-schema
+  consumers and stored golden files.
+- Action records add required `target_channel_ids`. The
+  `expected_information_gain` value is now normalized entropy reduction rather
+  than a fixed per-action heuristic.
+- Progress can contain multiple object-level events for each model phase.
+  Consumers must treat `completed_steps` as non-decreasing rather than assuming
+  exactly ten events.
+- Add Schema validation for batch results, progress/timing events, AMI mappings,
+  bundles, asset reconciliation, calibration sets, and host benchmarks.
+- Browser exports now use the same report contract and can produce JSON, HTML,
+  CSV, SVG, GeoJSON, DXF, and ZIP artifacts.
+
 ## JSON compatibility
 
 JSON field names and enum strings remain stable unless a new schema version is

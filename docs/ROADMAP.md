@@ -37,6 +37,18 @@ existing labels are reliable.
 - Added multi-vendor AMI mappings, large AMI/CIM/OpenDSS replays, and a
   501-variant external interoperability matrix.
 
+## Completed in 0.15.0
+
+- Added entropy-based inspection-action scoring and explicit phase/current/
+  sensor channel targets.
+- Added item-level progress and cancellation inside model loops.
+- Introduced `diagnosis.v2` and formal schemas for auxiliary contracts.
+- Added real process-kill tests on both sides of publish.
+- Added full browser engineering exports and AMI mapping uploads.
+- Added independent DXF parsing, recursive OpenDSS Redirects, long-series
+  properties, asset reconciliation, calibration replay, and host benchmark
+  tooling.
+
 ## Completed in 0.11.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
@@ -69,10 +81,10 @@ existing labels are reliable.
 
 ## Next: contract and integration
 
-1. Add elapsed-time reporting alongside byte and work accounting.
-2. Add recursive Redirect file expansion with cycle and path-escape bounds.
-3. Validate AMI mappings against additional anonymized utility exports.
-4. Add asset inventory reconciliation against GIS keys and maintenance records.
+1. Validate AMI mappings against additional anonymized utility exports.
+2. Connect the asset reconciliation contract to a utility-specific GIS and
+   maintenance-system export.
+3. Add a production pilot acceptance record with field outcomes.
 
 ## Next: diagnostic depth
 
@@ -88,9 +100,9 @@ existing labels are reliable.
 
 ## Next: robustness
 
-1. Add generated time-series property tests with varied event gaps.
-2. Add process-kill fault injection at every staged-publication boundary.
-3. Add multi-host benchmark runs for gateway sizing.
+1. Execute the host benchmark framework on actual gateway hardware.
+2. Add randomized process-kill coverage for concurrent filesystem failures.
+3. Add high-frequency telemetry clock-drift simulation.
 
 ## Explicit non-goals
 

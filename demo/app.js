@@ -8,6 +8,7 @@
     faultNode: null,
     engine: null,
     engineRequest: 0,
+    waiters: new Map(),
   };
 
   const COLORS = {
@@ -300,7 +301,7 @@
             <i></i>
             <div>
               <strong>${action.rank}. ${escapeXml(action.kind)} · ${(action.expected_information_gain * 100).toFixed(0)}%</strong>
-              <span>${escapeXml(action.target_ids.join(", "))} · 影响 ${action.affected_customer_count} 户 · ${action.estimated_minutes.toFixed(0)} 分钟 · 收益/成本 ${action.decision_value.toFixed(3)} · ${escapeXml(action.rationale)}</span>
+              <span>${escapeXml(action.target_ids.join(", "))}${action.target_channel_ids?.length ? ` · 通道 ${escapeXml(action.target_channel_ids.join(", "))}` : ""} · 影响 ${action.affected_customer_count} 户 · ${action.estimated_minutes.toFixed(0)} 分钟 · 收益/成本 ${action.decision_value.toFixed(3)} · ${escapeXml(action.rationale)}</span>
             </div>
           </div>`).join("") || '<div class="result-section">无需补充证据。</div>'}</div>`;
     } else if (state.scenario.kind === "analysis") {
@@ -391,12 +392,36 @@
           return;
         }
         button.disabled = false;
+        const waiter = state.waiters.get(data.id);
+        if (waiter) {
+          state.waiters.delete(data.id);
+          waiter(data);
+          return;
+        }
         if (data.error) {
           status.textContent = `运行失败：${data.error}`;
           return;
         }
         if (data.response.status === "error") {
           status.textContent = `输入错误：${data.response.message}`;
+          return;
+        }
+        if (data.downloadFormat) {
+          const extensions = {
+            html: ["html", "text/html"],
+            csv: ["csv", "text/csv"],
+            svg: ["svg", "image/svg+xml"],
+            geojson: ["geojson", "application/geo+json"],
+            json: ["json", "application/json"],
+          };
+          const [extension, type] =
+            extensions[data.downloadFormat] || ["txt", "text/plain"];
+          downloadText(
+            data.response.content,
+            `griddiagnose-${state.scenario?.id || "live"}.${extension}`,
+            type,
+          );
+          status.textContent = `已导出 ${data.downloadFormat.toUpperCase()}`;
           return;
         }
         if (data.appliedCandidate) {
@@ -485,19 +510,26 @@
     return rows;
   }
 
-  function importAmiCsv(text) {
+  function importAmiCsv(text, mapping = null) {
     const rows = parseCsv(text);
     if (rows.length < 2) throw new Error("CSV 没有数据行");
     const headers = rows[0].map((value) => value.trim());
     const required = [
       "node_id", "timestamp", "state", "a_voltage", "b_voltage", "c_voltage",
     ];
+    const columnFor = (name) => mapping?.columns?.[name] || name;
     for (const name of required) {
-      if (!headers.includes(name)) throw new Error(`CSV 缺少列 ${name}`);
+      if (!headers.includes(columnFor(name))) {
+        throw new Error(`CSV 缺少列 ${columnFor(name)}`);
+      }
     }
-    const index = (name) => headers.indexOf(name);
+    const index = (name) => headers.indexOf(columnFor(name));
     const value = (row, name, fallback = "") =>
       index(name) >= 0 ? row[index(name)]?.trim() ?? fallback : fallback;
+    const stateValue = (raw) => {
+      const mapped = mapping?.states?.[raw] || mapping?.states?.[raw.toUpperCase()];
+      return (mapped || raw || "unknown").trim().toLowerCase();
+    };
     const input = state.scenario.input
       ? JSON.parse(JSON.stringify(state.scenario.input))
       : JSON.parse($("#engine-input").value);
@@ -534,7 +566,7 @@
       phaseReadings.push(reading);
       const observation = {
         node_id: nodeId,
-        state: value(row, "state", "unknown").toLowerCase(),
+        state: stateValue(value(row, "state", "unknown")),
         confidence: 1.0,
         observed_at: timestamp,
       };
@@ -542,6 +574,7 @@
         latest.set(nodeId, observation);
       }
       const source = value(row, "source_id", `${nodeId}:ami`);
+      const asset = value(row, "asset_id", nodeId);
       const nominal = Number(value(row, "nominal_voltage", "230"));
       const key = `${nodeId}\u0000${source}\u0000${phase}`;
       if (!series.has(key)) {
@@ -557,6 +590,8 @@
         timestamp,
         voltage: reading[`${phase.toLowerCase()}_voltage`],
       });
+      reading.source_id = source;
+      reading.asset_id = asset;
     }
     const analysisTime = Math.max(...phaseReadings.map((item) => item.timestamp));
     input.schema = "griddiagnose.input.v1";
@@ -582,7 +617,15 @@
         return;
       }
       try {
-        const result = importAmiCsv(await file.text());
+        const mappingFile = $("#ami-mapping-file").files?.[0];
+        let mapping = null;
+        if (mappingFile) {
+          mapping = JSON.parse(await mappingFile.text());
+          if (mapping.schema !== "griddiagnose.ami-mapping.v1") {
+            throw new Error("AMI 映射 Schema 必须为 griddiagnose.ami-mapping.v1");
+          }
+        }
+        const result = importAmiCsv(await file.text(), mapping);
         $("#engine-status").textContent =
           `AMI 已导入 ${result.rows} 行 / ${result.nodes} 个节点，运行 MoonBit 中…`;
         state.engine.postMessage({
@@ -653,6 +696,220 @@
     anchor.download = `gridlatch-${state.scenario.id}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
+  });
+
+  function downloadText(content, filename, type = "text/plain") {
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function currentInputText() {
+    if (!state.scenario?.input) {
+      throw new Error("当前场景没有可导出的统一输入");
+    }
+    return JSON.stringify(state.scenario.input);
+  }
+
+  function requestEngineExport(format) {
+    if (!state.engine) return Promise.reject(new Error("MoonBit 引擎未加载"));
+    return new Promise((resolve) => {
+      const id = ++state.engineRequest;
+      state.waiters.set(id, resolve);
+      state.engine.postMessage({
+        id,
+        kind: "export",
+        input: currentInputText(),
+        format,
+      });
+    });
+  }
+
+  function buildDxf(network) {
+    const oriented = orientNetwork(network);
+    const positions = layout(network, oriented.children, oriented.depth);
+    const output = ["0", "SECTION", "2", "ENTITIES"];
+    for (const edge of network.edges) {
+      const from = positions.get(edge.from);
+      const to = positions.get(edge.to);
+      if (!from || !to) continue;
+      output.push(
+        "0", "LINE", "8", "GRID_SECTION",
+        "10", String(from.x), "20", String(from.y),
+        "11", String(to.x), "21", String(to.y),
+      );
+    }
+    for (const node of network.nodes) {
+      const position = positions.get(node.id);
+      if (!position) continue;
+      output.push(
+        "0", "CIRCLE", "8", `GRID_${node.kind.toUpperCase()}`,
+        "10", String(position.x), "20", String(position.y), "40",
+        node.kind === "meter" ? "8" : "12",
+        "0", "TEXT", "8", "GRID_LABEL",
+        "10", String(position.x + 12), "20", String(position.y + 12),
+        "40", "8", "1", String(node.id),
+      );
+    }
+    output.push("0", "ENDSEC", "0", "EOF");
+    return output.join("\n") + "\n";
+  }
+
+  function u16(value) {
+    const output = new Uint8Array(2);
+    new DataView(output.buffer).setUint16(0, value, true);
+    return output;
+  }
+
+  function u32(value) {
+    const output = new Uint8Array(4);
+    new DataView(output.buffer).setUint32(0, value >>> 0, true);
+    return output;
+  }
+
+  function joinBytes(parts) {
+    const length = parts.reduce((total, part) => total + part.length, 0);
+    const output = new Uint8Array(length);
+    let offset = 0;
+    for (const part of parts) {
+      output.set(part, offset);
+      offset += part.length;
+    }
+    return output;
+  }
+
+  function crc32(bytes) {
+    const table = new Uint32Array(256);
+    for (let index = 0; index < 256; index += 1) {
+      let value = index;
+      for (let bit = 0; bit < 8; bit += 1) {
+        value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+      }
+      table[index] = value >>> 0;
+    }
+    let crc = 0xffffffff;
+    for (const byte of bytes) crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildZip(entries) {
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const [name, content] of entries) {
+      const nameBytes = encoder.encode(name);
+      const data = encoder.encode(content);
+      const crc = crc32(data);
+      const local = joinBytes([
+        u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(nameBytes.length), u16(0), nameBytes, data,
+      ]);
+      localParts.push(local);
+      centralParts.push(joinBytes([
+        u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0),
+        u32(offset), nameBytes,
+      ]));
+      offset += local.length;
+    }
+    const central = joinBytes(centralParts);
+    return joinBytes([
+      ...localParts,
+      central,
+      joinBytes([
+        u32(0x06054b50), u16(0), u16(0),
+        u16(entries.length), u16(entries.length),
+        u32(central.length), u32(offset), u16(0),
+      ]),
+    ]);
+  }
+
+  async function sha256Text(content) {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(content),
+    );
+    return [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  async function exportBundle() {
+    const responses = {};
+    for (const format of ["json", "html", "csv", "svg", "geojson"]) {
+      const response = await requestEngineExport(format);
+      if (response.error || response.response?.status !== "ok") {
+        throw new Error(
+          response.error || response.response?.message || `${format} 导出失败`,
+        );
+      }
+      responses[format] = response.response.content;
+    }
+    const report = state.scenario.diagnostic;
+    const files = {
+      "input.json": currentInputText() + "\n",
+      "report.json": responses.json,
+      "report.html": responses.html,
+      "findings.csv": responses.csv,
+      "topology.svg": responses.svg,
+      "topology.geojson": responses.geojson,
+      "topology.dxf": buildDxf(state.scenario.network),
+    };
+    const manifestFiles = {};
+    for (const [name, content] of Object.entries(files)) {
+      manifestFiles[name] = {
+        bytes: new TextEncoder().encode(content).length,
+        sha256: await sha256Text(content),
+      };
+    }
+    const manifest = {
+      schema: "griddiagnose.bundle.v1",
+      trace_id: report.provenance.trace_id,
+      input_sha256: report.provenance.input_sha256,
+      files: manifestFiles,
+    };
+    const entries = Object.entries(files);
+    entries.push(["manifest.json", JSON.stringify(manifest, null, 2) + "\n"]);
+    downloadText(
+      new Blob([buildZip(entries)], { type: "application/zip" }),
+      `griddiagnose-${state.scenario.id}.zip`,
+    );
+  }
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-download-format]");
+    if (!button) return;
+    const format = button.dataset.downloadFormat;
+    try {
+      if (state.scenario?.kind !== "combined" || !state.scenario.input) {
+        throw new Error("工程导出仅适用于综合诊断场景");
+      }
+      if (format === "dxf") {
+        downloadText(
+          buildDxf(state.scenario.network),
+          `griddiagnose-${state.scenario.id}.dxf`,
+        );
+      } else if (format === "zip") {
+        await exportBundle();
+      } else {
+        state.engine.postMessage({
+          id: ++state.engineRequest,
+          kind: "export",
+          input: currentInputText(),
+          format,
+          downloadFormat: format,
+        });
+      }
+    } catch (error) {
+      $("#engine-status").textContent = `导出失败：${error.message}`;
+    }
   });
 
   if (scenarios.length) {

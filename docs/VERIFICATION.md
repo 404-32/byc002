@@ -35,6 +35,16 @@ python scripts/verify_ami_large_scale.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --nodes 768 --samples 8
 python scripts/verify_interop_matrix.py
+python scripts/verify_opendss_redirect.py
+python scripts/verify_long_series_properties.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_asset_reconciliation.py
+python scripts/verify_calibration_dataset.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_host_benchmark.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_process_kill.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_batch_run.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_bundle.py \
@@ -59,7 +69,7 @@ python scripts/verify_bundle.py \
 
 The tests run on both `wasm-gc` and `js`.
 
-The `0.14.0` suite also verifies:
+The `0.15.0` suite also verifies:
 
 - immutable snapshots after caller-array mutation;
 - bounded output serialization;
@@ -70,6 +80,8 @@ The `0.14.0` suite also verifies:
 - monotonic progress counts over all ten analysis stages;
 - channel/time/asset/topology evidence scopes on findings;
 - candidate affected-meter intersections/differences and shared assumptions.
+- entropy-derived action scores and phase/current channel targets;
+- item-level cancellation inside active model loops.
 
 ## Outage benchmark
 
@@ -140,6 +152,9 @@ The large AMI gate imports 6,136 rows across 768 nodes, verifies multi-vendor
 column/state mapping, checks source/channel/asset retention, and replays the
 result through the real CLI.
 
+The browser acceptance suite uploads the same vendor mapping and verifies
+online HTML, CSV, SVG, GeoJSON, DXF, and stored ZIP exports.
+
 ## OpenDSS topology adapter
 
 ```bash
@@ -150,6 +165,9 @@ python scripts/verify_opendss_adapter.py \
 The check parses the committed `.dss` subset, verifies source and load-bus
 mapping, checks node and edge counts, and localizes an outage through the real
 CLI.
+
+`scripts/verify_opendss_redirect.py` verifies nested Redirects, cycle rejection,
+path-escape rejection, expanded topology, and object counters.
 
 `scripts/verify_opendss_diagnostic_simulation.py` goes further: OpenDSSDirect
 opens `Line.service_m2`, solves the feeder, reads the resulting bus voltages,
@@ -177,7 +195,8 @@ runner directly: two valid jobs pass while a malformed third job fails
 independently, provenance is bound per job, existing summaries are protected,
 and cancellation leaves no partial summary.
 The bundle check requires JSON, HTML, CSV, SVG, schematic DXF, the original
-input, and a hash-bound manifest in one reproducible ZIP.
+input, and a hash-bound manifest in one reproducible ZIP. `ezdxf` parses the
+DXF and checks entity types, layers, the manifest schema, and every SHA-256.
 
 ## Multi-fault strategy comparison
 
@@ -208,6 +227,24 @@ The matrix executes 501 deterministic variants:
 
 Larger end-to-end AMI, CIM, and OpenDSS cases remain separate so adapter-unit
 coverage cannot substitute for replay through the real MoonBit CLI.
+
+## Long time-series properties
+
+`verify_long_series_properties.py` generates 64 irregular traces with 12,288
+samples plus empty and one-sample boundaries. Event kind, start, end, and
+duration are compared with the independent interval oracle.
+
+## Asset, calibration, and host examples
+
+`verify_asset_reconciliation.py` matches a complete 11-asset registry and injects
+retired, cabinet-mismatch, and orphan records into a second case.
+
+`verify_calibration_dataset.py` replays a versioned labeled dataset through the
+real CLI. It is a reproducible template, not a utility field dataset.
+
+`verify_host_benchmark.py` executes the host plan/result contracts on two local
+entries. `benchmark_hosts.py` additionally supports SSH targets for actual
+hardware and multi-gateway measurements.
 
 ## Arbitration calibration
 
@@ -260,9 +297,11 @@ pnpm exec playwright install chromium
 pnpm test:browser
 ```
 
-The browser suite verifies the combined diagnosis, scenario and candidate
-switching, partial-restoration rendering, JSON download, a Worker-backed live
-MoonBit calculation after input editing, and absence of browser console errors.
+The six-test browser suite verifies the combined diagnosis, scenario and
+candidate switching, partial-restoration rendering, JSON download, a
+Worker-backed live MoonBit calculation after input editing, vendor AMI mapping,
+all engineering export buttons, stored ZIP structure, and absence of browser
+console errors.
 
 ## Concurrent output and write failure
 
@@ -303,9 +342,11 @@ The suite runs 72 deterministic scenarios through the real CLI and checks:
 
 GitHub Actions checks `wasm-gc` and `js` on Ubuntu and Windows, validates the
 generated `.mbti`, runs the public SDK example, and builds/tests Native on both
-Ubuntu and Windows. It verifies CLI output contracts, atomic publication,
-resource recovery, the external interop matrix, the complete benchmark/oracle
-suite, large AMI/CIM/OpenDSS replays, and Playwright browser acceptance.
+Ubuntu and Windows. It verifies CLI output contracts, real process-kill
+publication boundaries, resource recovery, the external interop matrix, the
+complete benchmark/oracle suite, large AMI/CIM/OpenDSS replays, long-series
+properties, asset reconciliation, calibration replay, host benchmark tooling,
+and Playwright browser acceptance.
 
 ## Limitations
 

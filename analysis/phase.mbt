@@ -141,7 +141,17 @@ pub fn diagnose_phase(
   readings : Array[PhaseReading],
   nominal_voltage? : Double,
   profile? : DiagnosticProfile,
+  control? : DiagnosticControl,
+  on_item? : (DiagnosticItemProgress) -> Unit,
 ) -> PhaseReport {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_item = match on_item {
+    Some(value) => value
+    None => fn(_progress) { () }
+  }
   let profile = match profile {
     Some(value) => value
     None => DiagnosticProfile::default()
@@ -152,7 +162,19 @@ pub fn diagnose_phase(
   }
   let findings : Array[PhaseFinding] = []
   let warnings : Array[String] = []
-  for reading in latest_phase_readings(readings) {
+  let normalized = latest_phase_readings(readings)
+  for index in 0..<normalized.length() {
+    let reading = normalized[index]
+    match
+      item_checkpoint(control, on_item, {
+        phase: "phase",
+        current_object_id: reading.node_id,
+        processed_items: index,
+        total_items: normalized.length(),
+      }) {
+      Ok(_) => ()
+      Err(_) => return { findings, warnings, }
+    }
     let active : Array[String] = []
     let values : Array[Double] = []
     if phase_voltage(reading.a_voltage, nominal, profile.phase_present_ratio) {

@@ -280,6 +280,23 @@ pub fn run_diagnostic_with_progress(
               input.outage_observations,
               input.analysis_time,
               max_faults=10,
+              control~,
+              on_iteration=fn(object_id, processed, _total) {
+                on_progress({
+                  phase: "outage",
+                  current_model: "multi_fault",
+                  current_object_id: object_id,
+                  completed_steps: 3,
+                  total_steps,
+                  processed_nodes: total_nodes,
+                  total_nodes,
+                  processed_observations: processed,
+                  total_observations,
+                  processed_samples: 0,
+                  total_samples,
+                  remaining_steps: total_steps - 3,
+                })
+              },
             )
           SetCover =>
             infer_multiple_faults_set_cover(
@@ -287,6 +304,23 @@ pub fn run_diagnostic_with_progress(
               input.outage_observations,
               input.analysis_time,
               max_faults=10,
+              control~,
+              on_iteration=fn(object_id, processed, _total) {
+                on_progress({
+                  phase: "outage",
+                  current_model: "set_cover",
+                  current_object_id: object_id,
+                  completed_steps: 3,
+                  total_steps,
+                  processed_nodes: total_nodes,
+                  total_nodes,
+                  processed_observations: processed,
+                  total_observations,
+                  processed_samples: 0,
+                  total_samples,
+                  remaining_steps: total_steps - 3,
+                })
+              },
             )
         },
       ) catch {
@@ -327,7 +361,24 @@ pub fn run_diagnostic_with_progress(
     Err(error) => return Err(error)
     Ok(_) => ()
   }
-  let phase = diagnose_phase(input.phase_readings, profile~)
+  let phase = diagnose_phase(input.phase_readings, profile~, control~, on_item=fn(
+    item,
+  ) {
+    on_progress({
+      phase: "phase",
+      current_model: "phase_snapshot",
+      current_object_id: item.current_object_id,
+      completed_steps: 3,
+      total_steps,
+      processed_nodes: total_nodes,
+      total_nodes,
+      processed_observations: total_observations,
+      total_observations,
+      processed_samples: item.processed_items,
+      total_samples,
+      remaining_steps: total_steps - 3,
+    })
+  })
   let phase_progress : DiagnosticProgress = {
     phase: "phase",
     current_model: "phase",
@@ -353,7 +404,27 @@ pub fn run_diagnostic_with_progress(
     Err(error) => return Err(error)
     Ok(_) => ()
   }
-  let power_quality = diagnose_power_quality(input.voltage_series, profile~)
+  let power_quality = diagnose_power_quality(
+    input.voltage_series,
+    profile~,
+    control~,
+    on_item=fn(item) {
+      on_progress({
+        phase: "power_quality",
+        current_model: "voltage_series",
+        current_object_id: item.current_object_id,
+        completed_steps: 4,
+        total_steps,
+        processed_nodes: total_nodes,
+        total_nodes,
+        processed_observations: total_observations,
+        total_observations,
+        processed_samples: phase_sample_count + item.processed_items,
+        total_samples,
+        remaining_steps: total_steps - 4,
+      })
+    },
+  )
   let power_quality_progress : DiagnosticProgress = {
     phase: "power_quality",
     current_model: "power_quality",
@@ -384,6 +455,30 @@ pub fn run_diagnostic_with_progress(
     input.topology_links,
     input.analysis_time,
     profile~,
+    control~,
+    on_item=fn(item) {
+      let telemetry_done = if item.processed_items > telemetry_sample_count {
+        telemetry_sample_count
+      } else {
+        item.processed_items
+      }
+      on_progress({
+        phase: "telemetry",
+        current_model: "telemetry_integrity",
+        current_object_id: item.current_object_id,
+        completed_steps: 5,
+        total_steps,
+        processed_nodes: total_nodes,
+        total_nodes,
+        processed_observations: total_observations,
+        total_observations,
+        processed_samples: phase_sample_count +
+        voltage_sample_count +
+        telemetry_done,
+        total_samples,
+        remaining_steps: total_steps - 5,
+      })
+    },
   )
   let telemetry_progress : DiagnosticProgress = {
     phase: "telemetry",
@@ -516,7 +611,7 @@ pub fn run_diagnostic_with_progress(
     Ok(_) => ()
   }
   let input_sha256 = sha256_hex(diagnostic_input_fingerprint_text(input))
-  let config_text = "contract=griddiagnose.diagnosis.v1;" +
+  let config_text = "contract=griddiagnose.diagnosis.v2;" +
     "schema=griddiagnose.input.v1;" +
     "engine=" +
     engine_version +
@@ -595,7 +690,7 @@ pub fn run_diagnostic_with_progress(
     warning_count,
     action_plan,
     provenance: {
-      contract_version: "griddiagnose.diagnosis.v1",
+      contract_version: "griddiagnose.diagnosis.v2",
       input_schema: "griddiagnose.input.v1",
       engine_version,
       multi_fault_strategy: strategy,

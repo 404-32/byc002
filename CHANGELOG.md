@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.15.0 - 2026-11-30
+
+- Replaced constant action-plan weights with normalized candidate/cause
+  entropy reduction and added explicit phase/current/sensor channel targets.
+- Added item-level progress and cancellation for phase, voltage-series,
+  telemetry, and multi-fault iterations.
+- Upgraded the combined report to `griddiagnose.diagnosis.v2`.
+- Added formal schemas for batch results, progress, timing, AMI mappings,
+  bundle manifests, asset registries, reconciliation reports, calibration
+  datasets, and host benchmarks.
+- Added real process-kill tests before and after atomic publication on JS and
+  Native backends.
+- Added browser HTML/CSV/SVG/GeoJSON/DXF/ZIP exports and multi-vendor AMI
+  mapping uploads.
+- Added independent DXF parsing with `ezdxf`, bounded recursive OpenDSS
+  Redirect expansion, irregular long-series property tests, labeled calibration
+  replay, GIS-style asset reconciliation, and a local/SSH host benchmark
+  framework.
+
 ## 0.14.0 - 2026-11-30
 
 - Replaced Native direct final-path writes with same-directory staging,

@@ -107,7 +107,17 @@ pub fn diagnose_telemetry(
   stuck_window_sec? : Double,
   constant_tolerance? : Double,
   profile? : DiagnosticProfile,
+  control? : DiagnosticControl,
+  on_item? : (DiagnosticItemProgress) -> Unit,
 ) -> TelemetryReport {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  let on_item = match on_item {
+    Some(value) => value
+    None => fn(_progress) { () }
+  }
   let profile = match profile {
     Some(value) => value
     None => DiagnosticProfile::default()
@@ -126,7 +136,22 @@ pub fn diagnose_telemetry(
   }
   let findings : Array[TelemetryFinding] = []
   let warnings : Array[String] = []
+  let total_samples = series.fold(init=0, fn(total, item) {
+    total + item.samples.length()
+  })
+  let total_items = total_samples + links.length()
+  let mut processed_samples = 0
   for item in series {
+    match
+      item_checkpoint(control, on_item, {
+        phase: "telemetry",
+        current_object_id: item.source_id,
+        processed_items: processed_samples,
+        total_items,
+      }) {
+      Ok(_) => ()
+      Err(_) => return { findings, warnings, }
+    }
     if item.samples.length() == 0 {
       findings.push({
         node_id: item.node_id,
@@ -146,6 +171,16 @@ pub fn diagnose_telemetry(
     }
     let mut clock_issues = 0
     for index in 1..<item.samples.length() {
+      match
+        item_checkpoint(control, on_item, {
+          phase: "telemetry",
+          current_object_id: item.source_id,
+          processed_items: processed_samples + index,
+          total_items,
+        }) {
+        Ok(_) => ()
+        Err(_) => return { findings, warnings, }
+      }
       if item.samples[index].timestamp <= item.samples[index - 1].timestamp {
         clock_issues += 1
       }
@@ -194,6 +229,16 @@ pub fn diagnose_telemetry(
     let mut run_value = points[0].value
     let mut stuck_found = false
     for index in 1..<points.length() {
+      match
+        item_checkpoint(control, on_item, {
+          phase: "telemetry",
+          current_object_id: item.source_id,
+          processed_items: processed_samples + index,
+          total_items,
+        }) {
+        Ok(_) => ()
+        Err(_) => return { findings, warnings, }
+      }
       let point = points[index]
       if (point.value - run_value).abs() <= tolerance {
         run_end = point.timestamp
@@ -222,8 +267,20 @@ pub fn diagnose_telemetry(
         ),
       })
     }
+    processed_samples += points.length()
   }
-  for link in links {
+  for link_index in 0..<links.length() {
+    let link = links[link_index]
+    match
+      item_checkpoint(control, on_item, {
+        phase: "telemetry",
+        current_object_id: link.node_id,
+        processed_items: total_samples + link_index,
+        total_items,
+      }) {
+      Ok(_) => ()
+      Err(_) => return { findings, warnings, }
+    }
     if link.declared_parent_id != link.observed_parent_id {
       findings.push({
         node_id: link.node_id,

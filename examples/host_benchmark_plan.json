@@ -1,0 +1,12 @@
+{
+  "schema": "griddiagnose.host-benchmark-plan.v1",
+  "runs": 3,
+  "hosts": [
+    {
+      "id": "developer-workstation",
+      "transport": "local",
+      "node": "node",
+      "bin": "_build/js/release/build/cmd/griddiagnose/griddiagnose.js"
+    }
+  ]
+}

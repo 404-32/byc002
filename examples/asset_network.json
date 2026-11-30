@@ -1,0 +1,58 @@
+{
+  "root": "T",
+  "nodes": [
+    {"id": "T", "kind": "source", "asset_id": "ASSET-TX-01"},
+    {"id": "J1", "kind": "junction", "asset_id": "ASSET-CAB-01"},
+    {"id": "J2", "kind": "junction", "asset_id": "ASSET-CAB-02"},
+    {"id": "M1", "kind": "meter", "asset_id": "ASSET-METER-01"},
+    {"id": "M2", "kind": "meter", "asset_id": "ASSET-METER-02"},
+    {"id": "M3", "kind": "meter", "asset_id": "ASSET-METER-03"}
+  ],
+  "edges": [
+    {
+      "id": "E0",
+      "from": "T",
+      "to": "J1",
+      "section": "feeder",
+      "asset_id": "ASSET-CABLE-0",
+      "cable_id": "CABLE-0",
+      "cabinet_id": "CAB-01"
+    },
+    {
+      "id": "E1",
+      "from": "J1",
+      "to": "J2",
+      "section": "trunk",
+      "asset_id": "ASSET-CABLE-1",
+      "cable_id": "CABLE-1",
+      "cabinet_id": "CAB-02"
+    },
+    {
+      "id": "E2",
+      "from": "J1",
+      "to": "M1",
+      "section": "service-1",
+      "asset_id": "ASSET-CABLE-2",
+      "cable_id": "CABLE-2",
+      "cabinet_id": "CAB-01"
+    },
+    {
+      "id": "E3",
+      "from": "J2",
+      "to": "M2",
+      "section": "service-2",
+      "asset_id": "ASSET-CABLE-3",
+      "cable_id": "CABLE-3",
+      "cabinet_id": "CAB-02"
+    },
+    {
+      "id": "E4",
+      "from": "J2",
+      "to": "M3",
+      "section": "service-3",
+      "asset_id": "ASSET-CABLE-4",
+      "cable_id": "CABLE-4",
+      "cabinet_id": "CAB-02"
+    }
+  ]
+}

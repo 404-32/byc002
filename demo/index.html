@@ -34,6 +34,7 @@
             <textarea id="engine-input" spellcheck="false"></textarea>
             <div class="ami-import">
               <input id="ami-file" type="file" accept=".csv,text/csv" />
+              <input id="ami-mapping-file" type="file" accept=".json,application/json" />
               <button id="import-ami" class="ghost-button" type="button">
                 导入 AMI CSV
               </button>
@@ -78,7 +79,15 @@
               <span class="meta-label">ANALYSIS MODE</span>
               <span>topology-aware weighted evidence</span>
             </div>
-            <button id="download-json" class="ghost-button" type="button">导出当前结果</button>
+            <div class="engine-actions">
+              <button id="download-json" class="ghost-button" type="button">JSON</button>
+              <button data-download-format="html" class="ghost-button" type="button">HTML</button>
+              <button data-download-format="csv" class="ghost-button" type="button">CSV</button>
+              <button data-download-format="svg" class="ghost-button" type="button">SVG</button>
+              <button data-download-format="geojson" class="ghost-button" type="button">GeoJSON</button>
+              <button data-download-format="dxf" class="ghost-button" type="button">DXF</button>
+              <button data-download-format="zip" class="ghost-button" type="button">ZIP</button>
+            </div>
           </div>
         </section>
 

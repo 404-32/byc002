@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-host-benchmark.schema.json",
+  "title": "GridDiagnose host benchmark result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "runs", "results"],
+  "properties": {
+    "schema": {"const": "griddiagnose.host-benchmark.v1"},
+    "runs": {"type": "integer", "minimum": 1},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "transport",
+          "passed",
+          "median_seconds",
+          "p95_seconds",
+          "output_bytes",
+          "platform"
+        ],
+        "properties": {
+          "id": {"type": "string"},
+          "transport": {"enum": ["local", "ssh"]},
+          "passed": {"type": "boolean"},
+          "median_seconds": {"type": "number", "minimum": 0},
+          "p95_seconds": {"type": "number", "minimum": 0},
+          "output_bytes": {"type": "integer", "minimum": 0},
+          "platform": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  }
+}

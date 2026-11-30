@@ -2,6 +2,7 @@ import {
   "404-32/griddiagnose" @core,
   "404-32/griddiagnose/host",
   "moonbitlang/core/env",
+  "moonbitlang/core/bench",
   "moonbitlang/core/string",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/x/fs",

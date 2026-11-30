@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.14.0
+moon add 404-32/griddiagnose@0.15.0
 ```
 
 Consumer `moon.pkg`:
@@ -88,7 +88,9 @@ callers that retain the mutable report API.
 
 Every diagnostic report includes `action_plan`, a bounded list of prioritized
 evidence-acquisition actions. `expected_information_gain` orders inspection
-work; it is not a statistical guarantee and does not authorize switching.
+work. It is computed as normalized entropy reduction over current candidate or
+causal-class probabilities. Action records also expose concrete target
+measurement channels such as `PMU-M1:current:A`.
 
 The complete executable example is `examples/sdk/main.mbt`.
 
@@ -193,8 +195,8 @@ Combined reports use:
 
 ```json
 {
-  "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.14.0"
+  "schema": "griddiagnose.diagnosis.v2",
+  "version": "0.15.0"
 }
 ```
 

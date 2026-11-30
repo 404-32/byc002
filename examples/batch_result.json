@@ -1,0 +1,41 @@
+{
+  "schema": "griddiagnose.batch-result.v1",
+  "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "total": 2,
+  "passed": 2,
+  "failed": 0,
+  "all_passed": true,
+  "exit_code": 0,
+  "results": [
+    {
+      "id": "combined-demo",
+      "status": "pass",
+      "exit_code": 0,
+      "category": "",
+      "message": "",
+      "trace_id": "gd-0123456789abcdef",
+      "primary_class": "supply_fault",
+      "critical_count": 3,
+      "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "config_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "engine_version": "0.15.0",
+      "profile_version": "batch-combined-2026.11",
+      "multi_fault_strategy": "set-cover"
+    },
+    {
+      "id": "ami-demo",
+      "status": "pass",
+      "exit_code": 0,
+      "category": "",
+      "message": "",
+      "trace_id": "gd-fedcba9876543210",
+      "primary_class": "supply_fault",
+      "critical_count": 1,
+      "input_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "config_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "engine_version": "0.15.0",
+      "profile_version": "batch-ami-2026.11",
+      "multi_fault_strategy": "greedy"
+    }
+  ]
+}

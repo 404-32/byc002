@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-calibration.schema.json",
+  "title": "GridDiagnose calibration cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "dataset_id", "cases"],
+  "properties": {
+    "schema": {"const": "griddiagnose.calibration.v1"},
+    "dataset_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "input", "expected_primary_class"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 128},
+          "input": {"type": "string", "minLength": 1, "maxLength": 512},
+          "expected_primary_class": {
+            "enum": [
+              "no_incident",
+              "supply_fault",
+              "measurement_issue",
+              "topology_issue",
+              "model_inapplicable",
+              "mixed",
+              "undetermined"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

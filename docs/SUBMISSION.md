@@ -99,7 +99,7 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 49 core MoonBit tests pass on `wasm-gc` and `js`; 7 CLI contract tests pass
+- 51 core MoonBit tests pass on `wasm-gc` and `js`; 7 CLI contract tests pass
   on JS, and CI builds and tests Native on Windows and Linux.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.
@@ -147,9 +147,17 @@ capability is domain-specific evidence orchestration:
   and topology-assumption context to findings and candidate relationships.
 - A 501-variant AMI/CIM/OpenDSS matrix complements 6,136-row AMI, 1,000-node
   CIM, and 1,500-bus OpenDSS end-to-end replays.
+- Real JS/Native processes are killed before and after atomic publication,
+  proving half-file and stale-lock recovery behavior.
+- Browser acceptance verifies vendor AMI mapping plus JSON/HTML/CSV/SVG/
+  GeoJSON/DXF/ZIP exports.
+- `ezdxf`, recursive Redirect tests, irregular long-series properties, labeled
+  calibration replay, asset reconciliation, and local/SSH host benchmark
+  examples cover previously manual evidence paths.
 - Playwright tests cover the interactive scenes, diagnosis and restoration
   rendering, candidate switching, JSON download, a Worker-backed live MoonBit
-  calculation after input editing, and browser console errors.
+  calculation after input editing, vendor AMI mapping, HTML/CSV/SVG/GeoJSON/
+  DXF/ZIP exports, and browser console errors.
 - Windows and Linux JS results are compared through deterministic report
   manifests in a dedicated consistency job.
 - GitHub Actions runs formatting, checks, tests, release metadata validation,

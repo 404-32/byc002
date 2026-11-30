@@ -69,6 +69,10 @@ explicit, auditable mapping, pass a `griddiagnose.ami-mapping.v1` JSON file:
 
 Ambiguous aliases and missing explicitly mapped columns fail closed.
 
+The browser upload panel accepts the same mapping document beside the CSV.
+The Playwright acceptance suite verifies vendor source/asset fields and mapped
+states through the Worker-backed MoonBit engine.
+
 ## Command
 
 ```bash

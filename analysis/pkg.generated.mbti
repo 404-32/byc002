@@ -18,11 +18,11 @@ pub fn build_tree(@model.Network) -> Result[Tree, TopologyError]
 
 pub fn compare_candidate_evidence(@model.Candidate, @model.Candidate) -> CandidateRelationship
 
-pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile) -> PhaseReport
+pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile, control? : DiagnosticControl, on_item? : (DiagnosticItemProgress) -> Unit) -> PhaseReport
 
-pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile) -> PowerQualityReport
+pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile, control? : DiagnosticControl, on_item? : (DiagnosticItemProgress) -> Unit) -> PowerQualityReport
 
-pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : @model.DiagnosticProfile) -> TelemetryReport
+pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : @model.DiagnosticProfile, control? : DiagnosticControl, on_item? : (DiagnosticItemProgress) -> Unit) -> TelemetryReport
 
 pub fn diagnostic_input_fingerprint_text(DiagnosticInput) -> String
 
@@ -34,11 +34,13 @@ pub fn fault_node_for_edge(@model.Network, Tree, String) -> Int32?
 
 pub fn infer_faults(@model.Network, Array[@model.Observation], Double, policy? : @model.InferencePolicy, max_candidates? : Int32) -> @model.InferenceResult raise @model.AnalysisError
 
-pub fn infer_multiple_faults(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise @model.AnalysisError
+pub fn infer_multiple_faults(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double, control? : DiagnosticControl, on_iteration? : (String, Int32, Int32) -> Unit) -> MultiFaultReport raise @model.AnalysisError
 
-pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise @model.AnalysisError
+pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double, control? : DiagnosticControl, on_iteration? : (String, Int32, Int32) -> Unit) -> MultiFaultReport raise @model.AnalysisError
 
 pub let input_limit_bytes : Int32
+
+pub fn item_checkpoint(DiagnosticControl, (DiagnosticItemProgress) -> Unit, DiagnosticItemProgress) -> Result[Unit, DiagnosticCancelled]
 
 pub fn notify_stage(DiagnosticControl, String) -> Unit
 
@@ -126,6 +128,13 @@ pub(all) struct DiagnosticInput {
 }
 pub fn DiagnosticInput::new(Double, network? : @model.Network, outage_observations? : Array[@model.Observation], phase_readings? : Array[PhaseReading], voltage_series? : Array[VoltageSeries], telemetry_series? : Array[TelemetrySeries], topology_links? : Array[TopologyLinkObservation], unknown_topology_edge_ids? : Array[String]) -> Self
 
+pub(all) struct DiagnosticItemProgress {
+  phase : String
+  current_object_id : String
+  processed_items : Int32
+  total_items : Int32
+}
+
 pub(all) struct DiagnosticProgress {
   phase : String
   current_model : String
@@ -201,6 +210,7 @@ pub(all) struct InspectionAction {
   priority : Int32
   kind : String
   target_ids : Array[String]
+  target_channel_ids : Array[String]
   rationale : String
   expected_information_gain : Double
   estimated_minutes : Double

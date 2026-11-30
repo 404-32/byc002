@@ -16,10 +16,67 @@ OBJECT_RE = re.compile(
 PROPERTY_RE = re.compile(
     r'([A-Za-z][A-Za-z0-9_]*)\s*=\s*("([^"]*)"|\'([^\']*)\'|\[[^\]]*\]|\S+)'
 )
+REDIRECT_RE = re.compile(
+    r'^\s*(?:Redirect|Compile)\s+(?:file=)?(?:"([^"]+)"|\'([^\']+)\'|(\S+))',
+    re.IGNORECASE,
+)
+MAX_REDIRECT_DEPTH = 16
+MAX_REDIRECT_BYTES = 2_097_152
 
 
 class AdapterError(ValueError):
     pass
+
+
+def expand_source(
+    source: str,
+    base_dir: Path | None,
+    *,
+    stack: tuple[Path, ...] = (),
+    depth: int = 0,
+    budget: list[int] | None = None,
+) -> str:
+    if budget is None:
+        budget = [MAX_REDIRECT_BYTES]
+    budget[0] -= len(source.encode("utf-8"))
+    if budget[0] < 0:
+        raise AdapterError("OpenDSS redirect expansion exceeds 2 MiB")
+    if depth > MAX_REDIRECT_DEPTH:
+        raise AdapterError("OpenDSS redirect depth exceeds its limit")
+    output: list[str] = []
+    for raw in source.splitlines():
+        match = REDIRECT_RE.match(raw)
+        if match is None:
+            output.append(raw)
+            continue
+        if base_dir is None:
+            raise AdapterError("Redirect requires an originating file path")
+        raw_target = next(group for group in match.groups() if group)
+        path = (base_dir / raw_target).resolve()
+        try:
+            path.relative_to(base_dir.resolve())
+        except ValueError as error:
+            raise AdapterError(
+                f"Redirect escapes its base directory: {raw_target}"
+            ) from error
+        if path in stack:
+            raise AdapterError(f"Redirect cycle detected at {path.name}")
+        if path.suffix.lower() not in {".dss", ".txt"}:
+            raise AdapterError(f"Redirect target has unsupported suffix: {path.name}")
+        try:
+            included = path.read_text(encoding="utf-8-sig")
+        except OSError as error:
+            raise AdapterError(f"cannot read Redirect target {path.name}") from error
+        output.append(
+            expand_source(
+                included,
+                path.parent,
+                stack=(*stack, path),
+                depth=depth + 1,
+                budget=budget,
+            )
+        )
+    return "\n".join(output)
 
 
 def logical_lines(source: str) -> list[str]:
@@ -70,7 +127,14 @@ def logical_bus(value: str) -> str:
     return bus.split(".", 1)[0]
 
 
-def parse_network(source: str) -> tuple[dict, dict]:
+def parse_network(
+    source: str,
+    source_dir: Path | None = None,
+    *,
+    expand_redirects: bool = True,
+) -> tuple[dict, dict]:
+    if expand_redirects:
+        source = expand_source(source, source_dir)
     root = None
     nodes: dict[str, dict] = {}
     meter_buses: set[str] = set()
@@ -245,7 +309,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
-        network, counts = parse_network(args.dss.read_text(encoding="utf-8-sig"))
+        network, counts = parse_network(
+            args.dss.read_text(encoding="utf-8-sig"),
+            args.dss.resolve().parent,
+        )
     except (OSError, AdapterError) as error:
         raise SystemExit(f"OpenDSS adapter: {error}") from error
 

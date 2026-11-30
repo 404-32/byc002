@@ -1,6 +1,6 @@
 {
-  "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.14.0",
+  "schema": "griddiagnose.diagnosis.v2",
+  "version": "0.15.0",
   "analysis_time": 500,
   "critical_count": 6,
   "warning_count": 4,
@@ -318,60 +318,73 @@
     "undetermined_reasons": []
   },
   "action_plan": {
-    "summary": "Start with collect_phase_currents on M21, M31.",
+    "summary": "Start with verify_fault_section on M21.",
     "actions": [
       {
         "rank": 1,
         "priority": 1,
-        "kind": "collect_phase_currents",
+        "kind": "verify_fault_section",
         "target_ids": [
-          "M21",
-          "M31"
+          "M21"
         ],
-        "rationale": "Phase currents distinguish a supply-side missing phase from a stuck voltage sensor.",
-        "expected_information_gain": 0.38,
-        "estimated_minutes": 12,
-        "affected_customer_count": 2,
-        "decision_value": 0.03166666666666667
+        "target_channel_ids": [],
+        "rationale": "Verify candidate M21 入户线 affecting 1 meter(s).",
+        "expected_information_gain": 1,
+        "estimated_minutes": 21,
+        "affected_customer_count": 1,
+        "decision_value": 0.047619047619047616
       },
       {
         "rank": 2,
         "priority": 1,
         "kind": "verify_fault_section",
         "target_ids": [
-          "M21"
+          "J3"
         ],
-        "rationale": "Verify candidate M21 入户线 affecting 1 meter(s).",
-        "expected_information_gain": 0.404459021812561,
-        "estimated_minutes": 21,
-        "affected_customer_count": 1,
-        "decision_value": 0.019259953419645762
+        "target_channel_ids": [],
+        "rationale": "Verify candidate J1-J3 电缆 affecting 3 meter(s).",
+        "expected_information_gain": 1,
+        "estimated_minutes": 27,
+        "affected_customer_count": 3,
+        "decision_value": 0.037037037037037035
       },
       {
         "rank": 3,
-        "priority": 1,
-        "kind": "verify_fault_section",
-        "target_ids": [
-          "J3"
-        ],
-        "rationale": "Verify candidate J1-J3 电缆 affecting 3 meter(s).",
-        "expected_information_gain": 0.3195932929441119,
-        "estimated_minutes": 27,
-        "affected_customer_count": 3,
-        "decision_value": 0.0118367886275597
-      },
-      {
-        "rank": 4,
         "priority": 1,
         "kind": "reconcile_topology",
         "target_ids": [
           "M22"
         ],
+        "target_channel_ids": [
+          "topology:M22:declared_parent"
+        ],
         "rationale": "Observed parent relationships disagree with the registered network.",
-        "expected_information_gain": 0.31,
+        "expected_information_gain": 0.9182958340544896,
         "estimated_minutes": 33,
         "affected_customer_count": 1,
-        "decision_value": 0.009393939393939394
+        "decision_value": 0.027827146486499685
+      },
+      {
+        "rank": 4,
+        "priority": 1,
+        "kind": "collect_phase_currents",
+        "target_ids": [
+          "M21",
+          "M31"
+        ],
+        "target_channel_ids": [
+          "M21:current:A",
+          "M21:current:B",
+          "M21:current:C",
+          "M31:current:A",
+          "M31:current:B",
+          "M31:current:C"
+        ],
+        "rationale": "Phase currents distinguish a supply-side missing phase from a stuck voltage sensor.",
+        "expected_information_gain": 3.134004704859899e-08,
+        "estimated_minutes": 12,
+        "affected_customer_count": 2,
+        "decision_value": 2.611670587383249e-09
       },
       {
         "rank": 5,
@@ -382,11 +395,16 @@
           "M32",
           "M33"
         ],
+        "target_channel_ids": [
+          "M31:reported_state",
+          "M32:reported_state",
+          "M33:reported_state"
+        ],
         "rationale": "Recover missing meter reports to reduce blind evidence in the fault subtree.",
-        "expected_information_gain": 0.26,
+        "expected_information_gain": 0.8112781244591328,
         "estimated_minutes": 10.5,
         "affected_customer_count": 3,
-        "decision_value": 0.024761904761904763
+        "decision_value": 0.07726458328182217
       },
       {
         "rank": 6,
@@ -395,14 +413,31 @@
         "target_ids": [
           "M22"
         ],
+        "target_channel_ids": [
+          "telemetry:value"
+        ],
         "rationale": "Check sensor power, clock, sampling, and communication before trusting its values.",
-        "expected_information_gain": 0.24,
+        "expected_information_gain": 0.9182958340544896,
         "estimated_minutes": 17,
         "affected_customer_count": 1,
-        "decision_value": 0.014117647058823528
+        "decision_value": 0.05401740200320527
       },
       {
         "rank": 7,
+        "priority": 2,
+        "kind": "complete_topology",
+        "target_ids": [
+          "X-NEW-DEVICE"
+        ],
+        "target_channel_ids": [],
+        "rationale": "Resolve unregistered or cyclic topology evidence before radial localization.",
+        "expected_information_gain": 0.5435644431995964,
+        "estimated_minutes": 41,
+        "affected_customer_count": 1,
+        "decision_value": 0.01325766934633162
+      },
+      {
+        "rank": 8,
         "priority": 2,
         "kind": "verify_restoration_sequence",
         "target_ids": [
@@ -411,35 +446,28 @@
           "M33",
           "M21"
         ],
+        "target_channel_ids": [
+          "M31:reported_state",
+          "M32:reported_state",
+          "M33:reported_state",
+          "M21:reported_state"
+        ],
         "rationale": "Verify restored meters in this order, prioritizing blind reports before remaining affected customers.",
-        "expected_information_gain": 0.22,
+        "expected_information_gain": 3.134004704859899e-08,
         "estimated_minutes": 16,
         "affected_customer_count": 4,
-        "decision_value": 0.01375
-      },
-      {
-        "rank": 8,
-        "priority": 2,
-        "kind": "complete_topology",
-        "target_ids": [
-          "X-NEW-DEVICE"
-        ],
-        "rationale": "Resolve unregistered or cyclic topology evidence before radial localization.",
-        "expected_information_gain": 0.3,
-        "estimated_minutes": 41,
-        "affected_customer_count": 1,
-        "decision_value": 0.007317073170731707
+        "decision_value": 1.958752940537437e-09
       }
     ]
   },
   "provenance": {
-    "contract_version": "griddiagnose.diagnosis.v1",
+    "contract_version": "griddiagnose.diagnosis.v2",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.14.0",
+    "engine_version": "0.15.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
     "input_sha256": "827c7514c0b7a59da2aa5b912faa8589d8ebcf5d29236ba38e22341c8904162d",
-    "config_sha256": "7a71778da904690433be11c26a4c744543886d3148cf59eb4a600f18f0df8de2",
+    "config_sha256": "e07659f440cef6acb8f4c2f8b1e49685469ddd7cf15e4239a21b57f8d91e5e2a",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",

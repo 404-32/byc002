@@ -2,7 +2,7 @@
 let input_schema : String = "griddiagnose.input.v1"
 
 ///|
-let diagnosis_schema : String = "griddiagnose.diagnosis.v1"
+let diagnosis_schema : String = "griddiagnose.diagnosis.v2"
 
 ///|
 fn optional_array(
@@ -561,6 +561,7 @@ fn inspection_action_json(action : InspectionAction) -> Json {
       ("priority", Json::number(action.priority.to_double())),
       ("kind", Json::string(action.kind)),
       ("target_ids", strings_json(action.target_ids)),
+      ("target_channel_ids", strings_json(action.target_channel_ids)),
       ("rationale", Json::string(action.rationale)),
       (
         "expected_information_gain",

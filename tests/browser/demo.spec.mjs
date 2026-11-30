@@ -1,6 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+function parseStoredZip(buffer) {
+  const entries = new Map();
+  let offset = 0;
+  while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+    const method = buffer.readUInt16LE(offset + 8);
+    if (method !== 0) throw new Error("browser ZIP must use stored entries");
+    const compressed = buffer.readUInt32LE(offset + 18);
+    const nameLength = buffer.readUInt16LE(offset + 26);
+    const extraLength = buffer.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const name = buffer.subarray(nameStart, nameStart + nameLength).toString("utf8");
+    entries.set(name, buffer.subarray(dataStart, dataStart + compressed));
+    offset = dataStart + compressed;
+  }
+  return entries;
+}
+
 test("combined scenario renders diagnosis and downloads JSON", async ({ page }) => {
   const consoleErrors = [];
   page.on("console", (message) => {
@@ -99,4 +117,64 @@ test("AMI CSV upload is normalized and executed locally", async ({ page }) => {
   const input = JSON.parse(await page.locator("#engine-input").inputValue());
   expect(input.observations).toHaveLength(2);
   expect(input.phase_readings).toHaveLength(2);
+});
+
+test("vendor AMI mapping and engineering exports run online", async ({ page }) => {
+  await page.goto("/#combined");
+  await page.locator(".engine-panel summary").click();
+  await expect(page.locator("#engine-status")).toContainText("MoonBit", {
+    timeout: 15_000,
+  });
+  const csv = await readFile("examples/ami_vendor_itron.csv", "utf8");
+  const mapping = await readFile("examples/ami_vendor_mapping.json", "utf8");
+  await page.locator("#ami-file").setInputFiles({
+    name: "vendor.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv, "utf8"),
+  });
+  await page.locator("#ami-mapping-file").setInputFiles({
+    name: "mapping.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(mapping, "utf8"),
+  });
+  await page.locator("#import-ami").click();
+  await expect(page.locator("#engine-status")).toContainText("计算完成", {
+    timeout: 15_000,
+  });
+  const input = JSON.parse(await page.locator("#engine-input").inputValue());
+  expect(input.phase_readings[0].source_id).toBe("HE-01");
+  expect(input.phase_readings[0].asset_id).toBe("METER-ASSET-1");
+
+  const expected = {
+    html: "<!doctype html>",
+    csv: "model,rank,node",
+    svg: "<svg",
+    geojson: "FeatureCollection",
+    dxf: "ENTITIES",
+    zip: "manifest.json",
+  };
+  for (const [format, marker] of Object.entries(expected)) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.locator(`[data-download-format="${format}"]`).click();
+    const download = await downloadPromise;
+    const content = await readFile(await download.path());
+    expect(content.includes(Buffer.from(marker))).toBe(true);
+    if (format === "zip") {
+      const entries = parseStoredZip(content);
+      expect([...entries.keys()].sort()).toEqual([
+        "findings.csv",
+        "input.json",
+        "manifest.json",
+        "report.html",
+        "report.json",
+        "topology.dxf",
+        "topology.geojson",
+        "topology.svg",
+      ]);
+      const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
+      expect(manifest.schema).toBe("griddiagnose.bundle.v1");
+      expect(Object.keys(manifest.files)).toHaveLength(7);
+      expect(entries.get("topology.dxf").toString("utf8")).toContain("ENTITIES");
+    }
+  }
 });

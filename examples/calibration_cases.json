@@ -1,0 +1,26 @@
+{
+  "schema": "griddiagnose.calibration.v1",
+  "dataset_id": "synthetic-contrast-calibration-v1",
+  "cases": [
+    {
+      "id": "real-phase-loss",
+      "input": "contrasts/real_phase_loss.json",
+      "expected_primary_class": "supply_fault"
+    },
+    {
+      "id": "stuck-sensor",
+      "input": "contrasts/stuck_sensor.json",
+      "expected_primary_class": "measurement_issue"
+    },
+    {
+      "id": "ambiguous-phase",
+      "input": "contrasts/ambiguous_phase_vs_sensor.json",
+      "expected_primary_class": "undetermined"
+    },
+    {
+      "id": "topology-registration",
+      "input": "contrasts/topology_registration_error.json",
+      "expected_primary_class": "topology_issue"
+    }
+  ]
+}

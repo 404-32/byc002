@@ -21,11 +21,11 @@ pub fn build_tree(@model.Network) -> Result[@analysis.Tree, @analysis.TopologyEr
 
 pub fn compare_candidate_evidence(@model.Candidate, @model.Candidate) -> @analysis.CandidateRelationship
 
-pub fn diagnose_phase(Array[@analysis.PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile) -> @analysis.PhaseReport
+pub fn diagnose_phase(Array[@analysis.PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile, control? : @analysis.DiagnosticControl, on_item? : (@analysis.DiagnosticItemProgress) -> Unit) -> @analysis.PhaseReport
 
-pub fn diagnose_power_quality(Array[@analysis.VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile) -> @analysis.PowerQualityReport
+pub fn diagnose_power_quality(Array[@analysis.VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile, control? : @analysis.DiagnosticControl, on_item? : (@analysis.DiagnosticItemProgress) -> Unit) -> @analysis.PowerQualityReport
 
-pub fn diagnose_telemetry(Array[@analysis.TelemetrySeries], Array[@analysis.TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : @model.DiagnosticProfile) -> @analysis.TelemetryReport
+pub fn diagnose_telemetry(Array[@analysis.TelemetrySeries], Array[@analysis.TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : @model.DiagnosticProfile, control? : @analysis.DiagnosticControl, on_item? : (@analysis.DiagnosticItemProgress) -> Unit) -> @analysis.TelemetryReport
 
 pub fn diagnostic_input_fingerprint_text(@analysis.DiagnosticInput) -> String
 
@@ -53,11 +53,13 @@ pub fn fault_node_for_edge(@model.Network, @analysis.Tree, String) -> Int32?
 
 pub fn infer_faults(@model.Network, Array[@model.Observation], Double, policy? : @model.InferencePolicy, max_candidates? : Int32) -> @model.InferenceResult raise @model.AnalysisError
 
-pub fn infer_multiple_faults(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> @analysis.MultiFaultReport raise @model.AnalysisError
+pub fn infer_multiple_faults(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double, control? : @analysis.DiagnosticControl, on_iteration? : (String, Int32, Int32) -> Unit) -> @analysis.MultiFaultReport raise @model.AnalysisError
 
-pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> @analysis.MultiFaultReport raise @model.AnalysisError
+pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double, control? : @analysis.DiagnosticControl, on_iteration? : (String, Int32, Int32) -> Unit) -> @analysis.MultiFaultReport raise @model.AnalysisError
 
 pub let input_limit_bytes : Int32
+
+pub fn item_checkpoint(@analysis.DiagnosticControl, (@analysis.DiagnosticItemProgress) -> Unit, @analysis.DiagnosticItemProgress) -> Result[Unit, @analysis.DiagnosticCancelled]
 
 pub let max_batch_jobs : Int32
 
@@ -133,6 +135,8 @@ pub using @analysis {type DiagnosticCancelled}
 pub using @analysis {type DiagnosticControl}
 
 pub using @analysis {type DiagnosticInput}
+
+pub using @analysis {type DiagnosticItemProgress}
 
 pub using @model {type DiagnosticProfile}
 
