@@ -168,9 +168,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: griddiagnose-browser-results
-          path: |
-            playwright-report/
-            test-results/
+          path: playwright-report/
       - name: Upload static demo site
         uses: actions/upload-artifact@v5
         with:
