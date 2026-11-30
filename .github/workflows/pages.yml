@@ -5,24 +5,20 @@ on:
     branches: [main]
     paths:
       - "demo/**"
+      - "bridge/browser/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: https://404-32.github.io/byc002/
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -33,7 +29,6 @@ jobs:
         run: |
           moon update
           node scripts/build_browser_engine.mjs
-      - uses: actions/configure-pages@v5
       - name: Assemble static demo
         run: |
           mkdir -p _site
@@ -41,10 +36,21 @@ jobs:
           touch _site/.nojekyll
           test -s _site/index.html
           test -s _site/scenarios.generated.js
-      - uses: actions/upload-artifact@v4
+          test -s _site/engine.js
+      - name: Publish gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          name: github-pages
-          path: _site
-      - name: Deploy Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: _site
+          publish_branch: gh-pages
+          force_orphan: true
+      - name: Configure Pages to serve gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method PUT \
+            -H "Accept: application/vnd.github+json" \
+            "repos/${GITHUB_REPOSITORY}/pages" \
+            -f build_type=legacy \
+            -f 'source[branch]=gh-pages' \
+            -f 'source[path]=/'
