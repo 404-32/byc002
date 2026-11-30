@@ -466,6 +466,9 @@ fn provenance_json(provenance : DiagnosticProvenance) -> Json {
       ),
       ("input_sha256", Json::string(provenance.input_sha256)),
       ("config_sha256", Json::string(provenance.config_sha256)),
+      ("profile_version", Json::string(provenance.profile_version)),
+      ("profile_sha256", Json::string(provenance.profile_sha256)),
+      ("weights_sha256", Json::string(provenance.weights_sha256)),
       ("trace_id", Json::string(provenance.trace_id)),
     ]),
   )

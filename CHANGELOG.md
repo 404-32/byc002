@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 - 2026-11-30
+
+- Added the versioned `DiagnosticProfile` threshold configuration and CLI
+  overrides for phase, power-quality, and telemetry limits.
+- Added configurable arbitration class weights with provenance hashes and a
+  perturbation regression test.
+- Added compatibility, migration, and performance-baseline documentation.
+
 ## 0.10.0 - 2026-11-30
 
 - Added canonical input and configuration SHA-256 fingerprints plus deterministic

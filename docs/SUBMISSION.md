@@ -98,7 +98,7 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 33 core MoonBit tests pass on `wasm-gc` and `js`; 4 CLI contract tests pass
+- 35 core MoonBit tests pass on `wasm-gc` and `js`; 5 CLI contract tests pass
   on JS, and CI builds and tests the Native module.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.

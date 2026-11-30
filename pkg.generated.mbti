@@ -8,17 +8,17 @@ import {
 // Values
 pub fn all_meter_ids(Network) -> Array[String]
 
-pub fn arbitrate_causes(TopologyAssessment?, MultiFaultReport?, PhaseReport, PowerQualityReport, TelemetryReport, Array[PhaseReading], voltage_series? : Array[VoltageSeries]) -> CausalArbitration
+pub fn arbitrate_causes(TopologyAssessment?, MultiFaultReport?, PhaseReport, PowerQualityReport, TelemetryReport, Array[PhaseReading], voltage_series? : Array[VoltageSeries], weights? : ArbitrationWeights) -> CausalArbitration
 
 pub fn assess_topology(Network, unknown_edge_ids? : Array[String]) -> TopologyAssessment
 
 pub fn build_tree(Network) -> Result[Tree, TopologyError]
 
-pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double) -> PhaseReport
+pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double, profile? : DiagnosticProfile) -> PhaseReport
 
-pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double) -> PowerQualityReport
+pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double, profile? : DiagnosticProfile) -> PowerQualityReport
 
-pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double) -> TelemetryReport
+pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : DiagnosticProfile) -> TelemetryReport
 
 pub fn diagnostic_input_to_json(DiagnosticInput) -> @json.Json
 
@@ -56,7 +56,7 @@ pub fn result_json_string(InferenceResult) -> String
 
 pub fn result_to_json(InferenceResult) -> @json.Json
 
-pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy) -> DiagnosticReport
+pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : DiagnosticProfile, weights? : ArbitrationWeights) -> DiagnosticReport
 
 pub fn verify_restoration(Network, String, Array[Observation], Double) -> RestoreReport raise AnalysisError
 
@@ -71,6 +71,15 @@ pub suberror AnalysisError {
 pub fn AnalysisError::describe(Self) -> String
 
 // Types and methods
+pub struct ArbitrationWeights {
+  supply_scale : Double
+  measurement_scale : Double
+  topology_scale : Double
+  model_scale : Double
+}
+pub fn ArbitrationWeights::default() -> Self
+pub fn ArbitrationWeights::new(supply_scale? : Double, measurement_scale? : Double, topology_scale? : Double, model_scale? : Double) -> Self
+
 pub struct Candidate {
   edge_id : String
   fault_node_id : String
@@ -128,6 +137,23 @@ pub struct DiagnosticInput {
 }
 pub fn DiagnosticInput::new(Double, network? : Network, outage_observations? : Array[Observation], phase_readings? : Array[PhaseReading], voltage_series? : Array[VoltageSeries], telemetry_series? : Array[TelemetrySeries], topology_links? : Array[TopologyLinkObservation], unknown_topology_edge_ids? : Array[String]) -> Self
 
+pub struct DiagnosticProfile {
+  version : String
+  phase_present_ratio : Double
+  unbalance_warning_percent : Double
+  unbalance_critical_percent : Double
+  undervoltage_ratio : Double
+  overvoltage_ratio : Double
+  sag_ratio : Double
+  swell_ratio : Double
+  minimum_event_duration_sec : Double
+  stale_after_sec : Double
+  stuck_window_sec : Double
+}
+pub fn DiagnosticProfile::default() -> Self
+pub fn DiagnosticProfile::fingerprint_text(Self) -> String
+pub fn DiagnosticProfile::new(String, phase_present_ratio? : Double, unbalance_warning_percent? : Double, unbalance_critical_percent? : Double, undervoltage_ratio? : Double, overvoltage_ratio? : Double, sag_ratio? : Double, swell_ratio? : Double, minimum_event_duration_sec? : Double, stale_after_sec? : Double, stuck_window_sec? : Double) -> Self
+
 pub struct DiagnosticProvenance {
   contract_version : String
   input_schema : String
@@ -136,6 +162,9 @@ pub struct DiagnosticProvenance {
   input_limit_bytes : Int32
   input_sha256 : String
   config_sha256 : String
+  profile_version : String
+  profile_sha256 : String
+  weights_sha256 : String
   trace_id : String
 }
 

@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "analysis_time": 1000,
   "critical_count": 1,
   "warning_count": 2,
@@ -128,11 +128,14 @@
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.10.0",
+    "engine_version": "0.11.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
     "input_sha256": "7d6e0e57383dcb9dabfd219eda052167fa863dd5d3f153e123cd0fbe2a0fb4d0",
-    "config_sha256": "790e3261618f2e30a41d67b8440c856aef80712e428f81ac77d3ad01e008843f",
+    "config_sha256": "b818fb24477768102c282d204ea770d0be4aa6efdca2f0a27b5368351baa6938",
+    "profile_version": "default-2026.11",
+    "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
+    "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",
     "trace_id": "gd-7d6e0e57383dcb9d"
   }
 }

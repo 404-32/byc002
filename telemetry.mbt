@@ -84,14 +84,19 @@ pub fn diagnose_telemetry(
   stale_after_sec? : Double,
   stuck_window_sec? : Double,
   constant_tolerance? : Double,
+  profile? : DiagnosticProfile,
 ) -> TelemetryReport {
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
   let stale_after = match stale_after_sec {
     Some(value) if value > 0.0 => value
-    _ => 300.0
+    _ => profile.stale_after_sec
   }
   let stuck_window = match stuck_window_sec {
     Some(value) if value > 0.0 => value
-    _ => 60.0
+    _ => profile.stuck_window_sec
   }
   let tolerance = match constant_tolerance {
     Some(value) if value >= 0.0 => value

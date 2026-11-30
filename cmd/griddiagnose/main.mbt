@@ -15,6 +15,8 @@ struct CliOptions {
   edge_id : String?
   multi_fault_strategy : @core.MultiFaultStrategy
   policy : @core.InferencePolicy
+  profile : @core.DiagnosticProfile
+  arbitration_weights : @core.ArbitrationWeights
 }
 
 ///|
@@ -91,6 +93,16 @@ fn parse_positive_double(value : String) -> Double? {
 }
 
 ///|
+fn parse_non_negative_double(value : String) -> Double? {
+  let number = @string.parse_double(value) catch { _ => return None }
+  if number >= 0.0 && number - number == 0.0 {
+    Some(number)
+  } else {
+    None
+  }
+}
+
+///|
 fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let offset = if args.length() > 1 && args[1].has_suffix(".js") {
     2
@@ -115,6 +127,15 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let mut output_path : String? = None
   let mut edge_id : String? = None
   let mut multi_fault_strategy = @core.MultiFaultStrategy::Greedy
+  let mut profile_version = "default-2026.11"
+  let mut undervoltage_ratio : Double? = None
+  let mut overvoltage_ratio : Double? = None
+  let mut sag_ratio : Double? = None
+  let mut swell_ratio : Double? = None
+  let mut supply_scale : Double? = None
+  let mut measurement_scale : Double? = None
+  let mut topology_scale : Double? = None
+  let mut model_scale : Double? = None
   let mut half_life = 120.0
   let mut prior = 0.18
   let mut index = path_index + 1
@@ -173,6 +194,72 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
         }
         index += 2
       }
+      "--profile-version" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--profile-version"))
+        }
+        profile_version = args[index + 1]
+        index += 2
+      }
+      "--undervoltage-ratio" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--undervoltage-ratio"))
+        }
+        undervoltage_ratio = match parse_positive_double(args[index + 1]) {
+          Some(value) => Some(value)
+          None => return Err(InvalidValue("--undervoltage-ratio"))
+        }
+        index += 2
+      }
+      "--overvoltage-ratio" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--overvoltage-ratio"))
+        }
+        overvoltage_ratio = match parse_positive_double(args[index + 1]) {
+          Some(value) => Some(value)
+          None => return Err(InvalidValue("--overvoltage-ratio"))
+        }
+        index += 2
+      }
+      "--sag-ratio" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--sag-ratio"))
+        }
+        sag_ratio = match parse_positive_double(args[index + 1]) {
+          Some(value) => Some(value)
+          None => return Err(InvalidValue("--sag-ratio"))
+        }
+        index += 2
+      }
+      "--swell-ratio" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--swell-ratio"))
+        }
+        swell_ratio = match parse_positive_double(args[index + 1]) {
+          Some(value) => Some(value)
+          None => return Err(InvalidValue("--swell-ratio"))
+        }
+        index += 2
+      }
+      "--supply-scale"
+      | "--measurement-scale"
+      | "--topology-scale"
+      | "--model-scale" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue(args[index]))
+        }
+        let value = match parse_non_negative_double(args[index + 1]) {
+          Some(value) => value
+          None => return Err(InvalidValue(args[index]))
+        }
+        match args[index] {
+          "--supply-scale" => supply_scale = Some(value)
+          "--measurement-scale" => measurement_scale = Some(value)
+          "--topology-scale" => topology_scale = Some(value)
+          _ => model_scale = Some(value)
+        }
+        index += 2
+      }
       option => return Err(UnknownOption(option))
     }
   }
@@ -185,6 +272,43 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     edge_id,
     multi_fault_strategy,
     policy: @core.InferencePolicy::balanced(half_life, prior),
+    profile: @core.DiagnosticProfile::new(
+      profile_version,
+      undervoltage_ratio=match undervoltage_ratio {
+        Some(value) => value
+        None => 0.90
+      },
+      overvoltage_ratio=match overvoltage_ratio {
+        Some(value) => value
+        None => 1.10
+      },
+      sag_ratio=match sag_ratio {
+        Some(value) => value
+        None => 0.90
+      },
+      swell_ratio=match swell_ratio {
+        Some(value) => value
+        None => 1.10
+      },
+    ),
+    arbitration_weights: @core.ArbitrationWeights::new(
+      supply_scale=match supply_scale {
+        Some(value) => value
+        None => 1.0
+      },
+      measurement_scale=match measurement_scale {
+        Some(value) => value
+        None => 1.0
+      },
+      topology_scale=match topology_scale {
+        Some(value) => value
+        None => 1.0
+      },
+      model_scale=match model_scale {
+        Some(value) => value
+        None => 1.0
+      },
+    ),
   })
 }
 
@@ -201,6 +325,12 @@ fn usage() -> String {
     #|Options:
     #|  --error-json  Write machine-readable errors to stderr
     #|  --out FILE    Write a new file; existing targets are rejected
+    #|  --profile-version NAME  Label a custom diagnostic profile
+    #|  --undervoltage-ratio R  Set snapshot undervoltage ratio
+    #|  --overvoltage-ratio R   Set snapshot overvoltage ratio
+    #|  --sag-ratio R / --swell-ratio R  Set voltage-series limits
+    #|  --supply-scale R / --measurement-scale R / --topology-scale R
+    #|  --model-scale R  Scale arbitration evidence classes
     #|
     #|Examples:
     #|  griddiagnose diagnose examples/griddiagnose_multimodel.json
@@ -449,6 +579,8 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
       let report = @core.run_diagnostic(
         input,
         multi_fault_strategy=options.multi_fault_strategy,
+        profile=options.profile,
+        weights=options.arbitration_weights,
       )
       if options.json_output {
         Ok(@core.diagnostic_json_string(report))

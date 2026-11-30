@@ -36,6 +36,52 @@ pub struct CausalArbitration {
 }
 
 ///|
+pub struct ArbitrationWeights {
+  supply_scale : Double
+  measurement_scale : Double
+  topology_scale : Double
+  model_scale : Double
+}
+
+///|
+pub fn ArbitrationWeights::default() -> ArbitrationWeights {
+  {
+    supply_scale: 1.0,
+    measurement_scale: 1.0,
+    topology_scale: 1.0,
+    model_scale: 1.0,
+  }
+}
+
+///|
+pub fn ArbitrationWeights::new(
+  supply_scale? : Double,
+  measurement_scale? : Double,
+  topology_scale? : Double,
+  model_scale? : Double,
+) -> ArbitrationWeights {
+  let base = ArbitrationWeights::default()
+  {
+    supply_scale: match supply_scale {
+      Some(value) if value >= 0.0 => value
+      _ => base.supply_scale
+    },
+    measurement_scale: match measurement_scale {
+      Some(value) if value >= 0.0 => value
+      _ => base.measurement_scale
+    },
+    topology_scale: match topology_scale {
+      Some(value) if value >= 0.0 => value
+      _ => base.topology_scale
+    },
+    model_scale: match model_scale {
+      Some(value) if value >= 0.0 => value
+      _ => base.model_scale
+    },
+  }
+}
+
+///|
 fn add_unique(values : Array[String], value : String) -> Unit {
   if !values.contains(value) {
     values.push(value)
@@ -202,7 +248,12 @@ pub fn arbitrate_causes(
   telemetry : TelemetryReport,
   phase_readings : PhaseReadingList,
   voltage_series? : VoltageSeriesList,
+  weights? : ArbitrationWeights,
 ) -> CausalArbitration {
+  let weights = match weights {
+    Some(value) => value
+    None => ArbitrationWeights::default()
+  }
   let supply_subjects : Array[String] = []
   let measurement_subjects : Array[String] = []
   let topology_subjects : Array[String] = []
@@ -610,7 +661,8 @@ pub fn arbitrate_causes(
   if supply_subjects.length() > 0 && supply_has_independent_evidence {
     causes.push({
       class: SupplyFault,
-      raw_score: sum_contributions(contributions, "supply_fault"),
+      raw_score: weights.supply_scale *
+      sum_contributions(contributions, "supply_fault"),
       confidence: 0.0,
       subject_ids: supply_subjects,
       supporting_models: ["outage", "phase", "power_quality"],
@@ -624,7 +676,8 @@ pub fn arbitrate_causes(
   if measurement_subjects.length() > 0 && measurement_has_independent_evidence {
     causes.push({
       class: MeasurementIssue,
-      raw_score: sum_contributions(contributions, "measurement_issue"),
+      raw_score: weights.measurement_scale *
+      sum_contributions(contributions, "measurement_issue"),
       confidence: 0.0,
       subject_ids: measurement_subjects,
       supporting_models: ["telemetry"],
@@ -635,7 +688,8 @@ pub fn arbitrate_causes(
   if topology_subjects.length() > 0 {
     causes.push({
       class: TopologyIssue,
-      raw_score: sum_contributions(contributions, "topology_issue"),
+      raw_score: weights.topology_scale *
+      sum_contributions(contributions, "topology_issue"),
       confidence: 0.0,
       subject_ids: topology_subjects,
       supporting_models: ["topology", "telemetry"],
@@ -646,7 +700,8 @@ pub fn arbitrate_causes(
   if model_subjects.length() > 0 {
     causes.push({
       class: ModelInapplicable,
-      raw_score: sum_contributions(contributions, "model_inapplicable"),
+      raw_score: weights.model_scale *
+      sum_contributions(contributions, "model_inapplicable"),
       confidence: 0.0,
       subject_ids: model_subjects,
       supporting_models: ["topology"],

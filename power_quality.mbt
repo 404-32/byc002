@@ -80,10 +80,15 @@ fn sorted_voltage_points(samples : Array[VoltagePoint]) -> Array[VoltagePoint] {
 pub fn diagnose_power_quality(
   series : Array[VoltageSeries],
   minimum_duration_sec? : Double,
+  profile? : DiagnosticProfile,
 ) -> PowerQualityReport {
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
   let minimum_duration = match minimum_duration_sec {
     Some(value) if value > 0.0 => value
-    _ => 0.02
+    _ => profile.minimum_event_duration_sec
   }
   let events : Array[PowerQualityEvent] = []
   let warnings : Array[String] = []
@@ -109,9 +114,9 @@ pub fn diagnose_power_quality(
     let mut index = 0
     while index < points.length() {
       let point = points[index]
-      let kind = if point.voltage < 0.9 * nominal {
+      let kind = if point.voltage < profile.sag_ratio * nominal {
         Some(VoltageSag)
-      } else if point.voltage > 1.1 * nominal {
+      } else if point.voltage > profile.swell_ratio * nominal {
         Some(VoltageSwell)
       } else {
         None
@@ -132,9 +137,9 @@ pub fn diagnose_power_quality(
       while next < points.length() {
         let next_point = points[next]
         let same_kind = if kind is VoltageSag {
-          next_point.voltage < 0.9 * nominal
+          next_point.voltage < profile.sag_ratio * nominal
         } else {
-          next_point.voltage > 1.1 * nominal
+          next_point.voltage > profile.swell_ratio * nominal
         }
         if !same_kind || next_point.timestamp - end > 2.5 * sample_period {
           break

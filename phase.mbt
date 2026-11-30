@@ -62,8 +62,8 @@ pub struct PhaseReport {
 }
 
 ///|
-fn phase_voltage(value : Double, nominal : Double) -> Bool {
-  value >= 0.15 * nominal
+fn phase_voltage(value : Double, nominal : Double, ratio : Double) -> Bool {
+  value >= ratio * nominal
 }
 
 ///|
@@ -117,7 +117,12 @@ fn latest_phase_readings(readings : Array[PhaseReading]) -> Array[PhaseReading] 
 pub fn diagnose_phase(
   readings : Array[PhaseReading],
   nominal_voltage? : Double,
+  profile? : DiagnosticProfile,
 ) -> PhaseReport {
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
   let nominal = match nominal_voltage {
     Some(value) if value > 0.0 => value
     _ => 230.0
@@ -127,27 +132,27 @@ pub fn diagnose_phase(
   for reading in latest_phase_readings(readings) {
     let active : Array[String] = []
     let values : Array[Double] = []
-    if phase_voltage(reading.a_voltage, nominal) {
+    if phase_voltage(reading.a_voltage, nominal, profile.phase_present_ratio) {
       active.push("A")
       values.push(reading.a_voltage)
     }
-    if phase_voltage(reading.b_voltage, nominal) {
+    if phase_voltage(reading.b_voltage, nominal, profile.phase_present_ratio) {
       active.push("B")
       values.push(reading.b_voltage)
     }
-    if phase_voltage(reading.c_voltage, nominal) {
+    if phase_voltage(reading.c_voltage, nominal, profile.phase_present_ratio) {
       active.push("C")
       values.push(reading.c_voltage)
     }
     if active.length() < 3 {
       let missing : Array[String] = []
-      if !phase_voltage(reading.a_voltage, nominal) {
+      if !phase_voltage(reading.a_voltage, nominal, profile.phase_present_ratio) {
         missing.push("A")
       }
-      if !phase_voltage(reading.b_voltage, nominal) {
+      if !phase_voltage(reading.b_voltage, nominal, profile.phase_present_ratio) {
         missing.push("B")
       }
-      if !phase_voltage(reading.c_voltage, nominal) {
+      if !phase_voltage(reading.c_voltage, nominal, profile.phase_present_ratio) {
         missing.push("C")
       }
       findings.push({
@@ -160,7 +165,7 @@ pub fn diagnose_phase(
       })
     } else {
       let unbalance = phase_unbalance(values)
-      if unbalance > 10.0 {
+      if unbalance > profile.unbalance_critical_percent {
         findings.push({
           node_id: reading.node_id,
           kind: VoltageUnbalance,
@@ -169,7 +174,7 @@ pub fn diagnose_phase(
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 10%",
         })
-      } else if unbalance > 5.0 {
+      } else if unbalance > profile.unbalance_warning_percent {
         findings.push({
           node_id: reading.node_id,
           kind: VoltageUnbalance,
@@ -197,7 +202,7 @@ pub fn diagnose_phase(
           max_value = value
         }
       }
-      if min_value < 0.9 * nominal {
+      if min_value < profile.undervoltage_ratio * nominal {
         findings.push({
           node_id: reading.node_id,
           kind: Undervoltage,
@@ -207,7 +212,7 @@ pub fn diagnose_phase(
           summary: "latest phase snapshot is below 90% nominal voltage",
         })
       }
-      if max_value > 1.1 * nominal {
+      if max_value > profile.overvoltage_ratio * nominal {
         findings.push({
           node_id: reading.node_id,
           kind: Overvoltage,

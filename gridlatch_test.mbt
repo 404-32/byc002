@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.10.0")
+  assert_eq(@griddiagnose.version(), "0.11.0")
 }
 
 ///|
@@ -419,6 +419,75 @@ test "phase diagnosis uses one latest snapshot per node" {
 }
 
 ///|
+test "custom diagnostic profile changes thresholds and provenance" {
+  let profile = @griddiagnose.DiagnosticProfile::new(
+    "site-test",
+    undervoltage_ratio=0.70,
+    sag_ratio=0.80,
+  )
+  let phase = @griddiagnose.diagnose_phase(
+    [@griddiagnose.PhaseReading::new("M1", 1.0, 180.0, 180.0, 180.0)],
+    profile~,
+  )
+  assert_eq(phase.findings.length(), 0)
+  let quality = @griddiagnose.diagnose_power_quality(
+    [
+      @griddiagnose.VoltageSeries::new("M1", 230.0, [
+        @griddiagnose.VoltagePoint::new(0.0, 230.0),
+        @griddiagnose.VoltagePoint::new(0.1, 200.0),
+      ]),
+    ],
+    profile~,
+  )
+  assert_eq(quality.events.length(), 0)
+  let report = @griddiagnose.run_diagnostic(
+    @griddiagnose.DiagnosticInput::new(1.0, phase_readings=[
+      @griddiagnose.PhaseReading::new("M1", 1.0, 180.0, 180.0, 180.0),
+    ]),
+    profile~,
+  )
+  assert_eq(report.provenance.profile_version, "site-test")
+  assert_eq(report.provenance.profile_sha256.length(), 64)
+}
+
+///|
+test "arbitration weight perturbation changes evidence score" {
+  let readings = [
+    @griddiagnose.PhaseReading::new(
+      "M1",
+      100.0,
+      230.0,
+      230.0,
+      0.0,
+      a_current=4.0,
+      b_current=4.0,
+      c_current=0.0,
+    ),
+  ]
+  let phase = @griddiagnose.diagnose_phase(readings)
+  let quality = @griddiagnose.diagnose_power_quality([])
+  let telemetry = @griddiagnose.diagnose_telemetry([], [], 100.0)
+  let base = @griddiagnose.arbitrate_causes(
+    None,
+    None,
+    phase,
+    quality,
+    telemetry,
+    readings,
+  )
+  let perturbed = @griddiagnose.arbitrate_causes(
+    None,
+    None,
+    phase,
+    quality,
+    telemetry,
+    readings,
+    weights=@griddiagnose.ArbitrationWeights::new(supply_scale=0.5),
+  )
+  assert_true(perturbed.causes[0].raw_score < base.causes[0].raw_score)
+}
+
+///|
 test "power quality diagnosis groups sag and swell intervals" {
   let samples = [
     @griddiagnose.VoltagePoint::new(0.00, 230.0),
@@ -540,9 +609,9 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.10.0")
+  assert_eq(report.version, "0.11.0")
   assert_eq(report.provenance.input_schema, "griddiagnose.input.v1")
-  assert_eq(report.provenance.engine_version, "0.10.0")
+  assert_eq(report.provenance.engine_version, "0.11.0")
   assert_eq(report.provenance.multi_fault_strategy.to_string(), "greedy")
   assert_eq(report.provenance.input_sha256.length(), 64)
   assert_eq(report.provenance.config_sha256.length(), 64)

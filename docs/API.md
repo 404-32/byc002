@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.10.0
+moon add 404-32/griddiagnose@0.11.0
 ```
 
 Consumer `moon.pkg`:
@@ -115,6 +115,10 @@ value, and deviation.
 The SDK exposes typed `Severity`, `FindingKind`, and `CausalClass` enums.
 `to_string()` is the explicit boundary used by the JSON contract.
 
+`DiagnosticProfile` versions phase, unbalance, voltage, power-quality, stale,
+and stuck-window thresholds. `ArbitrationWeights` scales the four causal
+evidence classes without changing the JSON schema.
+
 ## Report contract
 
 Combined reports use:
@@ -122,7 +126,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.10.0"
+  "version": "0.11.0"
 }
 ```
 
@@ -136,8 +140,9 @@ contract, evidence contributions, independent evidence sources, conflicts,
 decision margin, and explicit undetermined reasons.
 
 `provenance` records the output contract, input schema, engine version,
-multi-fault strategy, input-size limit, canonical input SHA-256, configuration
-SHA-256, and a deterministic `gd-...` incident trace ID.
+multi-fault strategy, diagnostic profile version, input-size limit, canonical
+input/config/profile/weight SHA-256 values, and a deterministic `gd-...`
+incident trace ID.
 
 ## Errors
 

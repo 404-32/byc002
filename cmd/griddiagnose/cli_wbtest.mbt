@@ -38,3 +38,15 @@ test "CLI parses multi-fault strategies" {
     invalid is Err(CliParseError::InvalidValue("--multi-fault-strategy")),
   )
 }
+
+///|
+test "CLI parses diagnostic profile and arbitration scales" {
+  let options = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--profile-version", "site", "--undervoltage-ratio",
+    "0.8", "--sag-ratio", "0.85", "--supply-scale", "0.5",
+  ]).unwrap()
+  assert_eq(options.profile.version, "site")
+  assert_eq(options.profile.undervoltage_ratio, 0.8)
+  assert_eq(options.profile.sag_ratio, 0.85)
+  assert_eq(options.arbitration_weights.supply_scale, 0.5)
+}

@@ -4,7 +4,7 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
-## Completed in 0.10.0
+## Completed in 0.11.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
 - Duplicate-key and unknown-field rejection.
@@ -30,6 +30,9 @@ existing labels are reliable.
 - Arbitration accuracy and confidence calibration reporting.
 - Canonical input/configuration hashes and deterministic trace IDs.
 - Near-linear Top-N outage ranking and a 3,000-node stress gate.
+- Versioned diagnostic threshold profiles and CLI overrides.
+- Configurable arbitration weights with perturbation testing.
+- Compatibility, migration, and performance baseline documents.
 
 ## Next: contract and integration
 

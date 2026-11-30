@@ -86,8 +86,8 @@ The committed expected result is
 
 **Status: met.**
 
-The core package contains 33 tests, including `gridlatch_test.mbt` and generated
-network property tests. `cmd/griddiagnose/cli_wbtest.mbt` contains 4 CLI
+The core package contains 35 tests, including `gridlatch_test.mbt` and generated
+network property tests. `cmd/griddiagnose/cli_wbtest.mbt` contains 5 CLI
 contract tests. Core tests run on `wasm-gc` and `js`; CLI tests run on `js`, and
 the Native module is built and tested in CI. The core tests cover:
 
@@ -100,7 +100,7 @@ the Native module is built and tested in CI. The core tests cover:
 - supply, measurement, topology, mixed, undetermined, and model-inapplicable
   arbitration outcomes.
 
-The 33 core tests pass on both `wasm-gc` and `js`.
+The 35 core tests pass on both `wasm-gc` and `js`.
 
 ## 8. Published to mooncakes.io
 

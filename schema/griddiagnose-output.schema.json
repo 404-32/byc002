@@ -223,6 +223,9 @@
         "input_limit_bytes",
         "input_sha256",
         "config_sha256",
+        "profile_version",
+        "profile_sha256",
+        "weights_sha256",
         "trace_id"
       ],
       "properties": {
@@ -233,6 +236,9 @@
         "input_limit_bytes": {"type": "integer", "minimum": 1},
         "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "profile_version": {"type": "string"},
+        "profile_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "weights_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "trace_id": {"type": "string", "pattern": "^gd-[0-9a-f]{16}$"}
       }
     },

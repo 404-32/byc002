@@ -12,6 +12,21 @@ griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
 griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
 ```
 
+Threshold and arbitration profiles can be overridden without rebuilding:
+
+```bash
+griddiagnose diagnose INPUT.json \
+  --profile-version site-2026 \
+  --undervoltage-ratio 0.85 \
+  --overvoltage-ratio 1.12 \
+  --sag-ratio 0.88 \
+  --swell-ratio 1.12 \
+  --supply-scale 1.0 \
+  --measurement-scale 1.0 \
+  --topology-scale 1.0 \
+  --model-scale 1.0
+```
+
 Without `--out`, successful results are written to stdout. `--out` writes one
 new file and rejects an existing target. The current implementation checks the
 target before writing but does not promise cross-device atomic publication.

@@ -76,6 +76,9 @@ pub struct DiagnosticProvenance {
   input_limit_bytes : Int32
   input_sha256 : String
   config_sha256 : String
+  profile_version : String
+  profile_sha256 : String
+  weights_sha256 : String
   trace_id : String
 }
 
@@ -131,10 +134,20 @@ fn severity_count_power_quality(
 pub fn run_diagnostic(
   input : DiagnosticInput,
   multi_fault_strategy? : MultiFaultStrategy,
+  profile? : DiagnosticProfile,
+  weights? : ArbitrationWeights,
 ) -> DiagnosticReport {
   let strategy = match multi_fault_strategy {
     Some(value) => value
     None => Greedy
+  }
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
+  let weights = match weights {
+    Some(value) => value
+    None => ArbitrationWeights::default()
   }
   let warnings : Array[String] = []
   let topology = match input.network {
@@ -179,12 +192,13 @@ pub fn run_diagnostic(
     }
     _ => None
   }
-  let phase = diagnose_phase(input.phase_readings)
-  let power_quality = diagnose_power_quality(input.voltage_series)
+  let phase = diagnose_phase(input.phase_readings, profile~)
+  let power_quality = diagnose_power_quality(input.voltage_series, profile~)
   let telemetry = diagnose_telemetry(
     input.telemetry_series,
     input.topology_links,
     input.analysis_time,
+    profile~,
   )
   let arbitration = arbitrate_causes(
     topology,
@@ -194,6 +208,7 @@ pub fn run_diagnostic(
     telemetry,
     input.phase_readings,
     voltage_series=input.voltage_series,
+    weights~,
   )
   for warning in phase.warnings {
     warnings.push(warning)
@@ -232,8 +247,28 @@ pub fn run_diagnostic(
     ";strategy=" +
     strategy.to_string() +
     ";input_limit=" +
-    input_limit_bytes.to_string()
+    input_limit_bytes.to_string() +
+    ";profile=" +
+    profile.fingerprint_text() +
+    ";weights=" +
+    weights.supply_scale.to_string() +
+    "," +
+    weights.measurement_scale.to_string() +
+    "," +
+    weights.topology_scale.to_string() +
+    "," +
+    weights.model_scale.to_string()
   let config_sha256 = sha256_hex(config_text)
+  let profile_sha256 = sha256_hex(profile.fingerprint_text())
+  let weights_sha256 = sha256_hex(
+    weights.supply_scale.to_string() +
+    "," +
+    weights.measurement_scale.to_string() +
+    "," +
+    weights.topology_scale.to_string() +
+    "," +
+    weights.model_scale.to_string(),
+  )
   {
     version: version(),
     analysis_time: input.analysis_time,
@@ -254,6 +289,9 @@ pub fn run_diagnostic(
       input_limit_bytes,
       input_sha256,
       config_sha256,
+      profile_version: profile.version,
+      profile_sha256,
+      weights_sha256,
       trace_id: "gd-" + input_sha256[:16].to_owned(),
     },
   }

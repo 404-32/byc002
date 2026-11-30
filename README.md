@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.10.0`
+Current release: `0.11.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -141,7 +141,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.10.0
+moon add 404-32/griddiagnose@0.11.0
 ```
 
 Import the package in `moon.pkg`:
@@ -536,6 +536,11 @@ See [`docs/API.md`](docs/API.md), [`docs/VERIFICATION.md`](docs/VERIFICATION.md)
 [`docs/ROADMAP.md`](docs/ROADMAP.md), and
 [`docs/RELEASING.md`](docs/RELEASING.md) for integration, validation, roadmap,
 and release details.
+
+Compatibility, migration, and benchmark baselines are documented in
+[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md),
+[`docs/MIGRATION.md`](docs/MIGRATION.md), and
+[`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 ## License
 
