@@ -7,6 +7,7 @@ import argparse
 import json
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -56,6 +57,8 @@ def main() -> None:
     parser.add_argument("--node", default="node")
     parser.add_argument("--cases", type=int, default=36)
     parser.add_argument("--out", type=Path, default=Path("benchmark/results.json"))
+    parser.add_argument("--min-top1", type=float, default=0.0)
+    parser.add_argument("--min-top3", type=float, default=0.0)
     args = parser.parse_args()
 
     difficulties = ("clean", "mixed", "severe")
@@ -171,6 +174,10 @@ def main() -> None:
             else max(latencies, default=0.0)
         ),
         "failures": failures,
+        "quality_gates": {
+            "minimum_top1_accuracy": args.min_top1,
+            "minimum_top3_recall": args.min_top3,
+        },
         "predictions": predictions,
         "seed_policy": "seed=1000+index; difficulty cycles clean,mixed,severe",
     }
@@ -180,7 +187,23 @@ def main() -> None:
         encoding="utf-8",
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    if failures:
+    below_top1 = summary["outage_top1_accuracy"] < args.min_top1
+    below_top3 = summary["outage_top3_recall"] < args.min_top3
+    if failures or below_top1 or below_top3:
+        if below_top1:
+            print(
+                "Top-1 accuracy "
+                f"{summary['outage_top1_accuracy']:.4f} is below "
+                f"required {args.min_top1:.4f}",
+                file=sys.stderr,
+            )
+        if below_top3:
+            print(
+                "Top-3 recall "
+                f"{summary['outage_top3_recall']:.4f} is below "
+                f"required {args.min_top3:.4f}",
+                file=sys.stderr,
+            )
         raise SystemExit(1)
 
 

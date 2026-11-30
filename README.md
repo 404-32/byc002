@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.5.1`
+Current release: `0.6.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -9,8 +9,8 @@ networks. One shared evidence and topology layer supports four different
 operational problems:
 
 - fault-section localization and multi-fault decomposition;
-- phase loss, three-phase unbalance, undervoltage, and overvoltage;
-- voltage-sag and voltage-swell event detection;
+- phase loss, three-phase unbalance, and snapshot undervoltage/overvoltage;
+- sustained voltage-sag and voltage-swell event detection;
 - stale, frozen, out-of-order, and topologically inconsistent telemetry.
 
 The project started as the narrower GridLatch outage locator. Version `0.2.0`
@@ -60,8 +60,13 @@ subtree is masked before the next hypothesis is evaluated.
 
 - loss of one or two phase voltages;
 - voltage unbalance above warning and critical thresholds;
-- sustained undervoltage;
-- sustained overvoltage.
+- phase-snapshot undervoltage;
+- phase-snapshot overvoltage.
+
+If several readings for one node are supplied, the latest timestamp is used as
+the phase snapshot. This avoids duplicate findings. Sustained undervoltage and
+overvoltage are calculated from timestamped `voltage_series`, not inferred from
+a single phase reading.
 
 ### Power-quality diagnosis
 
@@ -101,6 +106,8 @@ Install a MoonBit toolchain whose `moonc` version is at least `1.0.0-rc1`, then
 run:
 
 ```bash
+git clone https://github.com/404-32/byc002.git
+cd byc002
 moon update
 moon build --target wasm-gc --deny-warn
 moon check --target wasm-gc --deny-warn
@@ -126,15 +133,51 @@ A Native build can be used when a C/MSVC toolchain is available:
 moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_multimodel.json
 ```
 
+## Use as a MoonBit package
+
+Install the released package from Mooncakes:
+
+```bash
+moon add 404-32/griddiagnose@0.6.0
+```
+
+Import the package in `moon.pkg`:
+
+```moonbit
+import {
+  "404-32/griddiagnose" @griddiagnose,
+}
+```
+
+The complete, filesystem-free SDK example is
+[`examples/sdk/main.mbt`](examples/sdk/main.mbt):
+
+```moonbit
+let input = @griddiagnose.parse_diagnostic_input(source) catch {
+  error => abort(error.describe())
+}
+let report = @griddiagnose.run_diagnostic(input)
+println(@griddiagnose.diagnostic_json_string(report))
+```
+
+Run it on both portable backends:
+
+```bash
+moon run examples/sdk --target wasm-gc --release --deny-warn
+moon run examples/sdk --target js --release --deny-warn
+```
+
 ## Combined input
 
 The unified input is defined by
 [`schema/griddiagnose-input.schema.json`](schema/griddiagnose-input.schema.json).
-Only `analysis_time` is mandatory; each diagnostic section may be supplied
-independently.
+`schema` and `analysis_time` are mandatory; each diagnostic section may be
+supplied independently. The parser rejects unknown fields, duplicate keys,
+missing required arrays, non-finite numbers, and bounded-resource violations.
 
 ```json
 {
+  "schema": "griddiagnose.input.v1",
   "analysis_time": 500,
   "network": {
     "root": "T1",
@@ -310,6 +353,11 @@ These are synthetic benchmark suites with controlled ground truth. They
 demonstrate behavior and regression safety, not field accuracy on a specific
 utility network.
 
+CI runs both complete suites on Windows and Linux. The outage benchmark has
+minimum quality gates of 90% Top-1 and 93% Top-3. A separate Python graph oracle
+recomputes outage truth and every candidate's downstream meter set without
+using the MoonBit implementation.
+
 Reproduce both:
 
 ```bash
@@ -317,11 +365,17 @@ moon build cmd/griddiagnose --target js --release
 
 python scripts/evaluate.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
-  --cases 36
+  --cases 36 \
+  --min-top1 0.90 \
+  --min-top3 0.93
 
 python scripts/evaluate_multimodel.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases-per-model 12
+
+python scripts/verify_outage_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --cases 36
 ```
 
 ## Interactive demo
@@ -377,10 +431,17 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 - `power_quality.mbt`: sag and swell event detection.
 - `telemetry.mbt`: telemetry integrity and topology consistency.
 - `diagnostic.mbt`, `diagnostic_io.mbt`: unified report and JSON contract.
+- `schema/`: versioned input and output JSON Schemas.
 - `cmd/griddiagnose`: CLI.
 - `examples/`: hand-checkable legacy and combined scenarios.
+- `examples/sdk`: self-contained public-API example for `wasm-gc` and `js`.
 - `demo/`: interactive multi-model dashboard.
 - `scripts/`: generators, benchmarks, release checks, and demo builder.
+
+See [`docs/API.md`](docs/API.md), [`docs/VERIFICATION.md`](docs/VERIFICATION.md),
+[`docs/ROADMAP.md`](docs/ROADMAP.md), and
+[`docs/RELEASING.md`](docs/RELEASING.md) for integration, validation, roadmap,
+and release details.
 
 ## License
 

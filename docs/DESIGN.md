@@ -68,8 +68,10 @@ normalized inside a stage, not across the complete multi-fault chain.
 
 A phase is treated as present when its voltage is at least 15% of nominal.
 One or two present phases indicate phase loss. For three present phases,
-`(max-min)/mean` identifies unbalance. Sustained voltage below 90% or above
-110% nominal identifies undervoltage or overvoltage.
+`(max-min)/mean` identifies unbalance. The latest reading per node is used as a
+phase snapshot. Snapshot voltage below 90% or above 110% nominal identifies
+instantaneous undervoltage or overvoltage; sustained classification is handled
+by the voltage-series model.
 
 The output distinguishes the fault type, affected phases, metric, and severity.
 

@@ -7,14 +7,18 @@ on:
 
 jobs:
   check:
-    name: MoonBit ${{ matrix.target }}
-    runs-on: ubuntu-latest
+    name: MoonBit ${{ matrix.target }} on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         target: [wasm-gc, js]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
@@ -22,20 +26,34 @@ jobs:
         run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
       - name: Check release metadata
         run: python scripts/check_release.py
+      - name: Install contract validator
+        run: python -m pip install -r requirements-test.txt
+      - name: Validate committed JSON contracts
+        run: python scripts/validate_contracts.py
       - name: Format
         run: moon fmt --check
+      - name: Check generated interface
+        shell: bash
+        run: |
+          moon info
+          git diff --exit-code -- '*.mbti'
       - name: Build
         run: moon build --target ${{ matrix.target }} --deny-warn
       - name: Check
         run: moon check --target ${{ matrix.target }} --deny-warn
       - name: Test
         run: moon test --target ${{ matrix.target }} --deny-warn
+      - name: Run public SDK example
+        run: moon run examples/sdk --target ${{ matrix.target }} --release --deny-warn
 
   native:
     name: Native smoke test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
@@ -54,7 +72,13 @@ jobs:
     name: Deterministic benchmark
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
@@ -62,18 +86,25 @@ jobs:
         run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
       - name: Build JavaScript CLI
         run: moon build cmd/griddiagnose --target js --release
-      - name: Run 18-case benchmark
+      - name: Run full 36-case benchmark
         run: >-
           python scripts/evaluate.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
-          --cases 18
+          --cases 36
+          --min-top1 0.90
+          --min-top3 0.93
           --out benchmark/ci-results.json
-      - name: Run multi-model benchmark
+      - name: Run full 72-case multi-model benchmark
         run: >-
           python scripts/evaluate_multimodel.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
-          --cases-per-model 6
+          --cases-per-model 12
           --out benchmark/ci-multimodel-results.json
+      - name: Cross-check outage truth with independent oracle
+        run: >-
+          python scripts/verify_outage_oracle.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+          --cases 36
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:

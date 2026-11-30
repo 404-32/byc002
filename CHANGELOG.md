@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 - 2026-11-30
+
+- Require an explicit `griddiagnose.input.v1` schema and reject unknown,
+  duplicate, mistyped, oversized, and non-finite input fields.
+- Added bounded JSON input limits for topology objects, observations, series,
+  and samples.
+- Added a versioned `griddiagnose.diagnosis.v1` output contract and JSON Schema
+  validation for committed examples.
+- Made phase diagnosis use one latest snapshot per node, removing duplicate
+  findings when multiple readings for a node are supplied.
+- Clarified that phase snapshot undervoltage/overvoltage is distinct from
+  sustained voltage events calculated from `voltage_series`.
+- Fixed sustained-voltage ambiguity so independent phase-current evidence can
+  support a supply-fault diagnosis.
+- Added a self-contained MoonBit SDK example that runs on `wasm-gc` and `js`.
+- Added an independent Python graph oracle for outage truth and affected-meter
+  sets.
+- Added minimum Top-1 and Top-3 quality gates and made CI run the full 36-case
+  and 72-case suites on Windows and Linux.
+- Added public API, verification, roadmap, contribution, and release docs.
+
 ## 0.5.1 - 2026-11-29
 
 - Require MoonBit compiler `moonc` 1.0.0-rc1 or newer.

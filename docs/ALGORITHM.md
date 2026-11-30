@@ -162,8 +162,11 @@ unbalance_percent = 100 * (max(Va, Vb, Vc) - min(Va, Vb, Vc))
                     / mean(Va, Vb, Vc)
 ```
 
-Thresholds default to 5% warning and 10% critical. Sustained values below 90%
-or above 110% nominal produce undervoltage or overvoltage findings.
+Thresholds default to 5% warning and 10% critical. The latest reading for each
+node is treated as a phase snapshot; multiple earlier readings for the same
+node do not create duplicate findings. Snapshot values below 90% or above 110%
+nominal produce instantaneous undervoltage or overvoltage findings. Sustained
+events are determined separately from `voltage_series`.
 
 ## Power-quality events
 
@@ -248,6 +251,7 @@ corroborated by:
 
 - multiple independent sensors observing the same extent;
 - non-identical time evolution rather than a bit-for-bit frozen value;
+- independent phase-current consistency at the same node;
 - an independent outage state.
 
 A single flat low-voltage trace plus frozen telemetry is still insufficient to

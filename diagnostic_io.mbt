@@ -1,34 +1,61 @@
 ///|
+let input_schema : String = "griddiagnose.input.v1"
+
+///|
+let diagnosis_schema : String = "griddiagnose.diagnosis.v1"
+
+///|
 fn optional_array(
   object : Map[String, Json],
   key : String,
+  limit : Int32,
 ) -> Array[Json] raise AnalysisError {
   match object.get(key) {
-    None | Some(Null) => []
-    Some(value) => array_of(value)
+    None => []
+    Some(value) => bounded_array(value, limit, key)
   }
 }
 
 ///|
 fn parse_voltage_point(value : Json) -> VoltagePoint raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["timestamp", "voltage"], "voltage_series[].samples[]")
   VoltagePoint::new(
     required_number(object, "timestamp"),
-    required_number(object, "voltage"),
+    required_non_negative_number(object, "voltage"),
   )
 }
 
 ///|
 fn parse_voltage_series(value : Json) -> VoltageSeries raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(
+    object,
+    ["node_id", "source_id", "phase", "nominal_voltage", "samples"],
+    "voltage_series[]",
+  )
   let samples : Array[VoltagePoint] = []
-  for sample in optional_array(object, "samples") {
+  for
+    sample in bounded_array(
+      required(object, "samples"),
+      max_samples_per_series,
+      "voltage_series[].samples",
+    ) {
     samples.push(parse_voltage_point(sample))
   }
   let node_id = required_string(object, "node_id")
-  let nominal = optional_number(object, "nominal_voltage", 230.0)
+  require_identifier(node_id, "voltage-series node id")
+  let nominal = match object.get("nominal_voltage") {
+    None => 230.0
+    Some(value) => positive_number_of(value)
+  }
   let source_id = optional_string(object, "source_id")
   let phase = optional_string(object, "phase")
+  match phase {
+    Some(value) if value != "A" && value != "B" && value != "C" =>
+      raise AnalysisError::InvalidInput("voltage phase must be A, B, or C")
+    _ => ()
+  }
   match (source_id, phase) {
     (Some(source), Some(phase_value)) =>
       VoltageSeries::new(
@@ -49,6 +76,7 @@ fn parse_voltage_series(value : Json) -> VoltageSeries raise AnalysisError {
 ///|
 fn parse_telemetry_point(value : Json) -> TelemetryPoint raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["timestamp", "value"], "telemetry_series[].samples[]")
   TelemetryPoint::new(
     required_number(object, "timestamp"),
     required_number(object, "value"),
@@ -58,26 +86,55 @@ fn parse_telemetry_point(value : Json) -> TelemetryPoint raise AnalysisError {
 ///|
 fn parse_telemetry_series(value : Json) -> TelemetrySeries raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["node_id", "samples"], "telemetry_series[]")
   let samples : Array[TelemetryPoint] = []
-  for sample in optional_array(object, "samples") {
+  for
+    sample in bounded_array(
+      required(object, "samples"),
+      max_samples_per_series,
+      "telemetry_series[].samples",
+    ) {
     samples.push(parse_telemetry_point(sample))
   }
-  TelemetrySeries::new(required_string(object, "node_id"), samples)
+  let node_id = required_string(object, "node_id")
+  require_identifier(node_id, "telemetry-series node id")
+  TelemetrySeries::new(node_id, samples)
 }
 
 ///|
 fn parse_phase_reading(value : Json) -> PhaseReading raise AnalysisError {
   let object = object_of(value)
-  PhaseReading::new(
-    required_string(object, "node_id"),
-    required_number(object, "timestamp"),
-    required_number(object, "a_voltage"),
-    required_number(object, "b_voltage"),
-    required_number(object, "c_voltage"),
-    a_current=optional_number(object, "a_current", -1.0),
-    b_current=optional_number(object, "b_current", -1.0),
-    c_current=optional_number(object, "c_current", -1.0),
+  ensure_fields(
+    object,
+    [
+      "node_id", "timestamp", "a_voltage", "b_voltage", "c_voltage", "a_current",
+      "b_current", "c_current",
+    ],
+    "phase_readings[]",
   )
+  let node_id = required_string(object, "node_id")
+  require_identifier(node_id, "phase-reading node id")
+  PhaseReading::new(
+    node_id,
+    required_number(object, "timestamp"),
+    required_non_negative_number(object, "a_voltage"),
+    required_non_negative_number(object, "b_voltage"),
+    required_non_negative_number(object, "c_voltage"),
+    a_current=optional_optional_current(object, "a_current"),
+    b_current=optional_optional_current(object, "b_current"),
+    c_current=optional_optional_current(object, "c_current"),
+  )
+}
+
+///|
+fn optional_optional_current(
+  object : Map[String, Json],
+  key : String,
+) -> Double raise AnalysisError {
+  match object.get(key) {
+    None => -1.0
+    Some(value) => non_negative_number_of(value)
+  }
 }
 
 ///|
@@ -85,49 +142,72 @@ fn parse_topology_link(
   value : Json,
 ) -> TopologyLinkObservation raise AnalysisError {
   let object = object_of(value)
-  TopologyLinkObservation::new(
-    required_string(object, "node_id"),
-    required_string(object, "declared_parent"),
-    required_string(object, "observed_parent"),
+  ensure_fields(
+    object,
+    ["node_id", "declared_parent", "observed_parent"],
+    "topology_links[]",
   )
+  let node_id = required_string(object, "node_id")
+  let declared = required_string(object, "declared_parent")
+  let observed = required_string(object, "observed_parent")
+  require_identifier(node_id, "topology-link node id")
+  require_identifier(declared, "declared parent id")
+  require_identifier(observed, "observed parent id")
+  TopologyLinkObservation::new(node_id, declared, observed)
 }
 
 ///|
 fn parse_diagnostic_document(
   source : String,
 ) -> DiagnosticInput raise AnalysisError {
-  let json = @json.parse(source) catch {
+  if @utf8.encode(source).length() > input_limit_bytes {
+    raise AnalysisError::InvalidInput("input JSON exceeds its byte limit")
+  }
+  let json = @json.parse(source, reject_duplicate_keys=true) catch {
     error => raise AnalysisError::Parse(error.to_string())
   }
   let object = object_of(json)
+  ensure_fields(
+    object,
+    [
+      "schema", "analysis_time", "network", "observations", "phase_readings", "voltage_series",
+      "telemetry_series", "topology_links", "unknown_topology_edge_ids",
+    ],
+    "document",
+  )
+  if required_string(object, "schema") != input_schema {
+    raise AnalysisError::InvalidInput("document schema must be " + input_schema)
+  }
   let analysis_time = required_number(object, "analysis_time")
   let network = match object.get("network") {
-    None | Some(Null) => None
+    None => None
     Some(value) => Some(parse_network(value))
   }
   let observations : Array[Observation] = []
-  for value in optional_array(object, "observations") {
+  for value in optional_array(object, "observations", max_observations) {
     observations.push(parse_observation(value, analysis_time))
   }
   let phase_readings : Array[PhaseReading] = []
-  for value in optional_array(object, "phase_readings") {
+  for value in optional_array(object, "phase_readings", max_observations) {
     phase_readings.push(parse_phase_reading(value))
   }
   let voltage_series : Array[VoltageSeries] = []
-  for value in optional_array(object, "voltage_series") {
+  for value in optional_array(object, "voltage_series", max_series) {
     voltage_series.push(parse_voltage_series(value))
   }
   let telemetry_series : Array[TelemetrySeries] = []
-  for value in optional_array(object, "telemetry_series") {
+  for value in optional_array(object, "telemetry_series", max_series) {
     telemetry_series.push(parse_telemetry_series(value))
   }
   let topology_links : Array[TopologyLinkObservation] = []
-  for value in optional_array(object, "topology_links") {
+  for value in optional_array(object, "topology_links", max_observations) {
     topology_links.push(parse_topology_link(value))
   }
   let unknown_edges : Array[String] = []
-  for value in optional_array(object, "unknown_topology_edge_ids") {
-    unknown_edges.push(string_of(value))
+  for value in optional_array(object, "unknown_topology_edge_ids", max_edges) {
+    let edge_id = string_of(value)
+    require_identifier(edge_id, "unknown topology edge id")
+    unknown_edges.push(edge_id)
   }
   {
     analysis_time,
@@ -296,6 +376,7 @@ fn multi_fault_json(report : MultiFaultReport) -> Json {
 ///|
 pub fn diagnostic_to_json(report : DiagnosticReport) -> Json {
   let object : Map[String, Json] = Map([
+    ("schema", Json::string(diagnosis_schema)),
     ("version", Json::string(report.version)),
     ("analysis_time", Json::number(report.analysis_time)),
     ("critical_count", Json::number(report.critical_count.to_double())),

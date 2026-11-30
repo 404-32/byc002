@@ -48,8 +48,9 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 
 - `README.md` states the minimum toolchain, quick-start commands, supported
   backends, input structure, CLI usage, examples, tests, and benchmark commands.
-- `examples/` contains committed inputs and outputs; `demo/` contains a
-  reproducible browser demonstration generated from the actual CLI.
+- `examples/` contains committed inputs and outputs plus a filesystem-free
+  MoonBit SDK example; `demo/` contains a reproducible browser demonstration
+  generated from the actual CLI.
 
 ## 5. Continuous integration covering checks, builds, and tests
 
@@ -59,11 +60,13 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 
 - toolchain version validation;
 - release metadata consistency checks;
+- JSON Schema validation for all committed input and output examples;
 - formatting checks;
-- explicit `wasm-gc` and `js` builds;
+- explicit `wasm-gc` and `js` builds on Windows and Linux;
 - `wasm-gc` and `js` checks and tests with warnings denied;
 - a Native build and smoke test;
-- JavaScript release build and both deterministic benchmark suites.
+- JavaScript release build and both complete benchmark suites;
+- an independent Python graph oracle and minimum Top-1/Top-3 quality gates.
 
 ## 6. At least one runnable example or minimal usage sample
 
@@ -72,6 +75,7 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 ```bash
 moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json
 moon run cmd/griddiagnose --target js -- analyze examples/branch_fault.json
+moon run examples/sdk --target wasm-gc --release --deny-warn
 ```
 
 The committed expected result is
@@ -81,13 +85,14 @@ The committed expected result is
 
 **Status: met.**
 
-`gridlatch_test.mbt` contains 26 tests covering:
+`gridlatch_test.mbt` contains 29 tests covering:
 
 - radial topology validation and rejection;
 - source, branch, and service fault localization;
 - confidence and time-decay behavior;
 - multi-fault decomposition and restoration checks;
 - phase loss, unbalance, undervoltage, power quality, and telemetry integrity;
+- strict schema rejection and latest-per-node phase snapshot selection;
 - supply, measurement, topology, mixed, undetermined, and model-inapplicable
   arbitration outcomes.
 
@@ -118,6 +123,8 @@ Run:
 ```bash
 python scripts/check_toolchain.py --minimum 1.0.0-rc1
 python scripts/check_release.py
+python -m pip install -r requirements-test.txt
+python scripts/validate_contracts.py
 moon fmt --check
 moon build --target wasm-gc --deny-warn
 moon check --target wasm-gc --deny-warn
@@ -125,5 +132,10 @@ moon test --target wasm-gc --deny-warn
 moon build --target js --deny-warn
 moon check --target js --deny-warn
 moon test --target js --deny-warn
+moon run examples/sdk --target wasm-gc --release --deny-warn
+moon run examples/sdk --target js --release --deny-warn
 moon build cmd/griddiagnose --target js --release
+python scripts/evaluate.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36 --min-top1 0.90 --min-top3 0.93
+python scripts/evaluate_multimodel.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases-per-model 12
+python scripts/verify_outage_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36
 ```

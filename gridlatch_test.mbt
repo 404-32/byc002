@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.5.1")
+  assert_eq(@griddiagnose.version(), "0.6.0")
 }
 
 ///|
@@ -244,6 +244,48 @@ test "malformed JSON returns a structured parse error" {
 }
 
 ///|
+test "diagnostic input enforces its schema and required sample arrays" {
+  let unknown_field =
+    #|{
+    #|  "schema": "griddiagnose.input.v1",
+    #|  "analysis_time": 10,
+    #|  "typo": true
+    #|}
+  let unknown_outcome = Ok(@griddiagnose.parse_diagnostic_input(unknown_field)) catch {
+    error => Err(error)
+  }
+  assert_true(
+    unknown_outcome is Err(@griddiagnose.AnalysisError::InvalidInput(_)),
+  )
+
+  let missing_samples =
+    #|{
+    #|  "schema": "griddiagnose.input.v1",
+    #|  "analysis_time": 10,
+    #|  "voltage_series": [{"node_id": "M1"}]
+    #|}
+  let sample_outcome = Ok(@griddiagnose.parse_diagnostic_input(missing_samples)) catch {
+    error => Err(error)
+  }
+  assert_true(
+    sample_outcome is Err(@griddiagnose.AnalysisError::InvalidInput(_)),
+  )
+
+  let duplicate_key =
+    #|{
+    #|  "schema": "griddiagnose.input.v1",
+    #|  "analysis_time": 10,
+    #|  "analysis_time": 11
+    #|}
+  let duplicate_outcome = Ok(
+    @griddiagnose.parse_diagnostic_input(duplicate_key),
+  ) catch {
+    error => Err(error)
+  }
+  assert_true(duplicate_outcome is Err(@griddiagnose.AnalysisError::Parse(_)))
+}
+
+///|
 test "invalid confidence, future timestamps, and unknown nodes are reported" {
   let network = @griddiagnose.Network::new(
     "T",
@@ -345,6 +387,19 @@ test "phase diagnosis detects phase loss and imbalance" {
 }
 
 ///|
+test "phase diagnosis uses one latest snapshot per node" {
+  let report = @griddiagnose.diagnose_phase([
+    @griddiagnose.PhaseReading::new("M1", 0.0, 230.0, 230.0, 180.0),
+    @griddiagnose.PhaseReading::new("M1", 1.0, 230.0, 230.0, 230.0),
+    @griddiagnose.PhaseReading::new("M2", 0.0, 175.0, 175.0, 175.0),
+    @griddiagnose.PhaseReading::new("M2", 1.0, 175.0, 175.0, 175.0),
+  ])
+  assert_eq(report.findings.length(), 1)
+  assert_eq(report.findings[0].node_id, "M2")
+  assert_eq(report.findings[0].kind, "undervoltage")
+}
+
+///|
 test "power quality diagnosis groups sag and swell intervals" {
   let samples = [
     @griddiagnose.VoltagePoint::new(0.00, 230.0),
@@ -425,6 +480,7 @@ test "multiple independent faults are decomposed into hypotheses" {
 test "unified diagnostic input produces one combined report" {
   let source =
     #|{
+    #|  "schema": "griddiagnose.input.v1",
     #|  "analysis_time": 100,
     #|  "phase_readings": [
     #|    {"node_id":"M1","timestamp":99,"a_voltage":230,"b_voltage":230,"c_voltage":0}
@@ -444,7 +500,12 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.5.1")
+  assert_eq(report.version, "0.6.0")
+  assert_true(
+    @griddiagnose.diagnostic_json_string(report).contains(
+      "\"schema\": \"griddiagnose.diagnosis.v1\"",
+    ),
+  )
   assert_true(report.critical_count >= 1)
   assert_eq(report.phase.findings[0].kind, "phase_loss")
   assert_eq(report.power_quality.events[0].kind, "voltage_sag")
@@ -538,9 +599,49 @@ test "co-located phase and telemetry anomalies without corroboration are undeter
 }
 
 ///|
+test "phase-current evidence prevents sustained-voltage ambiguity" {
+  let readings = [
+    @griddiagnose.PhaseReading::new(
+      "M1",
+      520.0,
+      230.0,
+      230.0,
+      0.0,
+      a_current=8.0,
+      b_current=8.0,
+      c_current=0.0,
+    ),
+  ]
+  let voltage_series = [
+    @griddiagnose.VoltageSeries::new("M1", 230.0, [
+      @griddiagnose.VoltagePoint::new(500.0, 230.0),
+      @griddiagnose.VoltagePoint::new(505.0, 0.0),
+      @griddiagnose.VoltagePoint::new(510.0, 0.0),
+      @griddiagnose.VoltagePoint::new(515.0, 0.0),
+      @griddiagnose.VoltagePoint::new(520.0, 0.0),
+    ]),
+  ]
+  let result = @griddiagnose.arbitrate_causes(
+    None,
+    None,
+    @griddiagnose.diagnose_phase(readings),
+    @griddiagnose.diagnose_power_quality(voltage_series),
+    @griddiagnose.diagnose_telemetry([], [], 520.0),
+    readings,
+    voltage_series~,
+  )
+  assert_eq(result.primary_class, "supply_fault")
+  assert_true(
+    result.independent_evidence_sources.contains("phase_current_consistency"),
+  )
+  assert_eq(result.undetermined_reasons.length(), 0)
+}
+
+///|
 test "combined report exposes all three root-cause classes" {
   let source =
     #|{
+    #|  "schema": "griddiagnose.input.v1",
     #|  "analysis_time": 500,
     #|  "network": {
     #|    "root":"T1",

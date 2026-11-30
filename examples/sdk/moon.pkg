@@ -1,0 +1,7 @@
+import {
+  "404-32/griddiagnose",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm-gc+js"

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-output.schema.json",
+  "title": "GridDiagnose combined output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "analysis_time",
+    "critical_count",
+    "warning_count",
+    "warnings",
+    "phase",
+    "power_quality",
+    "telemetry",
+    "arbitration"
+  ],
+  "properties": {
+    "schema": {"const": "griddiagnose.diagnosis.v1"},
+    "version": {"type": "string"},
+    "analysis_time": {"type": "number"},
+    "critical_count": {"type": "integer", "minimum": 0},
+    "warning_count": {"type": "integer", "minimum": 0},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "phase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findings", "warnings"],
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/phaseFinding"}
+        },
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "power_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events", "warnings"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/powerQualityEvent"}
+        },
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findings", "warnings"],
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/telemetryFinding"}
+        },
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "arbitration": {"$ref": "#/$defs/arbitration"},
+    "topology": {"$ref": "#/$defs/topology"},
+    "outage": {"$ref": "#/$defs/outage"}
+  },
+  "$defs": {
+    "phaseFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node_id", "kind", "severity", "metric", "affected_phases", "summary"],
+      "properties": {
+        "node_id": {"type": "string"},
+        "kind": {"type": "string"},
+        "severity": {"enum": ["warning", "critical"]},
+        "metric": {"type": "number"},
+        "affected_phases": {
+          "type": "array",
+          "items": {"enum": ["A", "B", "C"]},
+          "uniqueItems": true
+        },
+        "summary": {"type": "string"}
+      }
+    },
+    "powerQualityEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "source_id",
+        "phase",
+        "kind",
+        "severity",
+        "start_time",
+        "end_time",
+        "duration_sec",
+        "extreme_voltage",
+        "deviation_percent",
+        "minimum_voltage",
+        "maximum_voltage",
+        "variation_percent"
+      ],
+      "properties": {
+        "node_id": {"type": "string"},
+        "source_id": {"type": "string"},
+        "phase": {"enum": ["A", "B", "C"]},
+        "kind": {"enum": ["voltage_sag", "voltage_swell"]},
+        "severity": {"enum": ["warning", "critical"]},
+        "start_time": {"type": "number"},
+        "end_time": {"type": "number"},
+        "duration_sec": {"type": "number", "minimum": 0},
+        "extreme_voltage": {"type": "number", "minimum": 0},
+        "deviation_percent": {"type": "number", "minimum": 0},
+        "minimum_voltage": {"type": "number", "minimum": 0},
+        "maximum_voltage": {"type": "number", "minimum": 0},
+        "variation_percent": {"type": "number", "minimum": 0}
+      }
+    },
+    "telemetryFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node_id", "kind", "severity", "summary", "metric"],
+      "properties": {
+        "node_id": {"type": "string"},
+        "kind": {"type": "string"},
+        "severity": {"enum": ["warning", "critical"]},
+        "summary": {"type": "string"},
+        "metric": {"type": "number"}
+      }
+    },
+    "cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "raw_score",
+        "confidence",
+        "subject_ids",
+        "supporting_models",
+        "evidence",
+        "recommended_action"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "supply_fault",
+            "measurement_issue",
+            "topology_issue",
+            "model_inapplicable"
+          ]
+        },
+        "raw_score": {"type": "number"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "subject_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_models": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "recommended_action": {"type": "string"}
+      }
+    },
+    "contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cause_class", "feature", "weight", "detail"],
+      "properties": {
+        "cause_class": {"type": "string"},
+        "feature": {"type": "string"},
+        "weight": {"type": "number"},
+        "detail": {"type": "string"}
+      }
+    },
+    "arbitration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary_class",
+        "overall_confidence",
+        "decision_margin",
+        "causes",
+        "contributions",
+        "conflicts",
+        "independent_evidence_sources",
+        "undetermined_reasons"
+      ],
+      "properties": {
+        "primary_class": {
+          "enum": [
+            "no_incident",
+            "supply_fault",
+            "measurement_issue",
+            "topology_issue",
+            "model_inapplicable",
+            "mixed",
+            "undetermined"
+          ]
+        },
+        "overall_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "decision_margin": {"type": "number", "minimum": 0, "maximum": 1},
+        "causes": {"type": "array", "items": {"$ref": "#/$defs/cause"}},
+        "contributions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/contribution"}
+        },
+        "conflicts": {"type": "array", "items": {"type": "string"}},
+        "independent_evidence_sources": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "undetermined_reasons": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "topology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "node_count",
+        "edge_count",
+        "connected_components",
+        "cycle_rank",
+        "unknown_edge_ids",
+        "isolated_node_ids",
+        "warnings"
+      ],
+      "properties": {
+        "status": {"enum": ["radial", "weakly_meshed", "partial", "disconnected", "empty"]},
+        "node_count": {"type": "integer", "minimum": 0},
+        "edge_count": {"type": "integer", "minimum": 0},
+        "connected_components": {"type": "integer", "minimum": 0},
+        "cycle_rank": {"type": "integer", "minimum": 0},
+        "unknown_edge_ids": {"type": "array", "items": {"type": "string"}},
+        "isolated_node_ids": {"type": "array", "items": {"type": "string"}},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_id",
+        "fault_node_id",
+        "section",
+        "raw_score",
+        "confidence",
+        "affected_meter_ids",
+        "supporting_node_ids",
+        "contradicting_node_ids",
+        "blind_node_ids"
+      ],
+      "properties": {
+        "edge_id": {"type": "string"},
+        "fault_node_id": {"type": "string"},
+        "section": {"type": "string"},
+        "raw_score": {"type": "number"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "affected_meter_ids": {"type": "array", "items": {"type": "string"}},
+        "supporting_node_ids": {"type": "array", "items": {"type": "string"}},
+        "contradicting_node_ids": {"type": "array", "items": {"type": "string"}},
+        "blind_node_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "outage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["faults", "residual_outage_meter_ids", "iterations", "warnings"],
+      "properties": {
+        "faults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rank", "candidate", "newly_explained_meter_ids"],
+            "properties": {
+              "rank": {"type": "integer", "minimum": 1},
+              "candidate": {"$ref": "#/$defs/candidate"},
+              "newly_explained_meter_ids": {
+                "type": "array",
+                "items": {"type": "string"}
+              }
+            }
+          }
+        },
+        "residual_outage_meter_ids": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "iterations": {"type": "integer", "minimum": 0},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

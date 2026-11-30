@@ -92,7 +92,28 @@ fn phase_unbalance(values : Array[Double]) -> Double {
 }
 
 ///|
-/// Diagnose phase loss, unbalance, sustained undervoltage, and overvoltage.
+fn latest_phase_readings(readings : Array[PhaseReading]) -> Array[PhaseReading] {
+  let latest : Map[String, PhaseReading] = Map([])
+  for reading in readings {
+    let replace = match latest.get(reading.node_id) {
+      None => true
+      Some(previous) => reading.timestamp >= previous.timestamp
+    }
+    if replace {
+      latest.set(reading.node_id, reading)
+    }
+  }
+  let result : Array[PhaseReading] = []
+  for _, reading in latest {
+    result.push(reading)
+  }
+  result.sort_by(fn(left, right) { left.node_id.compare(right.node_id) })
+  result
+}
+
+///|
+/// Diagnose phase loss, unbalance, and instantaneous undervoltage/overvoltage.
+/// Sustained voltage events belong to `diagnose_power_quality`.
 pub fn diagnose_phase(
   readings : Array[PhaseReading],
   nominal_voltage? : Double,
@@ -103,7 +124,7 @@ pub fn diagnose_phase(
   }
   let findings : Array[PhaseFinding] = []
   let warnings : Array[String] = []
-  for reading in readings {
+  for reading in latest_phase_readings(readings) {
     let active : Array[String] = []
     let values : Array[Double] = []
     if phase_voltage(reading.a_voltage, nominal) {
@@ -183,7 +204,7 @@ pub fn diagnose_phase(
           severity: "warning",
           metric: 100.0 * (1.0 - min_value / nominal),
           affected_phases: ["A", "B", "C"],
-          summary: "at least one phase is below 90% nominal voltage",
+          summary: "latest phase snapshot is below 90% nominal voltage",
         })
       }
       if max_value > 1.1 * nominal {
@@ -193,7 +214,7 @@ pub fn diagnose_phase(
           severity: "warning",
           metric: 100.0 * (max_value / nominal - 1.0),
           affected_phases: ["A", "B", "C"],
-          summary: "at least one phase is above 110% nominal voltage",
+          summary: "latest phase snapshot is above 110% nominal voltage",
         })
       }
     }

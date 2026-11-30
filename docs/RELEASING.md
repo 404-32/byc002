@@ -1,0 +1,66 @@
+# Releasing
+
+GridDiagnose publishes immutable Mooncakes versions from `main`.
+
+## Version synchronization
+
+Update the same version in:
+
+- `moon.mod`;
+- `gridlatch.mbt`;
+- `README.md`;
+- `CHANGELOG.md`;
+- version assertions in `gridlatch_test.mbt`.
+
+Run:
+
+```bash
+python scripts/check_release.py
+```
+
+## Pre-release verification
+
+```bash
+python scripts/check_toolchain.py --minimum 1.0.0-rc1
+python -m pip install -r requirements-test.txt
+python scripts/validate_contracts.py
+moon fmt --check
+moon info
+git diff --exit-code -- '*.mbti'
+moon test --target wasm-gc --deny-warn
+moon test --target js --deny-warn
+moon run examples/sdk --target wasm-gc --release --deny-warn
+moon run examples/sdk --target js --release --deny-warn
+moon build cmd/griddiagnose --target js --release
+python scripts/evaluate.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --cases 36 --min-top1 0.90 --min-top3 0.93
+python scripts/evaluate_multimodel.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --cases-per-model 12
+python scripts/verify_outage_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --cases 36
+```
+
+Regenerate committed examples and demo data after behavior or version changes:
+
+```bash
+python scripts/build_demo_data.py
+```
+
+## Publish
+
+Push the exact commit and wait for GitHub Actions to succeed. Then:
+
+```bash
+moon publish --dry-run
+moon publish
+moon view 404-32/griddiagnose@VERSION --json
+```
+
+Verify that the release is Latest, `yanked=false`, and has build status
+`success`. Install it in an empty consumer module before announcing it.
+
+Mooncakes versions are immutable. Fix a published package with a new patch
+version; never rewrite or force-push the commit used for a published release.

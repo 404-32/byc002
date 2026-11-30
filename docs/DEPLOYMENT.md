@@ -27,9 +27,10 @@ field lockout. It is a diagnostic layer between telemetry and a human operator.
 ## Input ingestion
 
 An adapter should produce the JSON contract in
-`schema/griddiagnose-input.schema.json`. Only `analysis_time` is mandatory; an
-adapter may supply outage, phase, voltage-series, telemetry, and topology-link
-sections according to available data. Required normalization:
+`schema/griddiagnose-input.schema.json`. The `schema` discriminator and
+`analysis_time` are mandatory; an adapter may supply outage, phase,
+voltage-series, telemetry, and topology-link sections according to available
+data. Required normalization:
 
 - use one time unit consistently;
 - map device health failures to `unknown`;

@@ -426,6 +426,8 @@ pub fn arbitrate_causes(
   let ambiguous_voltage = sustained_voltage_nodes.length() > 0 &&
     !corroborated_voltage &&
     !contradicted_voltage &&
+    current_support_count == 0 &&
+    !phase_corroborated &&
     outage_count == 0
   if corroborated_voltage {
     add_unique(independent_evidence_sources, "redundant_voltage_consensus")

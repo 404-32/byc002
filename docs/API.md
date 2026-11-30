@@ -1,0 +1,136 @@
+# Public API
+
+GridDiagnose is published as `404-32/griddiagnose`. The public package exposes
+the domain model, JSON contract, diagnostic functions, and combined report
+without requiring a filesystem or host adapter.
+
+## Install
+
+```bash
+moon add 404-32/griddiagnose@0.6.0
+```
+
+Consumer `moon.pkg`:
+
+```moonbit
+import {
+  "404-32/griddiagnose" @griddiagnose,
+}
+```
+
+The minimum compiler requirement is `moonc 1.0.0-rc1`.
+
+## Combined diagnostic flow
+
+```moonbit
+let input = @griddiagnose.parse_diagnostic_input(source) catch {
+  error => abort(error.describe())
+}
+let report = @griddiagnose.run_diagnostic(input)
+let json = @griddiagnose.diagnostic_json_string(report)
+```
+
+`parse_diagnostic_input` enforces the `griddiagnose.input.v1` wire contract.
+`run_diagnostic` always returns one combined report and records model-specific
+failures as warnings when another diagnostic model can still run.
+
+The complete executable example is `examples/sdk/main.mbt`.
+
+## Input contract
+
+The unified input schema is
+`schema/griddiagnose-input.schema.json`.
+
+Required top-level members:
+
+- `schema`: exactly `griddiagnose.input.v1`;
+- `analysis_time`: finite analysis timestamp.
+
+Optional sections are `network`, `observations`, `phase_readings`,
+`voltage_series`, `telemetry_series`, `topology_links`, and
+`unknown_topology_edge_ids`.
+
+The runtime parser rejects:
+
+- unknown object fields;
+- duplicate JSON keys;
+- missing required fields and sample arrays;
+- mistyped values;
+- non-finite numbers;
+- negative voltages and currents;
+- invalid observation confidence;
+- invalid phase identifiers;
+- oversize values and collections.
+
+Current limits:
+
+| Resource | Limit |
+|---|---:|
+| Input JSON | 2,097,152 UTF-8 bytes |
+| Nodes | 10,000 |
+| Edges | 20,000 |
+| Observations | 100,000 |
+| Voltage or telemetry series | 10,000 |
+| Samples per series | 100,000 |
+| Topology links | 100,000 |
+| Identifier length | 512 |
+
+`@griddiagnose.input_limit_bytes` exports the JSON limit for host applications.
+
+## Primary model entry points
+
+| Function | Purpose |
+|---|---|
+| `parse_diagnostic_input` | Strictly decode the unified contract |
+| `run_diagnostic` | Run topology, outage, phase, power-quality, telemetry, and arbitration |
+| `diagnostic_to_json` | Convert a report to a JSON value |
+| `diagnostic_json_string` | Serialize a report with indentation |
+| `infer_faults` | Rank outage candidates for one snapshot |
+| `infer_multiple_faults` | Decompose multiple outage hypotheses |
+| `verify_restoration` | Compare expected and observed restoration |
+| `diagnose_phase` | Diagnose the latest per-node phase snapshot |
+| `diagnose_power_quality` | Detect sustained sag and swell events |
+| `diagnose_telemetry` | Check freshness, clock, constant values, and topology relations |
+| `assess_topology` | Classify radial, meshed, partial, disconnected, and empty graphs |
+| `arbitrate_causes` | Score supply, measurement, topology, model, mixed, and undetermined causes |
+
+`diagnose_phase` uses the latest reading per node. Sustained voltage findings
+come from `voltage_series` and include start time, end time, duration, extreme
+value, and deviation.
+
+## Report contract
+
+Combined reports use:
+
+```json
+{
+  "schema": "griddiagnose.diagnosis.v1",
+  "version": "0.6.0"
+}
+```
+
+The machine-readable output contract is
+`schema/griddiagnose-output.schema.json`.
+
+The report includes topology assessment, outage hypotheses, phase findings,
+power-quality events, telemetry findings, causal arbitration, warnings, and
+severity counts. Causal arbitration contains typed category strings in the JSON
+contract, evidence contributions, independent evidence sources, conflicts,
+decision margin, and explicit undetermined reasons.
+
+## Errors
+
+`AnalysisError` distinguishes:
+
+- `Parse`: malformed JSON;
+- `InvalidInput`: contract violation;
+- `Topology`: invalid graph for the requested operation.
+
+Callers should use `AnalysisError::describe()` for diagnostics and preserve the
+category when building a host adapter.
+
+## Compatibility
+
+The `analyze` and `verify` CLI commands and the legacy GridLatch input remain
+available. The combined `diagnose` command uses the versioned
+`griddiagnose.input.v1` schema.

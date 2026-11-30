@@ -1,5 +1,6 @@
 {
-  "version": "0.5.1",
+  "schema": "griddiagnose.diagnosis.v1",
+  "version": "0.6.0",
   "analysis_time": 520,
   "critical_count": 1,
   "warning_count": 0,

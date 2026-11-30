@@ -34,6 +34,8 @@ pub fn infer_faults(Network, Array[Observation], Double, policy? : InferencePoli
 
 pub fn infer_multiple_faults(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
 
+pub let input_limit_bytes : Int32
+
 pub fn network_to_json(Network) -> @json.Json
 
 pub fn observations_to_json(Array[Observation]) -> @json.Json

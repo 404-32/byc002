@@ -7,10 +7,46 @@ pub struct InputDocument {
 }
 
 ///|
+pub let input_limit_bytes : Int32 = 2_097_152
+
+///|
+let max_nodes : Int32 = 10_000
+
+///|
+let max_edges : Int32 = 20_000
+
+///|
+let max_observations : Int32 = 100_000
+
+///|
+let max_series : Int32 = 10_000
+
+///|
+let max_samples_per_series : Int32 = 100_000
+
+///|
+let max_string_length : Int32 = 512
+
+///|
 fn object_of(value : Json) -> Map[String, Json] raise AnalysisError {
   match value {
     Object(object) => object
     _ => raise AnalysisError::InvalidInput("expected a JSON object")
+  }
+}
+
+///|
+fn ensure_fields(
+  object : Map[String, Json],
+  allowed : Array[String],
+  context : String,
+) -> Unit raise AnalysisError {
+  for key in object.keys() {
+    if !allowed.contains(key) {
+      raise AnalysisError::InvalidInput(
+        "unknown field '" + context + "." + key + "'",
+      )
+    }
   }
 }
 
@@ -23,9 +59,29 @@ fn array_of(value : Json) -> Array[Json] raise AnalysisError {
 }
 
 ///|
+fn bounded_array(
+  value : Json,
+  limit : Int32,
+  field : String,
+) -> Array[Json] raise AnalysisError {
+  let values = array_of(value)
+  if values.length() > limit {
+    raise AnalysisError::InvalidInput(
+      "field '" + field + "' exceeds its item limit",
+    )
+  }
+  values
+}
+
+///|
 fn string_of(value : Json) -> String raise AnalysisError {
   match value {
-    String(value) => value
+    String(value) => {
+      if value.length() > max_string_length {
+        raise AnalysisError::InvalidInput("JSON string exceeds its limit")
+      }
+      value
+    }
     _ => raise AnalysisError::InvalidInput("expected a JSON string")
   }
 }
@@ -33,8 +89,43 @@ fn string_of(value : Json) -> String raise AnalysisError {
 ///|
 fn number_of(value : Json) -> Double raise AnalysisError {
   match value {
-    Number(value, ..) => value
+    Number(value, ..) => {
+      if value - value != 0.0 {
+        raise AnalysisError::InvalidInput("expected a finite JSON number")
+      }
+      value
+    }
     _ => raise AnalysisError::InvalidInput("expected a JSON number")
+  }
+}
+
+///|
+fn non_negative_number_of(value : Json) -> Double raise AnalysisError {
+  let number = number_of(value)
+  if number < 0.0 {
+    raise AnalysisError::InvalidInput("expected a non-negative JSON number")
+  }
+  number
+}
+
+///|
+fn positive_number_of(value : Json) -> Double raise AnalysisError {
+  let number = number_of(value)
+  if number <= 0.0 {
+    raise AnalysisError::InvalidInput("expected a positive JSON number")
+  }
+  number
+}
+
+///|
+fn require_identifier(
+  value : String,
+  context : String,
+) -> Unit raise AnalysisError {
+  if value == "" || value.length() > max_string_length {
+    raise AnalysisError::InvalidInput(
+      context + " must be a non-empty bounded string",
+    )
   }
 }
 
@@ -64,7 +155,6 @@ fn optional_string(
 ) -> String? raise AnalysisError {
   match object.get(key) {
     None => None
-    Some(Null) => None
     Some(value) => Some(string_of(value))
   }
 }
@@ -78,6 +168,14 @@ fn required_number(
 }
 
 ///|
+fn required_non_negative_number(
+  object : Map[String, Json],
+  key : String,
+) -> Double raise AnalysisError {
+  non_negative_number_of(required(object, key))
+}
+
+///|
 fn optional_number(
   object : Map[String, Json],
   key : String,
@@ -85,7 +183,6 @@ fn optional_number(
 ) -> Double raise AnalysisError {
   match object.get(key) {
     None => default
-    Some(Null) => default
     Some(value) => number_of(value)
   }
 }
@@ -103,7 +200,9 @@ fn parse_node_kind(value : String) -> NodeKind raise AnalysisError {
 ///|
 fn parse_node(value : Json) -> Node raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["id", "kind", "label"], "network.nodes[]")
   let id = required_string(object, "id")
+  require_identifier(id, "node id")
   let kind = parse_node_kind(required_string(object, "kind"))
   let label = optional_string(object, "label")
   match label {
@@ -115,9 +214,13 @@ fn parse_node(value : Json) -> Node raise AnalysisError {
 ///|
 fn parse_edge(value : Json) -> Edge raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["id", "from", "to", "section"], "network.edges[]")
   let id = required_string(object, "id")
+  require_identifier(id, "edge id")
   let from_id = required_string(object, "from")
   let to_id = required_string(object, "to")
+  require_identifier(from_id, "edge source")
+  require_identifier(to_id, "edge target")
   let section = optional_string(object, "section")
   match section {
     Some(value) => Edge::new(id, from_id, to_id, section=value)
@@ -144,9 +247,20 @@ fn parse_observation(
   analysis_time : Double,
 ) -> Observation raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(
+    object,
+    ["node_id", "state", "confidence", "observed_at"],
+    "observations[]",
+  )
   let node_id = required_string(object, "node_id")
+  require_identifier(node_id, "observation node id")
   let state = parse_power_state(required_string(object, "state"))
   let confidence = optional_number(object, "confidence", 1.0)
+  if confidence < 0.0 || confidence > 1.0 {
+    raise AnalysisError::InvalidInput(
+      "observation confidence must be between 0 and 1",
+    )
+  }
   let observed_at = optional_number(object, "observed_at", analysis_time)
   Observation::new(node_id, state, confidence, observed_at)
 }
@@ -154,9 +268,19 @@ fn parse_observation(
 ///|
 fn parse_network(value : Json) -> Network raise AnalysisError {
   let object = object_of(value)
+  ensure_fields(object, ["root", "nodes", "edges"], "network")
   let root_id = required_string(object, "root")
-  let node_values = array_of(required(object, "nodes"))
-  let edge_values = array_of(required(object, "edges"))
+  require_identifier(root_id, "network root")
+  let node_values = bounded_array(
+    required(object, "nodes"),
+    max_nodes,
+    "network.nodes",
+  )
+  let edge_values = bounded_array(
+    required(object, "edges"),
+    max_edges,
+    "network.edges",
+  )
   let nodes : Array[Node] = []
   for node_value in node_values {
     nodes.push(parse_node(node_value))
@@ -170,13 +294,25 @@ fn parse_network(value : Json) -> Network raise AnalysisError {
 
 ///|
 fn parse_document(source : String) -> InputDocument raise AnalysisError {
-  let json = @json.parse(source) catch {
+  if @utf8.encode(source).length() > input_limit_bytes {
+    raise AnalysisError::InvalidInput("input JSON exceeds its byte limit")
+  }
+  let json = @json.parse(source, reject_duplicate_keys=true) catch {
     error => raise AnalysisError::Parse(error.to_string())
   }
   let object = object_of(json)
+  ensure_fields(
+    object,
+    ["analysis_time", "network", "observations", "confirmed_fault_edge_id"],
+    "document",
+  )
   let analysis_time = required_number(object, "analysis_time")
   let network = parse_network(required(object, "network"))
-  let observation_values = array_of(required(object, "observations"))
+  let observation_values = bounded_array(
+    required(object, "observations"),
+    max_observations,
+    "observations",
+  )
   let observations : Array[Observation] = []
   for observation_value in observation_values {
     observations.push(parse_observation(observation_value, analysis_time))

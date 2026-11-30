@@ -1,7 +1,8 @@
 # Evaluation
 
-GridDiagnose has two benchmark suites: a 36-case outage ranking benchmark and a
-72-case multi-model regression suite.
+GridDiagnose has two benchmark suites and an independent graph oracle: a
+36-case outage ranking benchmark, a 72-case multi-model regression suite, and
+cross-checks of outage truth and candidate affected-meter sets.
 
 ## Legacy outage benchmark
 
@@ -17,6 +18,11 @@ case selects a fault edge, computes the true downstream meter set, and injects:
 `scripts/evaluate.py` invokes the actual MoonBit-built JavaScript CLI for each
 case and reads the returned JSON. It records exact edge accuracy, Top-3 recall,
 affected-meter Jaccard, and process-level CLI latency.
+
+CI requires at least 90% Top-1 accuracy and 93% Top-3 recall.
+`scripts/verify_outage_oracle.py` independently rebuilds the graph, recomputes
+truth and candidate downstream meter sets, and validates probability
+normalization.
 
 The baseline is a conventional nearest-outage heuristic: follow the first
 outaged meter to its parent edge. It is intentionally simple and is not a
@@ -49,7 +55,7 @@ Overall:
 - Top-3: **94.4%**
 - Mean affected-meter Jaccard: **92.6%**
 - Nearest-outage-edge baseline: **0%**
-- CLI median latency: **85.1 ms** on the current benchmark run
+- CLI median latency: **99.6 ms** on the current benchmark run
 
 ## Interpretation
 

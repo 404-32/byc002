@@ -312,6 +312,7 @@ def main() -> None:
             passed = 0
             for index in range(args.cases_per_model):
                 case, verify = generator(index)
+                case["schema"] = "griddiagnose.input.v1"
                 input_path = temp_path / f"{category}-{index}.json"
                 input_path.write_text(
                     json.dumps(case, ensure_ascii=False), encoding="utf-8"

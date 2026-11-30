@@ -138,7 +138,8 @@ window.GRIDDIAGNOSE_SCENARIOS = [
       }
     ],
     "diagnostic": {
-      "version": "0.5.1",
+      "schema": "griddiagnose.diagnosis.v1",
+      "version": "0.6.0",
       "analysis_time": 500,
       "critical_count": 6,
       "warning_count": 4,

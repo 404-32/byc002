@@ -1,4 +1,5 @@
 {
+  "schema": "griddiagnose.input.v1",
   "analysis_time": 520,
   "voltage_series": [
     {

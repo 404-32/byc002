@@ -4,8 +4,9 @@
   "title": "GridDiagnose multi-model input",
   "type": "object",
   "additionalProperties": false,
-  "required": ["analysis_time"],
+  "required": ["schema", "analysis_time"],
   "properties": {
+    "schema": {"const": "griddiagnose.input.v1"},
     "analysis_time": {"type": "number"},
     "network": {
       "type": "object",
@@ -15,28 +16,30 @@
         "root": {"type": "string"},
         "nodes": {
           "type": "array",
+          "maxItems": 10000,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": ["id", "kind"],
             "properties": {
-              "id": {"type": "string"},
-              "label": {"type": "string"},
+              "id": {"type": "string", "minLength": 1, "maxLength": 512},
+              "label": {"type": "string", "maxLength": 512},
               "kind": {"enum": ["source", "junction", "meter"]}
             }
           }
         },
         "edges": {
           "type": "array",
+          "maxItems": 20000,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": ["id", "from", "to"],
             "properties": {
-              "id": {"type": "string"},
-              "from": {"type": "string"},
-              "to": {"type": "string"},
-              "section": {"type": "string"}
+              "id": {"type": "string", "minLength": 1, "maxLength": 512},
+              "from": {"type": "string", "minLength": 1, "maxLength": 512},
+              "to": {"type": "string", "minLength": 1, "maxLength": 512},
+              "section": {"type": "string", "maxLength": 512}
             }
           }
         }
@@ -44,16 +47,18 @@
     },
     "unknown_topology_edge_ids": {
       "type": "array",
-      "items": {"type": "string"}
+      "maxItems": 20000,
+      "items": {"type": "string", "minLength": 1, "maxLength": 512}
     },
     "observations": {
       "type": "array",
+      "maxItems": 100000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["node_id", "state"],
         "properties": {
-          "node_id": {"type": "string"},
+          "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
           "state": {
             "enum": ["energized", "powered", "on", "outage", "off", "lost", "unknown", "blind"]
           },
@@ -64,12 +69,13 @@
     },
     "phase_readings": {
       "type": "array",
+      "maxItems": 100000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["node_id", "timestamp", "a_voltage", "b_voltage", "c_voltage"],
         "properties": {
-          "node_id": {"type": "string"},
+          "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
           "timestamp": {"type": "number"},
           "a_voltage": {"type": "number", "minimum": 0},
           "b_voltage": {"type": "number", "minimum": 0},
@@ -82,17 +88,19 @@
     },
     "voltage_series": {
       "type": "array",
+      "maxItems": 10000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["node_id", "samples"],
         "properties": {
-          "node_id": {"type": "string"},
-          "source_id": {"type": "string"},
+          "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "source_id": {"type": "string", "maxLength": 512},
           "phase": {"enum": ["A", "B", "C"]},
           "nominal_voltage": {"type": "number", "exclusiveMinimum": 0},
           "samples": {
             "type": "array",
+            "maxItems": 100000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -108,14 +116,16 @@
     },
     "telemetry_series": {
       "type": "array",
+      "maxItems": 10000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["node_id", "samples"],
         "properties": {
-          "node_id": {"type": "string"},
+          "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
           "samples": {
             "type": "array",
+            "maxItems": 100000,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -131,14 +141,15 @@
     },
     "topology_links": {
       "type": "array",
+      "maxItems": 100000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["node_id", "declared_parent", "observed_parent"],
         "properties": {
-          "node_id": {"type": "string"},
-          "declared_parent": {"type": "string"},
-          "observed_parent": {"type": "string"}
+          "node_id": {"type": "string", "minLength": 1, "maxLength": 512},
+          "declared_parent": {"type": "string", "minLength": 1, "maxLength": 512},
+          "observed_parent": {"type": "string", "minLength": 1, "maxLength": 512}
         }
       }
     }

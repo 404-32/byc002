@@ -23,8 +23,9 @@ timestamp normalization, severity, confidence, affected objects, and evidence.
 1. **Outage and fault section**: topology-aware ranking, source outage,
    communication dropouts, restoration checks, and greedy multi-fault
    decomposition.
-2. **Phase supply**: phase loss, three-phase unbalance, sustained undervoltage,
-   and overvoltage.
+2. **Phase supply**: phase loss, three-phase unbalance, and snapshot
+   undervoltage/overvoltage. Sustained voltage events are calculated from
+   timestamped voltage series.
 3. **Power quality**: grouped voltage-sag and voltage-swell events with
    duration and deviation.
 4. **Telemetry integrity**: stale series, frozen values, clock anomalies,
@@ -97,13 +98,15 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 26 MoonBit tests pass on `wasm-gc` and `js`.
-- CI requires `moonc >= 1.0.0-rc1`, builds every package backend explicitly, and
-  also performs a Native smoke test.
+- 29 MoonBit tests pass on `wasm-gc` and `js`.
+- CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
+  Windows and Linux, and performs a Native smoke test on Ubuntu.
 - The legacy outage benchmark contains 36 cases: 91.7% Top-1 accuracy, 94.4%
   Top-3 recall, and 92.6% mean affected-meter Jaccard.
 - The multi-model suite contains 72 deterministic cases, 12 per model, and all
   expected classes pass.
+- A Python graph oracle independently validates outage truth, candidate
+  affected-meter sets, and confidence normalization.
 - GitHub Actions runs formatting, checks, tests, release metadata validation,
   and both benchmark suites.
 
