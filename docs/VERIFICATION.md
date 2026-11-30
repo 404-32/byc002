@@ -23,6 +23,8 @@ moon test --target js --deny-warn
 moon run examples/sdk --target wasm-gc --release --deny-warn
 moon run examples/sdk --target js --release --deny-warn
 moon build cmd/griddiagnose --target js --release
+python scripts/verify_cli.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 ## MoonBit tests
@@ -50,7 +52,8 @@ python scripts/evaluate.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases 36 \
   --min-top1 0.90 \
-  --min-top3 0.93
+  --min-top3 0.93 \
+  --max-median-ms 250
 ```
 
 The suite uses deterministic seeds, synthetic dropout, false reports,
@@ -74,6 +77,51 @@ The oracle independently:
 
 This validation does not reuse the MoonBit topology or ranking code.
 
+## Independent phase and voltage-event oracle
+
+```bash
+python scripts/verify_phase_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The oracle independently recomputes phase presence, unbalance, snapshot
+undervoltage/overvoltage, event intervals, duration, and latest-snapshot
+selection.
+
+## Independent arbitration oracle
+
+```bash
+python scripts/verify_arbitration_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The oracle derives supply, measurement, topology, model-inapplicable, and
+undetermined outcomes directly from current/voltage/topology evidence in the
+committed contrast inputs.
+
+## AMI adapter
+
+```bash
+python scripts/verify_ami_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The adapter check covers the committed CSV, network selection, one latest
+observation per node, phase-loss detection, and the resulting `supply_fault`
+classification.
+
+## Browser acceptance
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm test:browser
+```
+
+The browser suite verifies the combined diagnosis, scenario and candidate
+switching, partial-restoration rendering, JSON download, and absence of browser
+console errors.
+
 ## Multi-model regression
 
 ```bash
@@ -95,7 +143,9 @@ The suite runs 72 deterministic scenarios through the real CLI and checks:
 
 GitHub Actions checks `wasm-gc` and `js` on Ubuntu and Windows, validates the
 generated `.mbti`, runs the public SDK example, builds and smoke-tests Native on
-Ubuntu, and executes the complete benchmark and oracle suites.
+Ubuntu, verifies CLI output contracts, and executes the complete benchmark,
+graph oracle, phase oracle, arbitration oracle, AMI adapter, and Playwright
+browser suites.
 
 ## Limitations
 

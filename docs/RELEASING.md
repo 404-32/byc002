@@ -32,15 +32,23 @@ moon test --target js --deny-warn
 moon run examples/sdk --target wasm-gc --release --deny-warn
 moon run examples/sdk --target js --release --deny-warn
 moon build cmd/griddiagnose --target js --release
+python scripts/verify_cli.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/evaluate.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
-  --cases 36 --min-top1 0.90 --min-top3 0.93
+  --cases 36 --min-top1 0.90 --min-top3 0.93 --max-median-ms 250
 python scripts/evaluate_multimodel.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases-per-model 12
 python scripts/verify_outage_oracle.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases 36
+python scripts/verify_phase_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_arbitration_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_ami_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 Regenerate committed examples and demo data after behavior or version changes:

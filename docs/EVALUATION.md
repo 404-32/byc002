@@ -19,7 +19,8 @@ case selects a fault edge, computes the true downstream meter set, and injects:
 case and reads the returned JSON. It records exact edge accuracy, Top-3 recall,
 affected-meter Jaccard, and process-level CLI latency.
 
-CI requires at least 90% Top-1 accuracy and 93% Top-3 recall.
+CI requires at least 90% Top-1 accuracy, 93% Top-3 recall, and a median
+process-level CLI latency no greater than 250 ms.
 `scripts/verify_outage_oracle.py` independently rebuilds the graph, recomputes
 truth and candidate downstream meter sets, and validates probability
 normalization.
@@ -55,7 +56,7 @@ Overall:
 - Top-3: **94.4%**
 - Mean affected-meter Jaccard: **92.6%**
 - Nearest-outage-edge baseline: **0%**
-- CLI median latency: **99.6 ms** on the current benchmark run
+- CLI median latency: **79.3 ms** on the current benchmark run
 
 ## Interpretation
 

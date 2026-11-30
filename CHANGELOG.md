@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 - 2026-11-30
+
+- Added CLI `--out NEW_FILE` delivery that refuses to overwrite existing
+  files.
+- Added `--error-json` structured stderr errors with stable usage, input,
+  topology, and output categories.
+- Added dedicated MoonBit CLI parser and exit-code tests.
+- Added normalized AMI CSV ingestion with latest-observation selection and
+  stale-data handling.
+- Added an end-to-end AMI adapter verification against the real CLI.
+- Added an independent phase and voltage-event oracle.
+- Added a physical-evidence oracle for all committed arbitration contrast
+  cases.
+- Added a 250 ms median CLI latency regression gate.
+- Expanded Windows/Linux CLI smoke coverage and Native output-contract checks.
+- Added Playwright browser acceptance for scenario switching, diagnosis display,
+  and JSON download.
+
 ## 0.6.0 - 2026-11-30
 
 - Require an explicit `griddiagnose.input.v1` schema and reject unknown,

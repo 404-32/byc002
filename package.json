@@ -1,0 +1,15 @@
+{
+  "name": "griddiagnose",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "description": "Browser acceptance tests for the GridDiagnose static demo",
+  "scripts": {
+    "serve:demo": "node scripts/serve_demo.mjs demo 4173",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1"
+  }
+}

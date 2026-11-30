@@ -14,12 +14,13 @@
     "mixed": 0.9166666666666666,
     "severe": 0.8333333333333334
   },
-  "cli_latency_ms_median": 99.56655000860337,
-  "cli_latency_ms_p95": 105.73462500615278,
+  "cli_latency_ms_median": 79.34969999769237,
+  "cli_latency_ms_p95": 93.9253149976139,
   "failures": [],
   "quality_gates": {
     "minimum_top1_accuracy": 0.9,
-    "minimum_top3_recall": 0.93
+    "minimum_top3_recall": 0.93,
+    "maximum_median_latency_ms": 250.0
   },
   "predictions": [
     {

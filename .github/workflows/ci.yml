@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
       - uses: hustcer/setup-moonbit@v1
       - name: Update registry
         run: moon update
@@ -45,6 +48,14 @@ jobs:
         run: moon test --target ${{ matrix.target }} --deny-warn
       - name: Run public SDK example
         run: moon run examples/sdk --target ${{ matrix.target }} --release --deny-warn
+      - name: Build JavaScript CLI for contract smoke
+        if: matrix.target == 'js'
+        run: moon build cmd/griddiagnose --target js --release
+      - name: Verify CLI output and failure contract
+        if: matrix.target == 'js'
+        run: >-
+          python scripts/verify_cli.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 
   native:
     name: Native smoke test
@@ -63,10 +74,18 @@ jobs:
         run: moon build cmd/griddiagnose --target native --deny-warn
       - name: Check native
         run: moon check --target native --deny-warn
+      - name: Test native
+        run: moon test --target native --deny-warn
       - name: Run outage example
         run: moon run cmd/griddiagnose --target native -- analyze examples/branch_fault.json
       - name: Run combined diagnostic example
         run: moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_multimodel.json --json
+      - name: Run Native output contract
+        shell: bash
+        run: >-
+          moon run cmd/griddiagnose --target native --
+          diagnose examples/griddiagnose_multimodel.json --json
+          --out "$RUNNER_TEMP/native-diagnosis.json"
 
   benchmark:
     name: Deterministic benchmark
@@ -93,6 +112,7 @@ jobs:
           --cases 36
           --min-top1 0.90
           --min-top3 0.93
+          --max-median-ms 250
           --out benchmark/ci-results.json
       - name: Run full 72-case multi-model benchmark
         run: >-
@@ -105,10 +125,54 @@ jobs:
           python scripts/verify_outage_oracle.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
           --cases 36
+      - name: Cross-check phase and voltage events with independent oracle
+        run: >-
+          python scripts/verify_phase_oracle.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Cross-check arbitration with physical-evidence oracle
+        run: >-
+          python scripts/verify_arbitration_oracle.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify AMI CSV adapter end to end
+        run: >-
+          python scripts/verify_ami_adapter.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
       - name: Upload benchmark report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: griddiagnose-benchmark
           path: |
             benchmark/ci-results.json
             benchmark/ci-multimodel-results.json
+
+  browser:
+    name: Browser acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Install browser test dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run browser acceptance tests
+        run: pnpm test:browser
+      - name: Upload browser test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: griddiagnose-browser-results
+          path: |
+            playwright-report/
+            test-results/
+      - name: Upload static demo site
+        uses: actions/upload-artifact@v5
+        with:
+          name: griddiagnose-demo-site
+          path: demo/

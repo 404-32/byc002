@@ -1,0 +1,14 @@
+{
+  "root": "T1",
+  "nodes": [
+    {"id": "T1", "label": "Transformer T1", "kind": "source"},
+    {"id": "J1", "label": "Main bus", "kind": "junction"},
+    {"id": "M1", "label": "Meter M1", "kind": "meter"},
+    {"id": "M2", "label": "Meter M2", "kind": "meter"}
+  ],
+  "edges": [
+    {"id": "E0", "from": "T1", "to": "J1", "section": "feeder"},
+    {"id": "E1", "from": "J1", "to": "M1", "section": "service M1"},
+    {"id": "E2", "from": "J1", "to": "M2", "section": "service M2"}
+  ]
+}

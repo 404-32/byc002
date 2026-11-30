@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.6.0")
+  assert_eq(@griddiagnose.version(), "0.7.0")
 }
 
 ///|
@@ -500,7 +500,7 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.6.0")
+  assert_eq(report.version, "0.7.0")
   assert_true(
     @griddiagnose.diagnostic_json_string(report).contains(
       "\"schema\": \"griddiagnose.diagnosis.v1\"",

@@ -1,0 +1,51 @@
+# CLI contract
+
+The `griddiagnose` CLI supports combined diagnosis, legacy outage analysis,
+and restoration verification.
+
+## Commands
+
+```bash
+griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
+griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
+  [--half-life SECONDS] [--prior WEIGHT]
+griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
+```
+
+Without `--out`, successful results are written to stdout. `--out` writes one
+new file and rejects an existing target. The current implementation checks the
+target before writing but does not promise cross-device atomic publication.
+
+## Structured errors
+
+`--error-json` writes one JSON object to stderr:
+
+```json
+{
+  "status": "error",
+  "category": "output",
+  "exit_code": 4,
+  "message": "refusing to overwrite existing output 'diagnosis.json'"
+}
+```
+
+## Exit codes
+
+| Code | Meaning |
+|---:|---|
+| 0 | Success |
+| 2 | Command usage, input read, JSON, or schema error |
+| 3 | Topology error |
+| 4 | Output conflict or output I/O error |
+
+## Delivery behavior
+
+- The CLI reads the whole input before performing diagnosis.
+- `--out` does not create parent directories.
+- Existing output files are never overwritten.
+- A successful `--out` command leaves stdout empty.
+- Output conflicts with the input path because the input already exists.
+- Text and JSON output use the same delivery and exit-code rules.
+
+`scripts/verify_cli.py` checks successful file creation, output conflict,
+structured errors, and exit codes against the built JavaScript CLI.

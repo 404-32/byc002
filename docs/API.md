@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.6.0
+moon add 404-32/griddiagnose@0.7.0
 ```
 
 Consumer `moon.pkg`:
@@ -105,7 +105,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.6.0"
+  "version": "0.7.0"
 }
 ```
 

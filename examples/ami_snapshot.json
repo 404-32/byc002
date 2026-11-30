@@ -1,0 +1,165 @@
+{
+  "schema": "griddiagnose.input.v1",
+  "analysis_time": 520.0,
+  "network": {
+    "root": "T1",
+    "nodes": [
+      {
+        "id": "T1",
+        "label": "Transformer T1",
+        "kind": "source"
+      },
+      {
+        "id": "J1",
+        "label": "Main bus",
+        "kind": "junction"
+      },
+      {
+        "id": "M1",
+        "label": "Meter M1",
+        "kind": "meter"
+      },
+      {
+        "id": "M2",
+        "label": "Meter M2",
+        "kind": "meter"
+      }
+    ],
+    "edges": [
+      {
+        "id": "E0",
+        "from": "T1",
+        "to": "J1",
+        "section": "feeder"
+      },
+      {
+        "id": "E1",
+        "from": "J1",
+        "to": "M1",
+        "section": "service M1"
+      },
+      {
+        "id": "E2",
+        "from": "J1",
+        "to": "M2",
+        "section": "service M2"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "node_id": "M1",
+      "state": "energized",
+      "confidence": 1.0,
+      "observed_at": 520.0
+    },
+    {
+      "node_id": "M2",
+      "state": "energized",
+      "confidence": 1.0,
+      "observed_at": 520.0
+    }
+  ],
+  "phase_readings": [
+    {
+      "node_id": "M1",
+      "timestamp": 500.0,
+      "a_voltage": 230.0,
+      "b_voltage": 230.0,
+      "c_voltage": 230.0,
+      "a_current": 5.0,
+      "b_current": 4.9,
+      "c_current": 4.8
+    },
+    {
+      "node_id": "M1",
+      "timestamp": 505.0,
+      "a_voltage": 230.0,
+      "b_voltage": 229.0,
+      "c_voltage": 0.0,
+      "a_current": 4.9,
+      "b_current": 4.8,
+      "c_current": 0.0
+    },
+    {
+      "node_id": "M1",
+      "timestamp": 510.0,
+      "a_voltage": 229.0,
+      "b_voltage": 230.0,
+      "c_voltage": 0.0,
+      "a_current": 4.8,
+      "b_current": 4.8,
+      "c_current": 0.0
+    },
+    {
+      "node_id": "M1",
+      "timestamp": 515.0,
+      "a_voltage": 230.0,
+      "b_voltage": 230.0,
+      "c_voltage": 0.0,
+      "a_current": 4.9,
+      "b_current": 4.8,
+      "c_current": 0.0
+    },
+    {
+      "node_id": "M1",
+      "timestamp": 520.0,
+      "a_voltage": 230.0,
+      "b_voltage": 230.0,
+      "c_voltage": 0.0,
+      "a_current": 4.8,
+      "b_current": 4.8,
+      "c_current": 0.0
+    },
+    {
+      "node_id": "M2",
+      "timestamp": 500.0,
+      "a_voltage": 231.0,
+      "b_voltage": 230.0,
+      "c_voltage": 229.0,
+      "a_current": 3.1,
+      "b_current": 3.0,
+      "c_current": 2.9
+    },
+    {
+      "node_id": "M2",
+      "timestamp": 505.0,
+      "a_voltage": 230.0,
+      "b_voltage": 230.0,
+      "c_voltage": 230.0,
+      "a_current": 3.0,
+      "b_current": 3.0,
+      "c_current": 3.0
+    },
+    {
+      "node_id": "M2",
+      "timestamp": 510.0,
+      "a_voltage": 230.0,
+      "b_voltage": 229.0,
+      "c_voltage": 230.0,
+      "a_current": 3.1,
+      "b_current": 3.0,
+      "c_current": 3.0
+    },
+    {
+      "node_id": "M2",
+      "timestamp": 515.0,
+      "a_voltage": 231.0,
+      "b_voltage": 230.0,
+      "c_voltage": 229.0,
+      "a_current": 3.0,
+      "b_current": 3.0,
+      "c_current": 2.9
+    },
+    {
+      "node_id": "M2",
+      "timestamp": 520.0,
+      "a_voltage": 230.0,
+      "b_voltage": 230.0,
+      "c_voltage": 230.0,
+      "a_current": 3.1,
+      "b_current": 3.1,
+      "c_current": 3.0
+    }
+  ]
+}

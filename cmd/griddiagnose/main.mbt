@@ -10,8 +10,51 @@ struct CliOptions {
   command : Command
   path : String
   json_output : Bool
+  error_json : Bool
+  output_path : String?
   edge_id : String?
   policy : @core.InferencePolicy
+}
+
+///|
+enum FailureKind {
+  Usage
+  Input
+  Topology
+  Output
+}
+
+///|
+struct CliFailure {
+  kind : FailureKind
+  message : String
+}
+
+///|
+fn failure_category(kind : FailureKind) -> String {
+  match kind {
+    Usage => "usage"
+    Input => "input"
+    Topology => "topology"
+    Output => "output"
+  }
+}
+
+///|
+fn failure_exit_code(kind : FailureKind) -> Int32 {
+  match kind {
+    Usage | Input => 2
+    Topology => 3
+    Output => 4
+  }
+}
+
+///|
+fn analysis_failure(error : @core.AnalysisError) -> CliFailure {
+  match error {
+    Parse(message) | InvalidInput(message) => { kind: Input, message, }
+    Topology(message) => { kind: Topology, message, }
+  }
 }
 
 ///|
@@ -67,6 +110,8 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     return Err(MissingPath)
   }
   let mut json_output = false
+  let mut error_json = false
+  let mut output_path : String? = None
   let mut edge_id : String? = None
   let mut half_life = 120.0
   let mut prior = 0.18
@@ -76,6 +121,17 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
       "--json" => {
         json_output = true
         index += 1
+      }
+      "--error-json" => {
+        error_json = true
+        index += 1
+      }
+      "--out" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--out"))
+        }
+        output_path = Some(args[index + 1])
+        index += 2
       }
       "--edge" => {
         if index + 1 >= args.length() {
@@ -111,6 +167,8 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     command,
     path: args[path_index],
     json_output,
+    error_json,
+    output_path,
     edge_id,
     policy: @core.InferencePolicy::balanced(half_life, prior),
   })
@@ -122,9 +180,13 @@ fn usage() -> String {
     #|GridDiagnose - multi-model low-voltage distribution diagnostics
     #|
     #|Usage:
-    #|  griddiagnose diagnose INPUT.json [--json]
-    #|  griddiagnose analyze INPUT.json [--json] [--half-life SECONDS] [--prior WEIGHT]
-    #|  griddiagnose verify  INPUT.json [--edge EDGE_ID] [--json]
+    #|  griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
+    #|  griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] [--half-life SECONDS] [--prior WEIGHT]
+    #|  griddiagnose verify  INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
+    #|
+    #|Options:
+    #|  --error-json  Write machine-readable errors to stderr
+    #|  --out FILE    Write a new file; existing targets are rejected
     #|
     #|Examples:
     #|  griddiagnose diagnose examples/griddiagnose_multimodel.json
@@ -343,15 +405,18 @@ fn analysis_json(
 }
 
 ///|
-fn execute(options : CliOptions) -> Result[String, String] {
+fn execute(options : CliOptions) -> Result[String, CliFailure] {
   let source = @fs.read_file_to_string(options.path) catch {
     @fs.IOError::IOError(message) =>
-      return Err("cannot read '" + options.path + "': " + message)
+      return Err({
+        kind: Input,
+        message: "cannot read '" + options.path + "': " + message,
+      })
   }
   match options.command {
     Diagnose => {
       let input = @core.parse_diagnostic_input(source) catch {
-        error => return Err(error.describe())
+        error => return Err(analysis_failure(error))
       }
       let report = @core.run_diagnostic(input)
       if options.json_output {
@@ -362,7 +427,7 @@ fn execute(options : CliOptions) -> Result[String, String] {
     }
     Analyze => {
       let document = @core.parse_input(source) catch {
-        error => return Err(error.describe())
+        error => return Err(analysis_failure(error))
       }
       let result = @core.infer_faults(
         document.network,
@@ -370,7 +435,7 @@ fn execute(options : CliOptions) -> Result[String, String] {
         document.analysis_time,
         policy=options.policy,
       ) catch {
-        error => return Err(error.describe())
+        error => return Err(analysis_failure(error))
       }
       if options.json_output {
         Ok(analysis_json(document, result))
@@ -380,7 +445,7 @@ fn execute(options : CliOptions) -> Result[String, String] {
     }
     Verify => {
       let document = @core.parse_input(source) catch {
-        error => return Err(error.describe())
+        error => return Err(analysis_failure(error))
       }
       let edge_id = match options.edge_id {
         Some(value) => value
@@ -388,9 +453,10 @@ fn execute(options : CliOptions) -> Result[String, String] {
           match document.confirmed_fault_edge_id {
             Some(value) => value
             None =>
-              return Err(
-                "missing --edge and no confirmed_fault_edge_id in input",
-              )
+              return Err({
+                kind: Input,
+                message: "missing --edge and no confirmed_fault_edge_id in input",
+              })
           }
       }
       let report = @core.verify_restoration(
@@ -399,7 +465,7 @@ fn execute(options : CliOptions) -> Result[String, String] {
         document.observations,
         document.analysis_time,
       ) catch {
-        error => return Err(error.describe())
+        error => return Err(analysis_failure(error))
       }
       if options.json_output {
         Ok(@core.restore_json_string(report))
@@ -407,6 +473,39 @@ fn execute(options : CliOptions) -> Result[String, String] {
         Ok(restore_text(report))
       }
     }
+  }
+}
+
+///|
+fn write_output(path : String, output : String) -> Result[Unit, CliFailure] {
+  if @fs.path_exists(path) {
+    return Err({
+      kind: Output,
+      message: "refusing to overwrite existing output '" + path + "'",
+    })
+  }
+  @fs.write_string_to_file(path, output + "\n") catch {
+    @fs.IOError::IOError(message) =>
+      return Err({
+        kind: Output,
+        message: "cannot write '" + path + "': " + message,
+      })
+  }
+  Ok(())
+}
+
+///|
+fn print_failure(error_json : Bool, failure : CliFailure) -> Unit {
+  if error_json {
+    let object : Map[String, Json] = Map([
+      ("status", Json::string("error")),
+      ("category", Json::string(failure_category(failure.kind))),
+      ("exit_code", Json::number(failure_exit_code(failure.kind).to_double())),
+      ("message", Json::string(failure.message)),
+    ])
+    eprintln(Json::object(object).stringify())
+  } else {
+    eprintln("griddiagnose: " + failure.message)
   }
 }
 
@@ -424,17 +523,31 @@ fn main {
   let options = match parse_cli(args) {
     Ok(value) => value
     Err(error) => {
-      eprintln("griddiagnose: " + cli_error_text(error))
-      eprintln(usage())
-      @env.exit(2)
+      let failure = { kind: Usage, message: cli_error_text(error), }
+      print_failure(args.contains("--error-json"), failure)
+      if !args.contains("--error-json") {
+        eprintln(usage())
+      }
+      @env.exit(failure_exit_code(failure.kind))
       return
     }
   }
   match execute(options) {
-    Ok(output) => println(output)
-    Err(message) => {
-      eprintln("griddiagnose: " + message)
-      @env.exit(2)
+    Ok(output) =>
+      match options.output_path {
+        Some(path) =>
+          match write_output(path, output) {
+            Ok(_) => ()
+            Err(failure) => {
+              print_failure(options.error_json, failure)
+              @env.exit(failure_exit_code(failure.kind))
+            }
+          }
+        None => println(output)
+      }
+    Err(failure) => {
+      print_failure(options.error_json, failure)
+      @env.exit(failure_exit_code(failure.kind))
     }
   }
 }

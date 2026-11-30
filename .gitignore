@@ -7,3 +7,6 @@ target
 __pycache__/
 *.pyc
 work/
+node_modules/
+playwright-report/
+test-results/

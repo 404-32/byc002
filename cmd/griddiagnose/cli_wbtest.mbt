@@ -1,0 +1,24 @@
+///|
+test "CLI parses safe output and structured error flags" {
+  let options = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--json", "--error-json", "--out",
+    "report.json",
+  ]).unwrap()
+  assert_true(options.json_output)
+  assert_true(options.error_json)
+  assert_eq(options.output_path, Some("report.json"))
+}
+
+///|
+test "CLI rejects an output flag without a path" {
+  let outcome = parse_cli(["griddiagnose", "diagnose", "input.json", "--out"])
+  assert_true(outcome is Err(CliParseError::MissingValue("--out")))
+}
+
+///|
+test "CLI failure categories have stable exit codes" {
+  assert_eq(failure_exit_code(Usage), 2)
+  assert_eq(failure_exit_code(Input), 2)
+  assert_eq(failure_exit_code(Topology), 3)
+  assert_eq(failure_exit_code(Output), 4)
+}

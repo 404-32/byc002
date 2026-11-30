@@ -4,25 +4,28 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
-## Completed in 0.6.0
+## Completed in 0.7.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
 - Duplicate-key and unknown-field rejection.
 - Input and collection limits.
 - Latest-per-node phase snapshots.
 - Independent graph oracle for outage truth and affected sets.
+- Independent phase and voltage-event oracle.
 - Full quality gates in CI.
 - Windows and Linux CI coverage.
 - Public SDK example and API documentation.
+- CLI new-file delivery, structured errors, and stable exit codes.
+- Normalized AMI CSV ingestion and end-to-end verification.
+- Playwright browser acceptance and a downloadable static-demo CI artifact.
 
 ## Next: contract and integration
 
 1. Replace string finding classes and severities with MoonBit enums while
    preserving the JSON strings through explicit codecs.
-2. Add CLI `--out NEW_FILE`, structured JSON errors, stable error codes, and
-   input-size reporting.
-3. Add AMI CSV ingestion and an OpenDSS/IEEE test-feeder adapter.
-4. Deploy the static demo through GitHub Pages.
+2. Add input-size and elapsed-time reporting to CLI success metadata.
+3. Add an OpenDSS/IEEE test-feeder adapter.
+4. Deploy the browser-tested static demo through GitHub Pages.
 5. Split the root package into public model, analysis, IO, and host packages
    once the 0.6 API contract is stable.
 

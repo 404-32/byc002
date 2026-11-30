@@ -67,6 +67,7 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 - a Native build and smoke test;
 - JavaScript release build and both complete benchmark suites;
 - an independent Python graph oracle and minimum Top-1/Top-3 quality gates.
+- Playwright browser acceptance for the interactive demo.
 
 ## 6. At least one runnable example or minimal usage sample
 
@@ -85,7 +86,10 @@ The committed expected result is
 
 **Status: met.**
 
-`gridlatch_test.mbt` contains 29 tests covering:
+`gridlatch_test.mbt` contains 29 core tests, and
+`cmd/griddiagnose/cli_wbtest.mbt` contains 3 CLI contract tests. The core tests
+run on `wasm-gc` and `js`; CLI tests run on `js`, and the same module is built
+and tested on Native in CI. The core tests cover:
 
 - radial topology validation and rejection;
 - source, branch, and service fault localization;
@@ -96,7 +100,7 @@ The committed expected result is
 - supply, measurement, topology, mixed, undetermined, and model-inapplicable
   arbitration outcomes.
 
-The same tests pass on both `wasm-gc` and `js`.
+The 29 core tests pass on both `wasm-gc` and `js`.
 
 ## 8. Published to mooncakes.io
 
@@ -135,7 +139,11 @@ moon test --target js --deny-warn
 moon run examples/sdk --target wasm-gc --release --deny-warn
 moon run examples/sdk --target js --release --deny-warn
 moon build cmd/griddiagnose --target js --release
-python scripts/evaluate.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36 --min-top1 0.90 --min-top3 0.93
+python scripts/verify_cli.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/evaluate.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36 --min-top1 0.90 --min-top3 0.93 --max-median-ms 250
 python scripts/evaluate_multimodel.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases-per-model 12
 python scripts/verify_outage_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36
+python scripts/verify_phase_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_arbitration_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_ami_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```

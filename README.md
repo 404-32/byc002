@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.6.0`
+Current release: `0.7.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -122,6 +122,9 @@ moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimod
 # Machine-readable report:
 moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json --json
 
+# Safe new-file delivery:
+moon run cmd/griddiagnose --target js -- diagnose examples/griddiagnose_multimodel.json --json --out diagnosis.json
+
 # Legacy outage commands remain available:
 moon run cmd/griddiagnose --target js -- analyze examples/branch_fault.json
 moon run cmd/griddiagnose --target js -- verify examples/restore_case.json
@@ -138,7 +141,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.6.0
+moon add 404-32/griddiagnose@0.7.0
 ```
 
 Import the package in `moon.pkg`:
@@ -217,6 +220,35 @@ missing required arrays, non-finite numbers, and bounded-resource violations.
   ]
 }
 ```
+
+## AMI CSV adapter
+
+The host adapter converts normalized AMI phase telemetry into the strict input
+contract. The diagnostic calculations remain in MoonBit.
+
+```bash
+python scripts/ami_csv_to_griddiagnose.py \
+  examples/ami_timeseries.csv \
+  --network examples/ami_network.json \
+  --out ami-snapshot.json
+
+moon run cmd/griddiagnose --target js -- diagnose ami-snapshot.json --json
+```
+
+The CSV contract and stale-data rules are documented in
+[`docs/AMI_ADAPTER.md`](docs/AMI_ADAPTER.md).
+
+## CLI delivery
+
+`--out NEW_FILE` writes the complete result only after a successful command and
+refuses to overwrite an existing file. `--error-json` emits a structured stderr
+error with stable category and exit code.
+
+```bash
+griddiagnose diagnose input.json --json --out diagnosis.json --error-json
+```
+
+See [`docs/CLI.md`](docs/CLI.md) for command, output, and exit-code contracts.
 
 The older outage-only contract remains available at
 [`schema/gridlatch-input.schema.json`](schema/gridlatch-input.schema.json).
@@ -367,7 +399,8 @@ python scripts/evaluate.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases 36 \
   --min-top1 0.90 \
-  --min-top3 0.93
+  --min-top3 0.93 \
+  --max-median-ms 250
 
 python scripts/evaluate_multimodel.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
@@ -376,6 +409,15 @@ python scripts/evaluate_multimodel.py \
 python scripts/verify_outage_oracle.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
   --cases 36
+
+python scripts/verify_phase_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+
+python scripts/verify_arbitration_oracle.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+
+python scripts/verify_ami_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 ## Interactive demo
@@ -389,6 +431,14 @@ Open [`demo/index.html`](demo/index.html). The first scenario is a combined
 diagnosis containing two independent fault sections, a missing phase, three-
 phase unbalance, voltage sag and swell, a frozen/stale telemetry series, a clock
 anomaly, partially unknown topology, and a confirmed topology mismatch.
+
+Browser acceptance:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm test:browser
+```
 
 ## Relationship to existing MoonBit projects
 
@@ -435,8 +485,11 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 - `cmd/griddiagnose`: CLI.
 - `examples/`: hand-checkable legacy and combined scenarios.
 - `examples/sdk`: self-contained public-API example for `wasm-gc` and `js`.
+- `examples/ami_timeseries.csv`: normalized AMI adapter sample.
 - `demo/`: interactive multi-model dashboard.
-- `scripts/`: generators, benchmarks, release checks, and demo builder.
+- `tests/browser/`: Playwright acceptance tests for the dashboard.
+- `scripts/`: adapters, generators, benchmarks, independent oracles, release
+  checks, and the demo builder.
 
 See [`docs/API.md`](docs/API.md), [`docs/VERIFICATION.md`](docs/VERIFICATION.md),
 [`docs/ROADMAP.md`](docs/ROADMAP.md), and

@@ -32,6 +32,7 @@ def main() -> None:
 
     input_paths = [
         ROOT / "examples" / "griddiagnose_multimodel.json",
+        ROOT / "examples" / "ami_snapshot.json",
         *sorted((ROOT / "examples" / "contrasts").glob("*.json")),
     ]
     for path in input_paths:
@@ -45,6 +46,7 @@ def main() -> None:
 
     output_paths = [
         ROOT / "examples" / "griddiagnose_multimodel_output.json",
+        ROOT / "examples" / "ami_snapshot_output.json",
         *sorted((ROOT / "examples" / "contrasts").glob("*_output.json")),
     ]
     for path in output_paths:

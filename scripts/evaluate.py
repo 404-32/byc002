@@ -59,6 +59,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("benchmark/results.json"))
     parser.add_argument("--min-top1", type=float, default=0.0)
     parser.add_argument("--min-top3", type=float, default=0.0)
+    parser.add_argument("--max-median-ms", type=float, default=0.0)
     args = parser.parse_args()
 
     difficulties = ("clean", "mixed", "severe")
@@ -177,6 +178,7 @@ def main() -> None:
         "quality_gates": {
             "minimum_top1_accuracy": args.min_top1,
             "minimum_top3_recall": args.min_top3,
+            "maximum_median_latency_ms": args.max_median_ms,
         },
         "predictions": predictions,
         "seed_policy": "seed=1000+index; difficulty cycles clean,mixed,severe",
@@ -189,7 +191,10 @@ def main() -> None:
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     below_top1 = summary["outage_top1_accuracy"] < args.min_top1
     below_top3 = summary["outage_top3_recall"] < args.min_top3
-    if failures or below_top1 or below_top3:
+    over_latency = args.max_median_ms > 0.0 and (
+        summary["cli_latency_ms_median"] > args.max_median_ms
+    )
+    if failures or below_top1 or below_top3 or over_latency:
         if below_top1:
             print(
                 "Top-1 accuracy "
@@ -202,6 +207,13 @@ def main() -> None:
                 "Top-3 recall "
                 f"{summary['outage_top3_recall']:.4f} is below "
                 f"required {args.min_top3:.4f}",
+                file=sys.stderr,
+            )
+        if over_latency:
+            print(
+                "Median latency "
+                f"{summary['cli_latency_ms_median']:.1f} ms exceeds "
+                f"required maximum {args.max_median_ms:.1f} ms",
                 file=sys.stderr,
             )
         raise SystemExit(1)

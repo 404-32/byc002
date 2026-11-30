@@ -98,7 +98,8 @@ capability is domain-specific evidence orchestration:
 
 ## Validation
 
-- 29 MoonBit tests pass on `wasm-gc` and `js`.
+- 29 core MoonBit tests pass on `wasm-gc` and `js`; 3 CLI contract tests pass
+  on JS, and CI builds and tests the Native module.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.
 - The legacy outage benchmark contains 36 cases: 91.7% Top-1 accuracy, 94.4%
@@ -107,6 +108,15 @@ capability is domain-specific evidence orchestration:
   expected classes pass.
 - A Python graph oracle independently validates outage truth, candidate
   affected-meter sets, and confidence normalization.
+- A phase/voltage-event oracle independently validates snapshot and interval
+  calculations.
+- An arbitration oracle classifies all committed contrast inputs from physical
+  current, voltage, and topology evidence before comparing the CLI.
+- A normalized AMI CSV adapter is exercised end to end through the real CLI.
+- CLI output uses a new-file delivery contract with stable structured errors
+  and exit codes; dedicated MoonBit tests cover parsing and failure mapping.
+- Playwright tests cover the interactive scenes, diagnosis and restoration
+  rendering, candidate switching, JSON download, and browser console errors.
 - GitHub Actions runs formatting, checks, tests, release metadata validation,
   and both benchmark suites.
 
