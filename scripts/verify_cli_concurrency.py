@@ -114,6 +114,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.bin is None and args.native_bin is None:
         parser.error("provide --bin and/or --native-bin")
+    if args.bin is not None and not args.bin.is_file():
+        parser.error(f"JavaScript CLI does not exist: {args.bin}")
+    if args.native_bin is not None and not args.native_bin.is_file():
+        parser.error(f"Native CLI does not exist: {args.native_bin}")
 
     if args.bin is not None:
         verify_suite([args.node, str(args.bin.resolve())], "js")

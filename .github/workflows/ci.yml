@@ -94,9 +94,13 @@ jobs:
           diagnose examples/griddiagnose_multimodel.json --json
           --out "$RUNNER_TEMP/native-diagnosis.json"
       - name: Verify Native concurrency, interruption, and cancellation
-        run: >-
-          python scripts/verify_cli_concurrency.py
-          --native-bin _build/native/release/build/cmd/griddiagnose/griddiagnose
+        shell: bash
+        run: |
+          native_bin=$(find _build/native/release -type f \
+            \( -name griddiagnose -o -name griddiagnose.exe \) \
+            | head -n 1)
+          test -n "$native_bin"
+          python scripts/verify_cli_concurrency.py --native-bin "$native_bin"
 
   coverage:
     name: Coverage gate
