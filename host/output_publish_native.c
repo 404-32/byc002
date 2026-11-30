@@ -51,7 +51,7 @@ griddiagnose_publish_staged_output(moonbit_string_t staged_path,
   }
 
   HANDLE staged_handle =
-      CreateFileW(staged, GENERIC_READ,
+      CreateFileW(staged, GENERIC_READ | GENERIC_WRITE,
                   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                   OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
   if (staged_handle == INVALID_HANDLE_VALUE) {
