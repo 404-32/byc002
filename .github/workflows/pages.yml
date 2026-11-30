@@ -44,13 +44,3 @@ jobs:
           publish_dir: _site
           publish_branch: gh-pages
           force_orphan: true
-      - name: Configure Pages to serve gh-pages
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api --method PUT \
-            -H "Accept: application/vnd.github+json" \
-            "repos/${GITHUB_REPOSITORY}/pages" \
-            -f build_type=legacy \
-            -f 'source[branch]=gh-pages' \
-            -f 'source[path]=/'
