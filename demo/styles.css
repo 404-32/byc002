@@ -112,6 +112,48 @@ button { font: inherit; }
 .note-kicker { color: var(--amber); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
 .rail-note p { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
 
+.engine-panel {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(5, 17, 25, 0.75);
+}
+.engine-panel summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.engine-panel p {
+  margin: 9px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.engine-panel textarea {
+  width: 100%;
+  height: 190px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px;
+  color: var(--text);
+  background: #06101a;
+  font: 10px/1.45 Consolas, monospace;
+}
+.engine-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+#engine-status {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .map-card {
   display: flex;
   flex-direction: column;

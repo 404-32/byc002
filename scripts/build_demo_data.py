@@ -80,6 +80,7 @@ def main() -> None:
             "kind": "combined",
             "network": combined_input["network"],
             "observations": combined_input["observations"],
+            "input": combined_input,
             "diagnostic": combined_output,
         },
         {

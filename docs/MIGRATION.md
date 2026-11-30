@@ -49,6 +49,17 @@
   contract. Regenerate and archive reports rather than comparing their hashes
   byte-for-byte with 0.11 reports.
 
+## 0.12 to 0.13
+
+- Reports add `action_plan`; consumers with a closed output schema must add the
+  new required member.
+- Prefer `prepare_diagnostic_snapshot` for immutable persisted results and
+  `diagnostic_json_string_bounded` for an explicit output ceiling.
+- `--format html` and `--format csv` are available for combined diagnosis.
+- JavaScript `--out` now publishes through a staged no-overwrite hard link.
+- Batch replay uses `griddiagnose.batch.v1`; CIM topology ingestion supports
+  the documented `ACLineSegment`/`Terminal` subset.
+
 ## JSON compatibility
 
 JSON field names and enum strings remain stable unless a new schema version is

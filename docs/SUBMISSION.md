@@ -92,13 +92,14 @@ capability is domain-specific evidence orchestration:
 - typed physical graph and topology classification;
 - one JSON contract for multiple diagnostic models;
 - deterministic multi-fault reasoning;
+- immutable snapshots plus prioritized evidence-acquisition plans;
 - typed finding severity and evidence;
 - one CLI and report for legacy outage and new multi-model workflows;
 - reproducible generators and cross-model benchmark suites.
 
 ## Validation
 
-- 37 core MoonBit tests pass on `wasm-gc` and `js`; 6 CLI contract tests pass
+- 43 core MoonBit tests pass on `wasm-gc` and `js`; 7 CLI contract tests pass
   on JS, and CI builds and tests the Native module.
 - CI requires `moonc >= 1.0.0-rc1`, builds and tests the portable backends on
   Windows and Linux, and performs a Native smoke test on Ubuntu.
@@ -117,16 +118,25 @@ capability is domain-specific evidence orchestration:
   sample and outage localization.
 - OpenDSSDirect independently compiles and solves the same feeder and agrees on
   normalized buses, line edges, load buses, and source selection.
+- An OpenDSS line-open fault simulation is converted back into GridDiagnose
+  input and must localize to the opened service section.
+- A bounded CIM/RDF terminal adapter imports an additional standard topology
+  format.
 - Multi-fault decomposition includes compatible greedy and marginal set-cover
-  strategies with a deterministic two-component comparison.
+  strategies with a deterministic two-to-five-fault comparison.
 - Generated-network property tests cover varying radial topologies and CI
   enforces a 75% core coverage floor.
 - Arbitration calibration reports class accuracy, Brier score, and confidence
   bins across 15 committed arbitration cases.
-- CLI output uses a new-file delivery contract with stable structured errors
-  and exit codes; dedicated MoonBit tests cover parsing and failure mapping.
+- CLI output uses staged no-overwrite JavaScript publication, stale-stage
+  recovery, HTML/CSV exports, output-size enforcement, and stable structured
+  errors and exit codes.
+- Batch replay isolates malformed jobs and binds its manifest digest.
 - Playwright tests cover the interactive scenes, diagnosis and restoration
-  rendering, candidate switching, JSON download, and browser console errors.
+  rendering, candidate switching, JSON download, a Worker-backed live MoonBit
+  calculation after input editing, and browser console errors.
+- Windows and Linux JS results are compared through deterministic report
+  manifests in a dedicated consistency job.
 - GitHub Actions runs formatting, checks, tests, release metadata validation,
   and both benchmark suites.
 

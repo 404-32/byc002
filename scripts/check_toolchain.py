@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
@@ -73,6 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--minimum", default="1.0.0-rc1")
     parser.add_argument("--moon", default="moon")
+    parser.add_argument("--exact-file", type=Path)
     args = parser.parse_args()
 
     try:
@@ -110,6 +112,14 @@ def main() -> None:
             f"MoonBit compiler too old: found moonc {actual}; "
             f"minimum required is moonc {minimum}"
         )
+    if args.exact_file is not None:
+        expected_text = args.exact_file.read_text(encoding="utf-8").strip()
+        expected = Version.parse(expected_text.split("+", 1)[0])
+        if actual != expected:
+            raise SystemExit(
+                f"MoonBit compiler mismatch: expected {expected_text}, "
+                f"found {actual}"
+            )
     print(f"MoonBit compiler OK: moonc {actual} (minimum {minimum})")
 
 

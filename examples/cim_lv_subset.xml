@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cim="http://iec.ch/TC57/2013/CIM-schema-cim16#">
+  <cim:EquivalentInjection rdf:ID="SRC"><cim:IdentifiedObject.name>Transformer T1</cim:IdentifiedObject.name></cim:EquivalentInjection>
+  <cim:ACLineSegment rdf:ID="L1"><cim:IdentifiedObject.name>Feeder</cim:IdentifiedObject.name></cim:ACLineSegment>
+  <cim:ACLineSegment rdf:ID="L2"><cim:IdentifiedObject.name>Service M1</cim:IdentifiedObject.name></cim:ACLineSegment>
+  <cim:ACLineSegment rdf:ID="L3"><cim:IdentifiedObject.name>Service M2</cim:IdentifiedObject.name></cim:ACLineSegment>
+  <cim:EnergyConsumer rdf:ID="LD1"><cim:IdentifiedObject.name>Home 1</cim:IdentifiedObject.name></cim:EnergyConsumer>
+  <cim:EnergyConsumer rdf:ID="LD2"><cim:IdentifiedObject.name>Home 2</cim:IdentifiedObject.name></cim:EnergyConsumer>
+  <cim:Terminal rdf:ID="TS"><cim:ConductingEquipment rdf:resource="#SRC"/><cim:ConnectivityNode rdf:resource="#T1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L1A"><cim:ConductingEquipment rdf:resource="#L1"/><cim:ConnectivityNode rdf:resource="#T1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L1B"><cim:ConductingEquipment rdf:resource="#L1"/><cim:ConnectivityNode rdf:resource="#J1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L2A"><cim:ConductingEquipment rdf:resource="#L2"/><cim:ConnectivityNode rdf:resource="#J1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L2B"><cim:ConductingEquipment rdf:resource="#L2"/><cim:ConnectivityNode rdf:resource="#M1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L3A"><cim:ConductingEquipment rdf:resource="#L3"/><cim:ConnectivityNode rdf:resource="#J1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="L3B"><cim:ConductingEquipment rdf:resource="#L3"/><cim:ConnectivityNode rdf:resource="#M2"/></cim:Terminal>
+  <cim:Terminal rdf:ID="LD1T"><cim:ConductingEquipment rdf:resource="#LD1"/><cim:ConnectivityNode rdf:resource="#M1"/></cim:Terminal>
+  <cim:Terminal rdf:ID="LD2T"><cim:ConductingEquipment rdf:resource="#LD2"/><cim:ConnectivityNode rdf:resource="#M2"/></cim:Terminal>
+</rdf:RDF>

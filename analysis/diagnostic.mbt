@@ -65,6 +65,7 @@ pub(all) struct DiagnosticReport {
   critical_count : Int32
   warning_count : Int32
   provenance : DiagnosticProvenance
+  action_plan : DiagnosticActionPlan
 }
 
 ///|
@@ -275,6 +276,15 @@ pub fn run_diagnostic_with_control(
       warning_count + 1
     _ => warning_count
   }
+  let action_plan = plan_inspection_actions(
+    topology,
+    outage,
+    phase,
+    power_quality,
+    telemetry,
+    input.phase_readings,
+    arbitration,
+  )
   let input_sha256 = sha256_hex(diagnostic_input_fingerprint_text(input))
   let config_text = "contract=griddiagnose.diagnosis.v1;" +
     "schema=griddiagnose.input.v1;" +
@@ -317,6 +327,7 @@ pub fn run_diagnostic_with_control(
     warnings,
     critical_count,
     warning_count,
+    action_plan,
     provenance: {
       contract_version: "griddiagnose.diagnosis.v1",
       input_schema: "griddiagnose.input.v1",

@@ -59,6 +59,45 @@ def main() -> None:
             "CLI output schema mismatch",
         )
         require(first.stdout == "", "CLI --out must not duplicate output on stdout")
+        require(
+            not any(temp_root.glob("diagnosis.json.griddiagnose-stage-*")),
+            "atomic writer leaked a staging file",
+        )
+
+        html_path = temp_root / "diagnosis.html"
+        html = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--format",
+            "html",
+            "--out",
+            str(html_path),
+        )
+        require(html.returncode == 0, html.stderr.strip())
+        require(
+            "<h1>配电网联合诊断报告</h1>" in html_path.read_text(encoding="utf-8"),
+            "HTML report export is invalid",
+        )
+
+        csv_path = temp_root / "diagnosis.csv"
+        csv = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--format",
+            "csv",
+            "--out",
+            str(csv_path),
+        )
+        require(csv.returncode == 0, csv.stderr.strip())
+        require(
+            "model,rank,node,kind,severity,summary,metric"
+            in csv_path.read_text(encoding="utf-8"),
+            "CSV report export is invalid",
+        )
 
         conflict = run(
             args.node,

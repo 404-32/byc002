@@ -29,6 +29,12 @@ pub fn diagnostic_input_to_json(@analysis.DiagnosticInput) -> @json.Json
 
 pub fn diagnostic_json_string(@analysis.DiagnosticReport) -> String
 
+pub fn diagnostic_json_string_bounded(@analysis.DiagnosticReport, max_bytes? : Int32) -> String raise @model.AnalysisError
+
+pub fn diagnostic_report_csv(@analysis.DiagnosticReport) -> String
+
+pub fn diagnostic_report_html(@analysis.DiagnosticReport) -> String
+
 pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
 
 pub fn downstream_mask(@analysis.Tree, Int32) -> Array[Bool]
@@ -45,6 +51,8 @@ pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation]
 
 pub let input_limit_bytes : Int32
 
+pub let max_diagnostic_output_bytes : Int32
+
 pub fn network_to_json(@model.Network) -> @json.Json
 
 pub fn notify_stage(@analysis.DiagnosticControl, String) -> Unit
@@ -54,6 +62,10 @@ pub fn observations_to_json(Array[@model.Observation]) -> @json.Json
 pub fn parse_diagnostic_input(String) -> @analysis.DiagnosticInput raise @model.AnalysisError
 
 pub fn parse_input(String) -> @io.InputDocument raise @model.AnalysisError
+
+pub fn plan_inspection_actions(@analysis.TopologyAssessment?, @analysis.MultiFaultReport?, @analysis.PhaseReport, @analysis.PowerQualityReport, @analysis.TelemetryReport, Array[@analysis.PhaseReading], @analysis.CausalArbitration) -> @analysis.DiagnosticActionPlan
+
+pub fn prepare_diagnostic_snapshot(@analysis.DiagnosticInput, multi_fault_strategy? : @analysis.MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : @analysis.ArbitrationWeights) -> @io.DiagnosticSnapshot
 
 pub fn restore_json_string(@model.RestoreReport) -> String
 
@@ -90,6 +102,8 @@ pub using @model {type CausalClass}
 
 pub using @analysis {type CauseHypothesis}
 
+pub using @analysis {type DiagnosticActionPlan}
+
 pub using @analysis {type DiagnosticCancelled}
 
 pub using @analysis {type DiagnosticControl}
@@ -101,6 +115,8 @@ pub using @model {type DiagnosticProfile}
 pub using @analysis {type DiagnosticProvenance}
 
 pub using @analysis {type DiagnosticReport}
+
+pub using @io {type DiagnosticSnapshot}
 
 pub using @model {type Edge}
 
@@ -115,6 +131,8 @@ pub using @model {type InferencePolicy}
 pub using @model {type InferenceResult}
 
 pub using @io {type InputDocument}
+
+pub using @analysis {type InspectionAction}
 
 pub using @analysis {type MultiFaultReport}
 

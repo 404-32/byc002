@@ -10,6 +10,7 @@ using @model {
   type InferenceResult,
   type RestoreReport,
   type AnalysisError,
+  type DiagnosticProfile,
 }
 
 ///|
@@ -32,4 +33,8 @@ using @analysis {
   type DiagnosticInput,
   type DiagnosticReport,
   type DiagnosticProvenance,
+  type InspectionAction,
+  type DiagnosticActionPlan,
+  type MultiFaultStrategy,
+  type ArbitrationWeights,
 }

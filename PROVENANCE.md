@@ -16,6 +16,9 @@ multi-fault, and unified-report capabilities on 2026-11-16.
 - Phase, power-quality, and telemetry-integrity diagnosis.
 - JSON input/output contract.
 - CLI, examples, demo, synthetic benchmark generator, and evaluator.
+- Immutable diagnostic snapshots, action planning, HTML/CSV exports, atomic
+  JavaScript delivery, batch replay, CIM/RDF subset ingestion, and a live
+  browser Worker bridge.
 
 ## References
 
@@ -25,6 +28,9 @@ multi-fault, and unified-report capabilities on 2026-11-16.
   downstream affected sets, smart-meter last-gasp evidence, confidence decay,
   and post-repair verification. No source code was copied from another
   distribution automation repository.
+- OpenDSSDirect is used only as an independent test simulator. The bounded CIM
+  adapter is implemented from public IEC CIM/RDF concepts and does not copy a
+  utility vendor exporter or proprietary model.
 - Existing MoonBit projects were checked to distinguish the scope:
   - `SupremeHuaji/MoonElec`: electrical formulas and calculations.
   - `Duckweed-yhb/moon-power-flow`: unbalanced distribution power flow.

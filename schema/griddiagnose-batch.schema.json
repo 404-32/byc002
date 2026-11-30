@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/404-32/byc002/schema/griddiagnose-batch.schema.json",
+  "title": "GridDiagnose batch manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "jobs"],
+  "properties": {
+    "schema": {"const": "griddiagnose.batch.v1"},
+    "jobs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "input"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 128},
+          "input": {"type": "string", "minLength": 1, "maxLength": 512}
+        }
+      }
+    }
+  }
+}

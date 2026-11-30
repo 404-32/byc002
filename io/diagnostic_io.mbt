@@ -475,6 +475,33 @@ fn provenance_json(provenance : DiagnosticProvenance) -> Json {
 }
 
 ///|
+fn inspection_action_json(action : InspectionAction) -> Json {
+  Json::object(
+    Map([
+      ("rank", Json::number(action.rank.to_double())),
+      ("priority", Json::number(action.priority.to_double())),
+      ("kind", Json::string(action.kind)),
+      ("target_ids", strings_json(action.target_ids)),
+      ("rationale", Json::string(action.rationale)),
+      (
+        "expected_information_gain",
+        Json::number(action.expected_information_gain),
+      ),
+    ]),
+  )
+}
+
+///|
+fn action_plan_json(plan : DiagnosticActionPlan) -> Json {
+  Json::object(
+    Map([
+      ("summary", Json::string(plan.summary)),
+      ("actions", Json::array(plan.actions.map(inspection_action_json))),
+    ]),
+  )
+}
+
+///|
 fn fault_hypothesis_json(hypothesis : FaultHypothesis) -> Json {
   Json::object(
     Map([
@@ -551,6 +578,7 @@ pub fn diagnostic_to_json(report : DiagnosticReport) -> Json {
       ),
     ),
     ("arbitration", arbitration_json(report.arbitration)),
+    ("action_plan", action_plan_json(report.action_plan)),
     ("provenance", provenance_json(report.provenance)),
   ])
   match report.topology {

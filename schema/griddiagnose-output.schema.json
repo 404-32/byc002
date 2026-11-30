@@ -15,6 +15,7 @@
     "power_quality",
     "telemetry",
     "arbitration",
+    "action_plan",
     "provenance"
   ],
   "properties": {
@@ -61,6 +62,7 @@
       }
     },
     "arbitration": {"$ref": "#/$defs/arbitration"},
+    "action_plan": {"$ref": "#/$defs/action_plan"},
     "provenance": {"$ref": "#/$defs/provenance"},
     "topology": {"$ref": "#/$defs/topology"},
     "outage": {"$ref": "#/$defs/outage"}
@@ -209,6 +211,54 @@
         "undetermined_reasons": {
           "type": "array",
           "items": {"type": "string"}
+        }
+      }
+    },
+    "action_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "actions"],
+      "properties": {
+        "summary": {"type": "string"},
+        "actions": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rank",
+              "priority",
+              "kind",
+              "target_ids",
+              "rationale",
+              "expected_information_gain"
+            ],
+            "properties": {
+              "rank": {"type": "integer", "minimum": 1, "maximum": 8},
+              "priority": {"type": "integer", "minimum": 1, "maximum": 3},
+              "kind": {
+                "enum": [
+                  "verify_fault_section",
+                  "restore_telemetry",
+                  "inspect_unexplained_outage",
+                  "collect_phase_currents",
+                  "inspect_sensor",
+                  "reconcile_topology",
+                  "complete_topology",
+                  "verify_voltage_event",
+                  "collect_discriminating_evidence"
+                ]
+              },
+              "target_ids": {"type": "array", "items": {"type": "string"}},
+              "rationale": {"type": "string"},
+              "expected_information_gain": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
         }
       }
     },

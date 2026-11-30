@@ -25,6 +25,12 @@ moon run examples/sdk --target js --release --deny-warn
 moon build cmd/griddiagnose --target js --release
 python scripts/verify_cli.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_cli_concurrency.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_cim_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_batch_run.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
 ## MoonBit tests
@@ -44,6 +50,14 @@ python scripts/verify_cli.py \
   arbitration.
 
 The tests run on both `wasm-gc` and `js`.
+
+The `0.13.0` suite also verifies:
+
+- immutable snapshots after caller-array mutation;
+- bounded output serialization;
+- concrete inspection actions for ambiguous phase evidence;
+- graph node/edge reordering and timestamp translation invariance;
+- unrelated topology branches leaving the fault candidate unchanged.
 
 ## Outage benchmark
 
@@ -121,6 +135,23 @@ The check parses the committed `.dss` subset, verifies source and load-bus
 mapping, checks node and edge counts, and localizes an outage through the real
 CLI.
 
+`scripts/verify_opendss_diagnostic_simulation.py` goes further: OpenDSSDirect
+opens `Line.service_m2`, solves the feeder, reads the resulting bus voltages,
+constructs a diagnostic input, and requires GridDiagnose to return
+`E.service_m2` and `supply_fault`.
+
+## CIM and batch adapters
+
+```bash
+python scripts/verify_cim_adapter.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_batch_run.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+The CIM check imports the documented terminal subset. The batch check requires
+two valid jobs to pass while a malformed third job fails independently.
+
 ## Multi-fault strategy comparison
 
 ```bash
@@ -186,8 +217,8 @@ pnpm test:browser
 ```
 
 The browser suite verifies the combined diagnosis, scenario and candidate
-switching, partial-restoration rendering, JSON download, and absence of browser
-console errors.
+switching, partial-restoration rendering, JSON download, a Worker-backed live
+MoonBit calculation after input editing, and absence of browser console errors.
 
 ## Concurrent output and write failure
 
@@ -201,6 +232,10 @@ the others must return structured output conflicts. The check also covers
 missing parents, directory targets, an interrupted lock containing an owner
 file, explicit stale-lock recovery, and a cancellation marker. Cancellation
 must return exit code 5 and must not create a partial report.
+
+JavaScript publication is staged and no-overwrite. Recovery removes matching
+abandoned stage files. CLI verification also checks HTML and CSV exports and
+asserts that writes do not leave staging residue.
 
 ## Multi-model regression
 

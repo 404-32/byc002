@@ -14,6 +14,17 @@ existing labels are reliable.
   resource-boundary stress checks.
 - Expanded AMI metadata and OpenDSS reactor/switch ingestion.
 
+## Completed in 0.13.0
+
+- Added immutable diagnostic snapshots and explicit output byte budgets.
+- Added prioritized evidence-acquisition plans to combined reports.
+- Added atomic JavaScript delivery, abandoned-stage recovery, HTML/CSV exports,
+  and output-size enforcement.
+- Added a Worker-backed editable MoonBit browser engine.
+- Added CIM/RDF topology ingestion, OpenDSS fault-simulation validation, batch
+  failure isolation, and cross-platform consistency checks.
+- Added exact-toolchain recording and graph/time invariance regression tests.
+
 ## Completed in 0.11.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
@@ -49,7 +60,8 @@ existing labels are reliable.
 1. Add input-size and elapsed-time reporting to CLI success metadata.
 2. Expand the OpenDSS subset to additional standard feeder assets and Redirect
    file expansion.
-3. Deploy the browser-tested static demo through GitHub Pages.
+3. Deploy the browser-tested demo with its live MoonBit Worker through GitHub
+   Pages.
 4. Split the root package into public model, analysis, IO, and host packages
    once the 0.8 API contract is stable.
 

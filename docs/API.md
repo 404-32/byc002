@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.12.0
+moon add 404-32/griddiagnose@0.13.0
 ```
 
 Consumer `moon.pkg`:
@@ -50,6 +50,23 @@ let outcome = @griddiagnose.run_diagnostic_with_control(
 The checkpoints are `input`, `topology`, `outage`, `phase`,
 `power_quality`, `telemetry`, and `arbitration`. Cancellation is cooperative:
 it occurs between model stages, not by preempting an algorithm in progress.
+
+For a report that cannot be changed by later caller-array mutation, prepare an
+immutable snapshot:
+
+```moonbit
+let snapshot = @griddiagnose.prepare_diagnostic_snapshot(input)
+let stable_json = snapshot.json_text()
+let digest = snapshot.digest()
+let limited = snapshot.json_text_limit(16_777_216)
+```
+
+`diagnostic_json_string_bounded(report)` provides the same 16 MiB ceiling for
+callers that retain the mutable report API.
+
+Every diagnostic report includes `action_plan`, a bounded list of prioritized
+evidence-acquisition actions. `expected_information_gain` orders inspection
+work; it is not a statistical guarantee and does not authorize switching.
 
 The complete executable example is `examples/sdk/main.mbt`.
 
@@ -115,6 +132,10 @@ Current limits:
 | `run_diagnostic` | Run all models with optional greedy/set-cover strategy |
 | `diagnostic_to_json` | Convert a report to a JSON value |
 | `diagnostic_json_string` | Serialize a report with indentation |
+| `prepare_diagnostic_snapshot` | Freeze a stable serialized report and digest |
+| `diagnostic_json_string_bounded` | Enforce an explicit output byte ceiling |
+| `diagnostic_report_html` | Produce a self-contained operator report |
+| `diagnostic_report_csv` | Produce normalized finding/action rows |
 | `infer_faults` | Rank outage candidates for one snapshot with bounded Top-N output |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
 | `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
@@ -143,7 +164,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.12.0"
+  "version": "0.13.0"
 }
 ```
 
@@ -151,10 +172,11 @@ The machine-readable output contract is
 `schema/griddiagnose-output.schema.json`.
 
 The report includes topology assessment, outage hypotheses, phase findings,
-power-quality events, telemetry findings, causal arbitration, warnings, and
-severity counts. Causal arbitration contains typed category strings in the JSON
-contract, evidence contributions, independent evidence sources, conflicts,
-decision margin, and explicit undetermined reasons.
+power-quality events, telemetry findings, causal arbitration, a prioritized
+action plan, warnings, and severity counts. Causal arbitration contains typed
+category strings in the JSON contract, evidence contributions, independent
+evidence sources, conflicts, decision margin, and explicit undetermined
+reasons.
 
 `provenance` records the output contract, input schema, engine version,
 multi-fault strategy, diagnostic profile version, input-size limit, canonical

@@ -10,6 +10,7 @@ test("combined scenario renders diagnosis and downloads JSON", async ({ page }) 
   await page.goto("/");
   await expect(page.locator("#scenario-name")).toHaveText("台区综合异常");
   await expect(page.locator("#result-panel")).toContainText("供电故障为主因");
+  await expect(page.locator("#result-panel")).toContainText("下一步建议");
   await expect(page.locator("#network-map .node")).not.toHaveCount(0);
 
   const downloadPromise = page.waitForEvent("download");
@@ -38,4 +39,31 @@ test("restoration scenario exposes partial recovery evidence", async ({ page }) 
   await page.goto("/#restore");
   await expect(page.locator("#scenario-name")).toHaveText("复电范围核验");
   await expect(page.locator("#result-panel")).toContainText("部分恢复");
+});
+
+test("browser worker executes the MoonBit engine on edited input", async ({ page }) => {
+  await page.goto("/#combined");
+  const engineModule = await page.evaluate(async () => {
+    try {
+      const module = await import("/engine.js");
+      return { exports: Object.keys(module) };
+    } catch (error) {
+      return { error: error.message || String(error) };
+    }
+  });
+  expect(engineModule.error).toBeUndefined();
+  await page.locator(".engine-panel summary").click();
+  await expect(page.locator("#engine-status")).toContainText("MoonBit", {
+    timeout: 15_000,
+  });
+  const input = page.locator("#engine-input");
+  const parsed = JSON.parse(await input.inputValue());
+  parsed.analysis_time = 521;
+  await input.fill(JSON.stringify(parsed, null, 2));
+  await page.locator("#run-engine").click();
+  await expect(page.locator("#engine-status")).toContainText("计算完成", {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#scenario-name")).toHaveText("实时诊断结果");
+  await expect(page.locator("#result-panel")).toContainText("供电故障为主因");
 });

@@ -1,0 +1,13 @@
+# GitHub retains the full application. Mooncakes publishes the portable module,
+# tests, examples, schemas, and documentation without host/tool artifacts.
+/.git/
+/.mooncakes/
+/_build/
+/node_modules/
+/playwright-report/
+/test-results/
+/work/
+/scripts/
+/tests/
+/demo/engine.js
+/demo/scenarios.generated.js

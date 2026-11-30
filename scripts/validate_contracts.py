@@ -23,12 +23,19 @@ def main() -> None:
             encoding="utf-8"
         )
     )
+    batch_schema = json.loads(
+        (ROOT / "schema" / "griddiagnose-batch.schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
     input_validator = Draft202012Validator(input_schema)
     output_validator = Draft202012Validator(output_schema)
+    batch_validator = Draft202012Validator(batch_schema)
 
     failures: list[str] = []
     input_count = 0
     output_count = 0
+    batch_count = 0
 
     input_paths = [
         ROOT / "examples" / "griddiagnose_multimodel.json",
@@ -56,8 +63,16 @@ def main() -> None:
             location = ".".join(str(part) for part in error.absolute_path)
             failures.append(f"{path.relative_to(ROOT)}:{location}: {error.message}")
 
+    batch_path = ROOT / "examples" / "batch_jobs.json"
+    batch_document = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch_count += 1
+    for error in batch_validator.iter_errors(batch_document):
+        location = ".".join(str(part) for part in error.absolute_path)
+        failures.append(f"{batch_path.relative_to(ROOT)}:{location}: {error.message}")
+
     print(
-        f"validated {input_count} input examples and {output_count} output examples"
+        f"validated {input_count} input examples, {output_count} output examples, "
+        f"and {batch_count} batch manifest"
     )
     if failures:
         for failure in failures:

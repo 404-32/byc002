@@ -6,6 +6,8 @@
     positions: new Map(),
     orientedChildren: new Map(),
     faultNode: null,
+    engine: null,
+    engineRequest: 0,
   };
 
   const COLORS = {
@@ -272,7 +274,16 @@
           <div class="finding ${issue.severity}">
             <i></i>
             <div><strong>${escapeXml(issue.title)}</strong><span>${escapeXml(issue.detail)}</span></div>
-          </div>`).join("")}</div>`;
+          </div>`).join("")}</div>
+        <div class="panel-title">下一步建议</div>
+        <div class="finding-list">${(diagnostic.action_plan?.actions || []).map((action) => `
+          <div class="finding warning">
+            <i></i>
+            <div>
+              <strong>${action.rank}. ${escapeXml(action.kind)} · ${(action.expected_information_gain * 100).toFixed(0)}%</strong>
+              <span>${escapeXml(action.target_ids.join(", "))} · ${escapeXml(action.rationale)}</span>
+            </div>
+          </div>`).join("") || '<div class="result-section">无需补充证据。</div>'}</div>`;
     } else if (state.scenario.kind === "analysis") {
       const candidate = candidateState();
       const analysis = state.scenario.analysis;
@@ -338,10 +349,84 @@
   function selectScenario(index) {
     state.scenario = scenarios[index];
     state.selectedCandidate = 0;
+    if (state.scenario.input && $("#engine-input")) {
+      $("#engine-input").value = JSON.stringify(state.scenario.input, null, 2);
+    }
     history.replaceState(null, "", `#${state.scenario.id}`);
     renderScenarioList();
     renderMap();
     renderInspector();
+  }
+
+  function startEngine() {
+    const status = $("#engine-status");
+    const button = $("#run-engine");
+    if (!status || !button) return;
+    try {
+      const worker = new Worker("./engine-worker.mjs", { type: "module" });
+      worker.onmessage = ({ data }) => {
+        if (data.kind === "ready") {
+          state.engine = worker;
+          button.disabled = false;
+          status.textContent = `MoonBit ${data.contract.engine_version} 已就绪`;
+          return;
+        }
+        button.disabled = false;
+        if (data.error) {
+          status.textContent = `运行失败：${data.error}`;
+          return;
+        }
+        if (data.response.status === "error") {
+          status.textContent = `输入错误：${data.response.message}`;
+          return;
+        }
+        const parsed = JSON.parse($("#engine-input").value);
+        state.scenario = {
+          id: "live",
+          eyebrow: "浏览器内 MoonBit 实时计算",
+          name: "实时诊断结果",
+          description: "本结果由浏览器 Worker 直接运行 MoonBit 引擎生成。",
+          kind: "combined",
+          network: parsed.network,
+          observations: parsed.observations || [],
+          input: parsed,
+          diagnostic: data.response,
+        };
+        state.selectedCandidate = 0;
+        status.textContent = `计算完成 · ${data.response.provenance.trace_id}`;
+        renderMap();
+        renderInspector();
+      };
+      worker.onerror = (error) => {
+        status.textContent =
+          `引擎加载失败：${error.message || "engine.js 未构建"}`;
+      };
+      state.engine = worker;
+      status.textContent = "连接 MoonBit 引擎中…";
+    } catch (error) {
+      status.textContent = `引擎启动失败：${error.message}`;
+    }
+  }
+
+  const runEngine = $("#run-engine");
+  if (runEngine) {
+    runEngine.addEventListener("click", () => {
+      if (!state.engine) return;
+      const input = $("#engine-input").value;
+      try {
+        JSON.parse(input);
+      } catch (error) {
+        $("#engine-status").textContent = `JSON 语法错误：${error.message}`;
+        return;
+      }
+      runEngine.disabled = true;
+      $("#engine-status").textContent = "MoonBit 引擎计算中…";
+      state.engine.postMessage({
+        id: ++state.engineRequest,
+        kind: "diagnose",
+        input,
+      });
+    });
   }
 
   document.addEventListener("click", (event) => {
@@ -372,4 +457,5 @@
     const requested = scenarios.findIndex((scenario) => `#${scenario.id}` === location.hash);
     selectScenario(requested >= 0 ? requested : 0);
   }
+  startEngine();
 })();

@@ -1,0 +1,13 @@
+{
+  "schema": "griddiagnose.batch.v1",
+  "jobs": [
+    {
+      "id": "combined-demo",
+      "input": "griddiagnose_multimodel.json"
+    },
+    {
+      "id": "ami-demo",
+      "input": "ami_snapshot.json"
+    }
+  ]
+}

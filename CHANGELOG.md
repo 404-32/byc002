@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0 - 2026-11-30
+
+- Added prioritized evidence-acquisition actions to every diagnostic report.
+- Added immutable serialized diagnostic snapshots, digest access, and bounded
+  output serialization.
+- Added atomic no-overwrite JavaScript publication with staged-file recovery,
+  HTML/CSV exports, and output-size enforcement.
+- Replaced the static browser scenario viewer with an editable, Worker-backed
+  MoonBit engine while retaining scenario examples.
+- Added bounded batch execution with per-job failure isolation.
+- Added CIM/RDF topology ingestion and OpenDSS fault-simulation validation.
+- Added cross-platform deterministic report-manifest comparison, exact
+  toolchain recording, and semantic Git releases.
+- Added graph/time translation and unrelated-branch regression tests.
+
 ## 0.12.0 - 2026-11-30
 
 - Split the implementation into `model`, `analysis`, `io`, and `host`

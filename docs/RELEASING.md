@@ -2,6 +2,9 @@
 
 GridDiagnose publishes immutable Mooncakes versions from `main`.
 
+The exact validated compiler is recorded in `.moonbit-version`; CI compares
+the active compiler against that file in addition to enforcing the minimum.
+
 ## Version synchronization
 
 Update the same version in:
@@ -67,10 +70,13 @@ Push the exact commit and wait for GitHub Actions to succeed. Then:
 moon publish --dry-run
 moon publish
 moon view 404-32/griddiagnose@VERSION --json
+python scripts/verify_registry_consumer.py --version VERSION
 ```
 
 Verify that the release is Latest, `yanked=false`, and has build status
 `success`. Install it in an empty consumer module before announcing it.
+Create and push the matching `vVERSION` Git tag only after this registry
+consumer check succeeds.
 
 Mooncakes versions are immutable. Fix a published package with a new patch
 version; never rewrite or force-push the commit used for a published release.

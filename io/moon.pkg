@@ -3,6 +3,7 @@ import {
   "404-32/griddiagnose/analysis",
   "moonbitlang/core/json",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
 }
 
 supported_targets = "wasm+wasm-gc+js+native"

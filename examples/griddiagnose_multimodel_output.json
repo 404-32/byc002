@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "analysis_time": 500,
   "critical_count": 6,
   "warning_count": 4,
@@ -231,14 +231,93 @@
     ],
     "undetermined_reasons": []
   },
+  "action_plan": {
+    "summary": "Start with collect_phase_currents on M21, M31.",
+    "actions": [
+      {
+        "rank": 1,
+        "priority": 1,
+        "kind": "collect_phase_currents",
+        "target_ids": [
+          "M21",
+          "M31"
+        ],
+        "rationale": "Phase currents distinguish a supply-side missing phase from a stuck voltage sensor.",
+        "expected_information_gain": 0.38
+      },
+      {
+        "rank": 2,
+        "priority": 1,
+        "kind": "verify_fault_section",
+        "target_ids": [
+          "J3",
+          "M21"
+        ],
+        "rationale": "Verify the highest-ranked fault sections before field isolation.",
+        "expected_information_gain": 0.34
+      },
+      {
+        "rank": 3,
+        "priority": 1,
+        "kind": "reconcile_topology",
+        "target_ids": [
+          "M22"
+        ],
+        "rationale": "Observed parent relationships disagree with the registered network.",
+        "expected_information_gain": 0.31
+      },
+      {
+        "rank": 4,
+        "priority": 2,
+        "kind": "complete_topology",
+        "target_ids": [
+          "X-NEW-DEVICE"
+        ],
+        "rationale": "Resolve unregistered or cyclic topology evidence before radial localization.",
+        "expected_information_gain": 0.3
+      },
+      {
+        "rank": 5,
+        "priority": 2,
+        "kind": "restore_telemetry",
+        "target_ids": [
+          "M31",
+          "M32",
+          "M33"
+        ],
+        "rationale": "Recover missing meter reports to reduce blind evidence in the fault subtree.",
+        "expected_information_gain": 0.26
+      },
+      {
+        "rank": 6,
+        "priority": 2,
+        "kind": "inspect_sensor",
+        "target_ids": [
+          "M22"
+        ],
+        "rationale": "Check sensor power, clock, sampling, and communication before trusting its values.",
+        "expected_information_gain": 0.24
+      },
+      {
+        "rank": 7,
+        "priority": 3,
+        "kind": "verify_voltage_event",
+        "target_ids": [
+          "M33"
+        ],
+        "rationale": "Cross-check the voltage event with a second source or a synchronized trace.",
+        "expected_information_gain": 0.18
+      }
+    ]
+  },
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.12.0",
+    "engine_version": "0.13.0",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
     "input_sha256": "2c4ed2da91e2c96b75e1a92146054e5ec2044b0b2a7b5146d42a3105bd2993b0",
-    "config_sha256": "66ffefc156fbd96dc7b5514703ddd447c5e6160a3be162e45261cd45a0580a12",
+    "config_sha256": "1e73ff46b788d33b68cada67ceff4c814e00967a1cab4ef4857dda4a266eaed8",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",

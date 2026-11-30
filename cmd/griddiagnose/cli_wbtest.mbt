@@ -9,6 +9,7 @@ test "CLI parses safe output and structured error flags" {
   assert_eq(options.output_path, Some("report.json"))
   assert_eq(options.cancel_file, Some("stop.flag"))
   assert_true(options.recover_stale_lock)
+  assert_true(options.diagnostic_format is DiagnosticFormat::Json)
 }
 
 ///|
@@ -23,6 +24,22 @@ test "CLI limits cancellation to combined diagnosis" {
     "griddiagnose", "analyze", "input.json", "--cancel-file", "stop.flag",
   ])
   assert_true(outcome is Err(CliParseError::InvalidValue("--cancel-file")))
+}
+
+///|
+test "CLI parses diagnostic report formats" {
+  let html = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--format", "html",
+  ]).unwrap()
+  assert_true(html.diagnostic_format is DiagnosticFormat::Html)
+  let csv = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--format", "csv",
+  ]).unwrap()
+  assert_true(csv.diagnostic_format is DiagnosticFormat::Csv)
+  let invalid = parse_cli([
+    "griddiagnose", "diagnose", "input.json", "--format", "pdf",
+  ])
+  assert_true(invalid is Err(CliParseError::InvalidValue("--format")))
 }
 
 ///|

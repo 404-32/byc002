@@ -28,6 +28,17 @@
         <aside class="rail">
           <div class="rail-heading">实验场景</div>
           <div id="scenario-list" class="scenario-list"></div>
+          <details class="engine-panel">
+            <summary>实时 MoonBit 引擎</summary>
+            <p>修改统一输入后，直接在本机浏览器运行 MoonBit 诊断。</p>
+            <textarea id="engine-input" spellcheck="false"></textarea>
+            <div class="engine-actions">
+              <button id="run-engine" class="ghost-button" type="button" disabled>
+                运行引擎
+              </button>
+              <span id="engine-status">加载引擎中…</span>
+            </div>
+          </details>
           <div class="rail-note">
             <div class="note-kicker">为什么不同</div>
             <p>不止停电定位。共享证据层同时检查拓扑、三相供电、电压质量和量测可信度。</p>

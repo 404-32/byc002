@@ -10,3 +10,4 @@ work/
 node_modules/
 playwright-report/
 test-results/
+demo/engine.js

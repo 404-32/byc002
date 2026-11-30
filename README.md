@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.12.0`
+Current release: `0.13.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -16,6 +16,11 @@ operational problems:
 The project started as the narrower GridLatch outage locator. Version `0.2.0`
 retains GridLatch as a compatible diagnostic module while broadening the
 project into a reusable distribution-grid diagnostic engine.
+
+Version `0.13.0` adds an immutable result snapshot, prioritized evidence
+acquisition, atomic JavaScript output, batch replay, HTML/CSV exports, a live
+MoonBit browser engine, a bounded CIM/RDF adapter, and OpenDSS fault-simulation
+validation.
 
 ![GridDiagnose multi-model demo](docs/demo-preview.png)
 
@@ -141,7 +146,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.12.0
+moon add 404-32/griddiagnose@0.13.0
 ```
 
 Import the package in `moon.pkg`:
@@ -252,14 +257,39 @@ python scripts/opendss_topology_to_griddiagnose.py \
 Supported syntax, normalization, and explicit limitations are documented in
 [`docs/OPENDSS_ADAPTER.md`](docs/OPENDSS_ADAPTER.md).
 
+## CIM/RDF and batch integration
+
+The bounded CIM adapter imports terminal-based line, source, and consumer
+topology:
+
+```bash
+python scripts/cim_xml_to_griddiagnose.py \
+  examples/cim_lv_subset.xml \
+  --out cim-network.json
+```
+
+Batch incident replay isolates individual input failures and binds the manifest
+digest into one summary:
+
+```bash
+python scripts/batch_diagnose.py jobs.json \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --out batch-result.json
+```
+
+See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and
+[`docs/CIM_ADAPTER.md`](docs/CIM_ADAPTER.md).
+
 ## CLI delivery
 
 `--out NEW_FILE` writes the complete result only after a successful command and
-refuses to overwrite an existing file. `--error-json` emits a structured stderr
-error with stable category and exit code.
+refuses to overwrite an existing file. On JavaScript targets, publication uses a
+complete staged file plus no-overwrite hard link. `--error-json` emits a
+structured stderr error with stable category and exit code.
 
 ```bash
 griddiagnose diagnose input.json --json --out diagnosis.json --error-json
+griddiagnose diagnose input.json --format html --out report.html
 ```
 
 See [`docs/CLI.md`](docs/CLI.md) for command, output, and exit-code contracts.
@@ -474,8 +504,9 @@ pnpm exec playwright install chromium
 pnpm test:browser
 ```
 
-After enabling GitHub Pages with "GitHub Actions" as the source, manually run
-the `Demo Pages` workflow to publish the same browser-tested static bundle.
+The `Demo Pages` workflow builds the MoonBit browser engine, copies it into the
+demo, and deploys the browser-tested bundle. Pushes touching the demo or Pages
+workflow redeploy it automatically.
 
 ## Relationship to existing MoonBit projects
 
@@ -525,9 +556,12 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 - `examples/ami_timeseries.csv`: normalized AMI adapter sample.
 - `examples/lv_feeder.dss`: OpenDSS topology-subset sample.
 - `demo/`: interactive multi-model dashboard.
+- `bridge/browser`: JavaScript exports of the real MoonBit engine for the live
+  browser Worker.
 - `tests/browser/`: Playwright acceptance tests for the dashboard.
 - `gridlatch_property_test.mbt`: generated radial-network invariants.
 - `robustness_test.mbt`: cancellation and resource-boundary tests.
+- `engineering_test.mbt`: graph/time invariance and unrelated-branch tests.
 - `scripts/`: adapters, generators, benchmarks, independent oracles, release
   checks, coverage gates, and the demo builder.
 

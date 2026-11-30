@@ -30,6 +30,9 @@
 | Legacy outage input | `schema/gridlatch-input.schema.json` | Retained |
 | AMI adapter | normalized CSV plus optional meter metadata | Host-side converter |
 | OpenDSS adapter | lines, transformers, reactors, switches, loads, meters | Host-side converter |
+| CIM adapter | `ACLineSegment`/`Terminal` topology subset | Host-side converter |
+| Batch manifest | `griddiagnose.batch.v1` | Host-side isolated runner |
+| Diagnostic snapshot | immutable serialized JSON and SHA-256 | `wasm-gc`, `js`, `native` |
 
 ## Strategy and profile identifiers
 

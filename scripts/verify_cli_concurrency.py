@@ -82,12 +82,20 @@ def verify_suite(prefix: list[str], label: str) -> None:
             "interrupted process",
             encoding="utf-8",
         )
+        abandoned_stage = None
+        if label == "js":
+            abandoned_stage = Path(
+                str(stale_target) + ".griddiagnose-stage-interrupted"
+            )
+            abandoned_stage.write_text("partial", encoding="utf-8")
         locked = invoke(prefix, stale_target)
         if locked.returncode != 4:
             raise SystemExit(f"{label}: stale lock was not protected")
         recovered = invoke(prefix, stale_target, "--recover-stale-lock")
         if recovered.returncode != 0 or not stale_target.is_file():
             raise SystemExit(f"{label}: stale-lock recovery did not complete")
+        if abandoned_stage is not None and abandoned_stage.exists():
+            raise SystemExit(f"{label}: abandoned staging file was not removed")
 
         cancel_target = root / "cancelled.json"
         cancel_marker = root / "cancel.flag"

@@ -12,7 +12,15 @@ pub fn diagnostic_input_to_json(@analysis.DiagnosticInput) -> @json.Json
 
 pub fn diagnostic_json_string(@analysis.DiagnosticReport) -> String
 
+pub fn diagnostic_json_string_bounded(@analysis.DiagnosticReport, max_bytes? : Int32) -> String raise @model.AnalysisError
+
+pub fn diagnostic_report_csv(@analysis.DiagnosticReport) -> String
+
+pub fn diagnostic_report_html(@analysis.DiagnosticReport) -> String
+
 pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
+
+pub let max_diagnostic_output_bytes : Int32
 
 pub fn network_to_json(@model.Network) -> @json.Json
 
@@ -21,6 +29,8 @@ pub fn observations_to_json(Array[@model.Observation]) -> @json.Json
 pub fn parse_diagnostic_input(String) -> @analysis.DiagnosticInput raise @model.AnalysisError
 
 pub fn parse_input(String) -> InputDocument raise @model.AnalysisError
+
+pub fn prepare_diagnostic_snapshot(@analysis.DiagnosticInput, multi_fault_strategy? : @analysis.MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : @analysis.ArbitrationWeights) -> DiagnosticSnapshot
 
 pub fn restore_json_string(@model.RestoreReport) -> String
 
@@ -33,6 +43,16 @@ pub fn result_to_json(@model.InferenceResult) -> @json.Json
 // Errors
 
 // Types and methods
+pub(all) struct DiagnosticSnapshot {
+  json_text : String
+  digest : String
+  trace_id : String
+}
+pub fn DiagnosticSnapshot::digest(Self) -> String
+pub fn DiagnosticSnapshot::json_text(Self) -> String
+pub fn DiagnosticSnapshot::json_text_limit(Self, Int32) -> String raise @model.AnalysisError
+pub fn DiagnosticSnapshot::trace_id(Self) -> String
+
 pub struct InputDocument {
   network : @model.Network
   observations : Array[@model.Observation]

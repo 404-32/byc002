@@ -9,8 +9,8 @@ indicators, not CPU microbenchmarks.
 ## Outage benchmark
 
 - 36 deterministic cases
-- Median latency: approximately 90.7 ms
-- P95 latency: approximately 102.4 ms
+- Median latency: approximately 87.2 ms
+- P95 latency: approximately 100.4 ms
 - CI maximum median: 250 ms
 
 ## Near-limit stress
@@ -35,7 +35,7 @@ evidence only for bounded Top-N candidates.
 The same gate also requires rejection of a 10,001-node document and a
 2,097,153-byte document at the declared resource limits.
 
-## 0.12 deterministic diagnostics
+## 0.13 deterministic diagnostics
 
 | Metric | Current result |
 |---|---:|
@@ -43,7 +43,7 @@ The same gate also requires rejection of a 10,001-node document and a
 | Outage Top-3 recall, 36 cases | 94.44% |
 | Multi-model accuracy, 72 cases | 100% |
 | Three-to-five-fault set-cover coverage, 30 cases | 88.06% |
-| Core line coverage | 79.11% |
+| Core line coverage | 78.73% |
 
 ## Quality gates
 

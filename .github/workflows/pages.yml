@@ -25,6 +25,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: hustcer/setup-moonbit@v1
+      - name: Build live MoonBit browser engine
+        run: |
+          moon update
+          node scripts/build_browser_engine.mjs
       - uses: actions/configure-pages@v5
       - name: Assemble static demo
         run: |

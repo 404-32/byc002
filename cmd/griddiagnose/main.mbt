@@ -6,10 +6,19 @@ enum Command {
 }
 
 ///|
+enum DiagnosticFormat {
+  Text
+  Json
+  Html
+  Csv
+}
+
+///|
 struct CliOptions {
   command : Command
   path : String
   json_output : Bool
+  diagnostic_format : DiagnosticFormat
   error_json : Bool
   output_path : String?
   edge_id : String?
@@ -128,6 +137,7 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     return Err(MissingPath)
   }
   let mut json_output = false
+  let mut diagnostic_format = DiagnosticFormat::Text
   let mut error_json = false
   let mut output_path : String? = None
   let mut cancel_file : String? = None
@@ -150,7 +160,24 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     match args[index] {
       "--json" => {
         json_output = true
+        diagnostic_format = DiagnosticFormat::Json
         index += 1
+      }
+      "--format" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--format"))
+        }
+        diagnostic_format = match args[index + 1] {
+          "text" => DiagnosticFormat::Text
+          "json" => {
+            json_output = true
+            DiagnosticFormat::Json
+          }
+          "html" => DiagnosticFormat::Html
+          "csv" => DiagnosticFormat::Csv
+          _ => return Err(InvalidValue("--format"))
+        }
+        index += 2
       }
       "--error-json" => {
         error_json = true
@@ -285,10 +312,15 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
     (Diagnose, _) | (_, None) => ()
     _ => return Err(InvalidValue("--cancel-file"))
   }
+  match (command, diagnostic_format) {
+    (_, Text | Json) | (Diagnose, Html | Csv) => ()
+    _ => return Err(InvalidValue("--format"))
+  }
   Ok({
     command,
     path: args[path_index],
     json_output,
+    diagnostic_format,
     error_json,
     output_path,
     cancel_file,
@@ -348,6 +380,7 @@ fn usage() -> String {
     #|
     #|Options:
     #|  --error-json  Write machine-readable errors to stderr
+    #|  --format text|json|html|csv  Select the report format
     #|  --out FILE    Write a new file; existing targets are rejected
     #|  --cancel-file FILE  Stop cooperatively when the marker file appears
     #|  --recover-stale-lock  Remove an explicitly abandoned output lock
@@ -622,10 +655,11 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
             message: "diagnostic cancelled during stage '" + stage + "'",
           })
       }
-      if options.json_output {
-        Ok(@core.diagnostic_json_string(report))
-      } else {
-        Ok(diagnostic_text(report))
+      match options.diagnostic_format {
+        Json => Ok(@core.diagnostic_json_string(report))
+        Html => Ok(@core.diagnostic_report_html(report))
+        Csv => Ok(@core.diagnostic_report_csv(report))
+        Text => Ok(diagnostic_text(report))
       }
     }
     Analyze => {
@@ -685,6 +719,12 @@ fn write_output(
   output : String,
   recover_stale_lock : Bool,
 ) -> Result[Unit, CliFailure] {
+  if @utf8.encode(output).length() > @core.max_diagnostic_output_bytes {
+    return Err({
+      kind: Output,
+      message: "serialized report exceeds the diagnostic output byte limit",
+    })
+  }
   if @fs.path_exists(path) {
     return Err({
       kind: Output,
@@ -696,6 +736,12 @@ fn write_output(
     return Err({
       kind: Output,
       message: "cannot recover stale output lock for '" + path + "'",
+    })
+  }
+  if recover_stale_lock && !@host.recover_abandoned_output_stages(path) {
+    return Err({
+      kind: Output,
+      message: "cannot remove abandoned output staging for '" + path + "'",
     })
   }
   if !@host.try_acquire_output_lock(lock_path) {
@@ -711,14 +757,12 @@ fn write_output(
       message: "refusing to overwrite existing output '" + path + "'",
     })
   }
-  @fs.write_string_to_file(path, output + "\n") catch {
-    @fs.IOError::IOError(message) => {
-      @host.release_output_lock(lock_path)
-      return Err({
-        kind: Output,
-        message: "cannot write '" + path + "': " + message,
-      })
-    }
+  if !@host.write_new_atomic_file(path, output + "\n") {
+    @host.release_output_lock(lock_path)
+    return Err({
+      kind: Output,
+      message: "cannot atomically write '" + path + "'",
+    })
   }
   @host.release_output_lock(lock_path)
   Ok(())

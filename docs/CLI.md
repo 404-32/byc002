@@ -7,6 +7,7 @@ and restoration verification.
 
 ```bash
 griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
+griddiagnose diagnose INPUT.json --format text|json|html|csv
 griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
   [--half-life SECONDS] [--prior WEIGHT]
 griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
@@ -40,8 +41,10 @@ next checkpoint. `--recover-stale-lock` removes an explicitly abandoned
 `.griddiagnose.lock` directory; default runs never steal a live lock.
 
 Without `--out`, successful results are written to stdout. `--out` writes one
-new file and rejects an existing target. The current implementation checks the
-target before writing but does not promise cross-device atomic publication.
+new file and rejects an existing target. JavaScript targets stage the complete
+output, flush it, and publish with a no-overwrite hard link. Native targets use
+the standard filesystem API and remain lock-protected without claiming
+cross-device crash atomicity.
 
 ## Structured errors
 

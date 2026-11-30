@@ -49,10 +49,13 @@ pub using @analysis {
   type DiagnosticInput,
   type DiagnosticReport,
   type DiagnosticProvenance,
+  type InspectionAction,
+  type DiagnosticActionPlan,
   type DiagnosticControl,
   type DiagnosticCancelled,
   input_limit_bytes,
   diagnostic_input_fingerprint_text,
+  plan_inspection_actions,
   should_cancel,
   notify_stage,
   run_diagnostic_with_control,
@@ -76,6 +79,8 @@ pub using @analysis {
 ///|
 pub using @io {
   type InputDocument,
+  type DiagnosticSnapshot,
+  max_diagnostic_output_bytes,
   parse_input,
   parse_diagnostic_input,
   network_to_json,
@@ -87,10 +92,14 @@ pub using @io {
   diagnostic_input_to_json,
   diagnostic_to_json,
   diagnostic_json_string,
+  diagnostic_json_string_bounded,
+  prepare_diagnostic_snapshot,
+  diagnostic_report_html,
+  diagnostic_report_csv,
 }
 
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.12.0"
+  "0.13.0"
 }

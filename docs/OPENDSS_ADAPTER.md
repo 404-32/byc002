@@ -51,6 +51,11 @@ The committed sample checks source selection, phase-suffix normalization,
 line/reactor/switch edge mapping, load-to-meter mapping, object counts,
 topology assessment, and outage localization through the real CLI.
 
+`scripts/verify_opendss_diagnostic_simulation.py` additionally uses the actual
+OpenDSS solver. It takes baseline bus voltages, opens `Line.service_m2`, solves
+again, converts the simulated meter voltages into the GridDiagnose contract,
+and verifies both the fault section and `supply_fault` classification.
+
 ## Third-party engine interoperability
 
 CI installs `opendssdirect.py==0.9.4`, compiles and solves the sample with the

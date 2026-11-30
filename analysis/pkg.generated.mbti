@@ -38,6 +38,8 @@ pub let input_limit_bytes : Int32
 
 pub fn notify_stage(DiagnosticControl, String) -> Unit
 
+pub fn plan_inspection_actions(TopologyAssessment?, MultiFaultReport?, PhaseReport, PowerQualityReport, TelemetryReport, Array[PhaseReading], CausalArbitration) -> DiagnosticActionPlan
+
 pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : ArbitrationWeights) -> DiagnosticReport
 
 pub fn run_diagnostic_with_control(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : ArbitrationWeights, control? : DiagnosticControl) -> Result[DiagnosticReport, DiagnosticCancelled]
@@ -77,6 +79,11 @@ pub(all) struct CauseHypothesis {
   supporting_models : Array[String]
   evidence : Array[String]
   recommended_action : String
+}
+
+pub(all) struct DiagnosticActionPlan {
+  actions : Array[InspectionAction]
+  summary : String
 }
 
 #derive(Eq)
@@ -129,6 +136,7 @@ pub(all) struct DiagnosticReport {
   critical_count : Int32
   warning_count : Int32
   provenance : DiagnosticProvenance
+  action_plan : DiagnosticActionPlan
 }
 
 pub(all) struct EvidenceContribution {
@@ -142,6 +150,15 @@ pub(all) struct FaultHypothesis {
   rank : Int32
   candidate : @model.Candidate
   newly_explained_meter_ids : Array[String]
+}
+
+pub(all) struct InspectionAction {
+  rank : Int32
+  priority : Int32
+  kind : String
+  target_ids : Array[String]
+  rationale : String
+  expected_information_gain : Double
 }
 
 pub(all) struct MultiFaultReport {
