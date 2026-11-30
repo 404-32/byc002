@@ -1,6 +1,6 @@
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "analysis_time": 500,
   "critical_count": 6,
   "warning_count": 4,
@@ -243,38 +243,49 @@
           "M31"
         ],
         "rationale": "Phase currents distinguish a supply-side missing phase from a stuck voltage sensor.",
-        "expected_information_gain": 0.38
+        "expected_information_gain": 0.38,
+        "estimated_minutes": 12,
+        "affected_customer_count": 2,
+        "decision_value": 0.03166666666666667
       },
       {
         "rank": 2,
         "priority": 1,
         "kind": "verify_fault_section",
         "target_ids": [
-          "J3",
           "M21"
         ],
-        "rationale": "Verify the highest-ranked fault sections before field isolation.",
-        "expected_information_gain": 0.34
+        "rationale": "Verify candidate M21 入户线 affecting 1 meter(s).",
+        "expected_information_gain": 0.404459021812561,
+        "estimated_minutes": 21,
+        "affected_customer_count": 1,
+        "decision_value": 0.019259953419645762
       },
       {
         "rank": 3,
+        "priority": 1,
+        "kind": "verify_fault_section",
+        "target_ids": [
+          "J3"
+        ],
+        "rationale": "Verify candidate J1-J3 电缆 affecting 3 meter(s).",
+        "expected_information_gain": 0.3195932929441119,
+        "estimated_minutes": 27,
+        "affected_customer_count": 3,
+        "decision_value": 0.0118367886275597
+      },
+      {
+        "rank": 4,
         "priority": 1,
         "kind": "reconcile_topology",
         "target_ids": [
           "M22"
         ],
         "rationale": "Observed parent relationships disagree with the registered network.",
-        "expected_information_gain": 0.31
-      },
-      {
-        "rank": 4,
-        "priority": 2,
-        "kind": "complete_topology",
-        "target_ids": [
-          "X-NEW-DEVICE"
-        ],
-        "rationale": "Resolve unregistered or cyclic topology evidence before radial localization.",
-        "expected_information_gain": 0.3
+        "expected_information_gain": 0.31,
+        "estimated_minutes": 33,
+        "affected_customer_count": 1,
+        "decision_value": 0.009393939393939394
       },
       {
         "rank": 5,
@@ -286,7 +297,10 @@
           "M33"
         ],
         "rationale": "Recover missing meter reports to reduce blind evidence in the fault subtree.",
-        "expected_information_gain": 0.26
+        "expected_information_gain": 0.26,
+        "estimated_minutes": 10.5,
+        "affected_customer_count": 3,
+        "decision_value": 0.024761904761904763
       },
       {
         "rank": 6,
@@ -296,28 +310,50 @@
           "M22"
         ],
         "rationale": "Check sensor power, clock, sampling, and communication before trusting its values.",
-        "expected_information_gain": 0.24
+        "expected_information_gain": 0.24,
+        "estimated_minutes": 17,
+        "affected_customer_count": 1,
+        "decision_value": 0.014117647058823528
       },
       {
         "rank": 7,
-        "priority": 3,
-        "kind": "verify_voltage_event",
+        "priority": 2,
+        "kind": "verify_restoration_sequence",
         "target_ids": [
-          "M33"
+          "M31",
+          "M32",
+          "M33",
+          "M21"
         ],
-        "rationale": "Cross-check the voltage event with a second source or a synchronized trace.",
-        "expected_information_gain": 0.18
+        "rationale": "Verify restored meters in this order, prioritizing blind reports before remaining affected customers.",
+        "expected_information_gain": 0.22,
+        "estimated_minutes": 16,
+        "affected_customer_count": 4,
+        "decision_value": 0.01375
+      },
+      {
+        "rank": 8,
+        "priority": 2,
+        "kind": "complete_topology",
+        "target_ids": [
+          "X-NEW-DEVICE"
+        ],
+        "rationale": "Resolve unregistered or cyclic topology evidence before radial localization.",
+        "expected_information_gain": 0.3,
+        "estimated_minutes": 41,
+        "affected_customer_count": 1,
+        "decision_value": 0.007317073170731707
       }
     ]
   },
   "provenance": {
     "contract_version": "griddiagnose.diagnosis.v1",
     "input_schema": "griddiagnose.input.v1",
-    "engine_version": "0.13.1",
+    "engine_version": "0.13.2",
     "multi_fault_strategy": "greedy",
     "input_limit_bytes": 2097152,
     "input_sha256": "2c4ed2da91e2c96b75e1a92146054e5ec2044b0b2a7b5146d42a3105bd2993b0",
-    "config_sha256": "879db81e8546e2c8c0b1702c74bd2937ce5a7ab8f89593226ae018f8e3c2c429",
+    "config_sha256": "f11d8327c036e397544b9ee8ec386cd39f19f5a5f68223982fed8ce7f52a520c",
     "profile_version": "default-2026.11",
     "profile_sha256": "e513941cffd1a0eccd35c1133e5b124c4362f4cc7a1d30c2c545d3f43e4161fa",
     "weights_sha256": "d82c48a43f941242f9de38445df4bb9e8dd46f863cf1dc3451652011260503e1",

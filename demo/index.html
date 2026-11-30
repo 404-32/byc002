@@ -32,6 +32,12 @@
             <summary>实时 MoonBit 引擎</summary>
             <p>修改统一输入后，直接在本机浏览器运行 MoonBit 诊断。</p>
             <textarea id="engine-input" spellcheck="false"></textarea>
+            <div class="ami-import">
+              <input id="ami-file" type="file" accept=".csv,text/csv" />
+              <button id="import-ami" class="ghost-button" type="button">
+                导入 AMI CSV
+              </button>
+            </div>
             <div class="engine-actions">
               <button id="run-engine" class="ghost-button" type="button" disabled>
                 运行引擎

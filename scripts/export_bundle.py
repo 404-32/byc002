@@ -53,6 +53,7 @@ def main() -> None:
             "report.html": ("html", root / "report.html"),
             "findings.csv": ("csv", root / "findings.csv"),
             "topology.svg": ("svg", root / "topology.svg"),
+            "topology.geojson": ("geojson", root / "topology.geojson"),
         }
         for _, (format_name, output) in outputs.items():
             run(args.node, cli, source, format_name, output)

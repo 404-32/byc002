@@ -91,7 +91,9 @@ test "phase loss without current evidence creates a concrete next action" {
   assert_true(
     report.action_plan.actions.any(fn(action) {
       action.kind == "collect_phase_currents" &&
-      action.target_ids.contains("M1")
+      action.target_ids.contains("M1") &&
+      action.estimated_minutes > 0.0 &&
+      action.decision_value > 0.0
     }),
   )
 }

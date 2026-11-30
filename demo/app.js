@@ -289,7 +289,7 @@
             <i></i>
             <div>
               <strong>${action.rank}. ${escapeXml(action.kind)} · ${(action.expected_information_gain * 100).toFixed(0)}%</strong>
-              <span>${escapeXml(action.target_ids.join(", "))} · ${escapeXml(action.rationale)}</span>
+              <span>${escapeXml(action.target_ids.join(", "))} · 影响 ${action.affected_customer_count} 户 · ${action.estimated_minutes.toFixed(0)} 分钟 · 收益/成本 ${action.decision_value.toFixed(3)} · ${escapeXml(action.rationale)}</span>
             </div>
           </div>`).join("") || '<div class="result-section">无需补充证据。</div>'}</div>`;
     } else if (state.scenario.kind === "analysis") {
@@ -435,6 +435,154 @@
     } catch (error) {
       status.textContent = `引擎启动失败：${error.message}`;
     }
+  }
+
+  function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    for (let index = 0; index < text.length; index += 1) {
+      const char = text[index];
+      if (quoted) {
+        if (char === '"' && text[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else if (char === '"') {
+          quoted = false;
+        } else {
+          field += char;
+        }
+      } else if (char === '"') {
+        quoted = true;
+      } else if (char === ",") {
+        row.push(field);
+        field = "";
+      } else if (char === "\n") {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = "";
+      } else if (char !== "\r") {
+        field += char;
+      }
+    }
+    if (field || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function importAmiCsv(text) {
+    const rows = parseCsv(text);
+    if (rows.length < 2) throw new Error("CSV 没有数据行");
+    const headers = rows[0].map((value) => value.trim());
+    const required = [
+      "node_id", "timestamp", "state", "a_voltage", "b_voltage", "c_voltage",
+    ];
+    for (const name of required) {
+      if (!headers.includes(name)) throw new Error(`CSV 缺少列 ${name}`);
+    }
+    const index = (name) => headers.indexOf(name);
+    const value = (row, name, fallback = "") =>
+      index(name) >= 0 ? row[index(name)]?.trim() ?? fallback : fallback;
+    const input = state.scenario.input
+      ? JSON.parse(JSON.stringify(state.scenario.input))
+      : JSON.parse($("#engine-input").value);
+    if (!input.network) throw new Error("当前输入没有 network");
+    const phaseReadings = [];
+    const latest = new Map();
+    const series = new Map();
+    for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
+      const row = rows[rowIndex];
+      if (!row.length || !row.some((value) => value.trim())) continue;
+      const nodeId = value(row, "node_id");
+      const timestamp = Number(value(row, "timestamp"));
+      const phase = (value(row, "phase", "A") || "A").toUpperCase();
+      if (!nodeId || !Number.isFinite(timestamp)) {
+        throw new Error(`CSV 第 ${rowIndex + 1} 行缺少有效 node_id/timestamp`);
+      }
+      if (!["A", "B", "C"].includes(phase)) {
+        throw new Error(`CSV 第 ${rowIndex + 1} 行 phase 无效`);
+      }
+      const current = (name) => {
+        const raw = value(row, name);
+        return raw === "" ? -1 : Number(raw);
+      };
+      const reading = {
+        node_id: nodeId,
+        timestamp,
+        a_voltage: Number(value(row, "a_voltage")),
+        b_voltage: Number(value(row, "b_voltage")),
+        c_voltage: Number(value(row, "c_voltage")),
+        a_current: current("a_current"),
+        b_current: current("b_current"),
+        c_current: current("c_current"),
+      };
+      phaseReadings.push(reading);
+      const observation = {
+        node_id: nodeId,
+        state: value(row, "state", "unknown").toLowerCase(),
+        confidence: 1.0,
+        observed_at: timestamp,
+      };
+      if (!latest.has(nodeId) || latest.get(nodeId).observed_at <= timestamp) {
+        latest.set(nodeId, observation);
+      }
+      const source = value(row, "source_id", `${nodeId}:ami`);
+      const nominal = Number(value(row, "nominal_voltage", "230"));
+      const key = `${nodeId}\u0000${source}\u0000${phase}`;
+      if (!series.has(key)) {
+        series.set(key, {
+          node_id: nodeId,
+          source_id: source,
+          phase,
+          nominal_voltage: Number.isFinite(nominal) && nominal > 0 ? nominal : 230,
+          samples: [],
+        });
+      }
+      series.get(key).samples.push({
+        timestamp,
+        voltage: reading[`${phase.toLowerCase()}_voltage`],
+      });
+    }
+    const analysisTime = Math.max(...phaseReadings.map((item) => item.timestamp));
+    input.schema = "griddiagnose.input.v1";
+    input.analysis_time = analysisTime;
+    input.observations = [...latest.values()];
+    input.phase_readings = phaseReadings.sort(
+      (left, right) => left.timestamp - right.timestamp,
+    );
+    input.voltage_series = [...series.values()].map((item) => ({
+      ...item,
+      samples: item.samples.sort((left, right) => left.timestamp - right.timestamp),
+    }));
+    $("#engine-input").value = JSON.stringify(input, null, 2);
+    return { input, rows: phaseReadings.length, nodes: latest.size };
+  }
+
+  const importAmi = $("#import-ami");
+  if (importAmi) {
+    importAmi.addEventListener("click", async () => {
+      const file = $("#ami-file").files?.[0];
+      if (!file) {
+        $("#engine-status").textContent = "请选择 AMI CSV 文件";
+        return;
+      }
+      try {
+        const result = importAmiCsv(await file.text());
+        $("#engine-status").textContent =
+          `AMI 已导入 ${result.rows} 行 / ${result.nodes} 个节点，运行 MoonBit 中…`;
+        state.engine.postMessage({
+          id: ++state.engineRequest,
+          kind: "diagnose",
+          input: JSON.stringify(result.input),
+        });
+      } catch (error) {
+        $("#engine-status").textContent = `AMI 导入失败：${error.message}`;
+      }
+    });
   }
 
   const runEngine = $("#run-engine");

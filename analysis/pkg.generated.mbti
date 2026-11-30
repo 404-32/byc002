@@ -161,6 +161,9 @@ pub(all) struct InspectionAction {
   target_ids : Array[String]
   rationale : String
   expected_information_gain : Double
+  estimated_minutes : Double
+  affected_customer_count : Int32
+  decision_value : Double
 }
 
 pub(all) struct MultiFaultReport {

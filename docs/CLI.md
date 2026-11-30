@@ -7,7 +7,7 @@ and restoration verification.
 
 ```bash
 griddiagnose diagnose INPUT.json [--json] [--out NEW_FILE]
-griddiagnose diagnose INPUT.json --format text|json|html|csv|svg
+griddiagnose diagnose INPUT.json --format text|json|html|csv|svg|geojson
 griddiagnose analyze INPUT.json [--json] [--out NEW_FILE] \
   [--half-life SECONDS] [--prior WEIGHT]
 griddiagnose verify INPUT.json [--edge EDGE_ID] [--json] [--out NEW_FILE]
@@ -36,8 +36,8 @@ python scripts/export_bundle.py INPUT.json \
   --out diagnosis.zip
 ```
 
-The archive contains input JSON, diagnostic JSON, HTML, CSV, SVG, schematic DXF
-and a SHA-256 manifest.
+The archive contains input JSON, diagnostic JSON, HTML, CSV, SVG, GeoJSON,
+schematic DXF and a SHA-256 manifest.
 
 Cooperative cancellation and interrupted-lock recovery:
 

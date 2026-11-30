@@ -252,3 +252,145 @@ pub fn diagnostic_report_svg(
   node_markup.join("") +
   "</svg>"
 }
+
+///|
+/// Export GIS-compatible node and section features. Nodes without coordinates
+/// are reported in metadata but omitted from geometry.
+pub fn diagnostic_report_geojson(
+  report : DiagnosticReport,
+  network : Network,
+) -> String {
+  let affected : Array[String] = []
+  let fault_edges : Array[String] = []
+  match report.outage {
+    Some(outage) =>
+      for fault in outage.faults {
+        fault_edges.push(fault.candidate.edge_id)
+        for meter_id in fault.candidate.affected_meter_ids {
+          if !affected.contains(meter_id) {
+            affected.push(meter_id)
+          }
+        }
+      }
+    None => ()
+  }
+  let features : Array[Json] = []
+  let mut coordinate_nodes = 0
+  for node in network.nodes {
+    match (node.longitude, node.latitude) {
+      (Some(longitude), Some(latitude)) => {
+        coordinate_nodes += 1
+        features.push(
+          Json::object(
+            Map([
+              ("type", Json::string("Feature")),
+              (
+                "geometry",
+                Json::object(
+                  Map([
+                    ("type", Json::string("Point")),
+                    (
+                      "coordinates",
+                      Json::array([
+                        Json::number(longitude),
+                        Json::number(latitude),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+              (
+                "properties",
+                Json::object(
+                  Map([
+                    ("id", Json::string(node.id)),
+                    ("label", Json::string(node.label)),
+                    ("kind", Json::string(node.kind.to_string())),
+                    ("affected", Json::boolean(affected.contains(node.id))),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        )
+      }
+      _ => ()
+    }
+  }
+  for edge in network.edges {
+    if network.find_node(edge.from_id) is Some(from) &&
+      network.find_node(edge.to_id) is Some(to) {
+      match
+        (
+          network.nodes[from].longitude,
+          network.nodes[from].latitude,
+          network.nodes[to].longitude,
+          network.nodes[to].latitude,
+        ) {
+        (Some(from_lon), Some(from_lat), Some(to_lon), Some(to_lat)) =>
+          features.push(
+            Json::object(
+              Map([
+                ("type", Json::string("Feature")),
+                (
+                  "geometry",
+                  Json::object(
+                    Map([
+                      ("type", Json::string("LineString")),
+                      (
+                        "coordinates",
+                        Json::array([
+                          Json::array([
+                            Json::number(from_lon),
+                            Json::number(from_lat),
+                          ]),
+                          Json::array([
+                            Json::number(to_lon),
+                            Json::number(to_lat),
+                          ]),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+                (
+                  "properties",
+                  Json::object(
+                    Map([
+                      ("id", Json::string(edge.id)),
+                      ("section", Json::string(edge.section)),
+                      (
+                        "fault_candidate",
+                        Json::boolean(fault_edges.contains(edge.id)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          )
+        _ => ()
+      }
+    }
+  }
+  Json::object(
+    Map([
+      ("type", Json::string("FeatureCollection")),
+      ("features", Json::array(features)),
+      (
+        "properties",
+        Json::object(
+          Map([
+            ("trace_id", Json::string(report.provenance.trace_id)),
+            ("coordinate_nodes", Json::number(coordinate_nodes.to_double())),
+            ("total_nodes", Json::number(network.nodes.length().to_double())),
+            (
+              "complete",
+              Json::boolean(coordinate_nodes == network.nodes.length()),
+            ),
+          ]),
+        ),
+      ),
+    ]),
+  ).stringify(indent=2)
+}

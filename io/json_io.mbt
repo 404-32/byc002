@@ -188,6 +188,17 @@ fn optional_number(
 }
 
 ///|
+fn optional_number_value(
+  object : Map[String, Json],
+  key : String,
+) -> Double? raise AnalysisError {
+  match object.get(key) {
+    None => None
+    Some(value) => Some(number_of(value))
+  }
+}
+
+///|
 fn parse_node_kind(value : String) -> NodeKind raise AnalysisError {
   match value {
     "source" => Source
@@ -200,14 +211,27 @@ fn parse_node_kind(value : String) -> NodeKind raise AnalysisError {
 ///|
 fn parse_node(value : Json) -> Node raise AnalysisError {
   let object = object_of(value)
-  ensure_fields(object, ["id", "kind", "label"], "network.nodes[]")
+  ensure_fields(
+    object,
+    ["id", "kind", "label", "longitude", "latitude"],
+    "network.nodes[]",
+  )
   let id = required_string(object, "id")
   require_identifier(id, "node id")
   let kind = parse_node_kind(required_string(object, "kind"))
   let label = optional_string(object, "label")
-  match label {
-    Some(value) => Node::new(id, kind, label=value)
-    None => Node::new(id, kind)
+  let longitude = optional_number_value(object, "longitude")
+  let latitude = optional_number_value(object, "latitude")
+  match (longitude, latitude) {
+    (Some(lon), Some(lat)) if lon >= -180.0 &&
+      lon <= 180.0 &&
+      lat >= -90.0 &&
+      lat <= 90.0 => Node::new(id, kind, label?, longitude=lon, latitude=lat)
+    (None, None) => Node::new(id, kind, label?)
+    _ =>
+      raise AnalysisError::InvalidInput(
+        "node '" + id + "' requires paired finite longitude/latitude in range",
+      )
   }
 }
 
@@ -334,13 +358,19 @@ fn strings_json(values : Array[String]) -> Json {
 
 ///|
 fn node_json(node : Node) -> Json {
-  Json::object(
-    Map([
-      ("id", Json::string(node.id)),
-      ("label", Json::string(node.label)),
-      ("kind", Json::string(node.kind.to_string())),
-    ]),
-  )
+  let object : Map[String, Json] = Map([
+    ("id", Json::string(node.id)),
+    ("label", Json::string(node.label)),
+    ("kind", Json::string(node.kind.to_string())),
+  ])
+  match (node.longitude, node.latitude) {
+    (Some(longitude), Some(latitude)) => {
+      object.set("longitude", Json::number(longitude))
+      object.set("latitude", Json::number(latitude))
+    }
+    _ => ()
+  }
+  Json::object(object)
 }
 
 ///|

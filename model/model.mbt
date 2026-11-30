@@ -93,15 +93,23 @@ pub(all) struct Node {
   id : String
   label : String
   kind : NodeKind
+  longitude : Double?
+  latitude : Double?
 }
 
 ///|
-pub fn Node::new(id : String, kind : NodeKind, label? : String) -> Node {
+pub fn Node::new(
+  id : String,
+  kind : NodeKind,
+  label? : String,
+  longitude? : Double,
+  latitude? : Double,
+) -> Node {
   let label = match label {
     Some(value) if value != "" => value
     _ => id
   }
-  { id, label, kind, }
+  { id, label, kind, longitude, latitude, }
 }
 
 ///|

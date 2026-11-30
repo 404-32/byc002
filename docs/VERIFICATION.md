@@ -53,7 +53,7 @@ python scripts/verify_bundle.py \
 
 The tests run on both `wasm-gc` and `js`.
 
-The `0.13.1` suite also verifies:
+The `0.13.2` suite also verifies:
 
 - immutable snapshots after caller-array mutation;
 - bounded output serialization;
@@ -142,6 +142,12 @@ CLI.
 opens `Line.service_m2`, solves the feeder, reads the resulting bus voltages,
 constructs a diagnostic input, and requires GridDiagnose to return
 `E.service_m2` and `supply_fault`.
+
+The same check records phase currents and requires the faulted service current
+to collapse while current remains live on healthy services.
+`scripts/verify_opendss_large_scale.py --nodes 600` opens line 400 in a
+generated 600-bus feeder and verifies downstream voltage collapse and
+localization to `E.L400`.
 
 ## CIM and batch adapters
 

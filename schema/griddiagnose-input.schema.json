@@ -24,7 +24,9 @@
             "properties": {
               "id": {"type": "string", "minLength": 1, "maxLength": 512},
               "label": {"type": "string", "maxLength": 512},
-              "kind": {"enum": ["source", "junction", "meter"]}
+              "kind": {"enum": ["source", "junction", "meter"]},
+              "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+              "latitude": {"type": "number", "minimum": -90, "maximum": 90}
             }
           }
         },

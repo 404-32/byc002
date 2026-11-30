@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.13.1`
+Current release: `0.13.2`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -17,10 +17,14 @@ The project started as the narrower GridLatch outage locator. Version `0.2.0`
 retains GridLatch as a compatible diagnostic module while broadening the
 project into a reusable distribution-grid diagnostic engine.
 
-Version `0.13.1` adds an immutable result snapshot, prioritized evidence
+Version `0.13.2` adds an immutable result snapshot, prioritized evidence
 acquisition, atomic JavaScript output, batch replay, HTML/CSV exports, a live
 MoonBit browser engine, a bounded CIM/RDF adapter, and OpenDSS fault-simulation
 validation.
+
+The latest loop also supports browser-local AMI upload, candidate repair and
+automatic recomputation, work cost/benefit ordering, GeoJSON, and eight-file
+ZIP bundles with SVG and schematic DXF.
 
 ![GridDiagnose multi-model demo](docs/demo-preview.png)
 
@@ -146,7 +150,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.13.1
+moon add 404-32/griddiagnose@0.13.2
 ```
 
 Import the package in `moon.pkg`:
@@ -500,6 +504,9 @@ anomaly, partially unknown topology, and a confirmed topology mismatch.
 The live MoonBit panel accepts edited unified JSON. Each ranked outage
 candidate also has an apply control: the browser simulates repair of that
 section, rebuilds the input, and reruns all models in the Worker.
+
+The same panel accepts AMI CSV files and normalizes them locally before
+submission. No uploaded telemetry is sent to a server.
 
 Browser acceptance:
 

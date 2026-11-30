@@ -208,6 +208,12 @@ jobs:
         run: >-
           python scripts/verify_opendss_diagnostic_simulation.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Run large OpenDSS fault simulation
+        run: >-
+          python scripts/verify_opendss_large_scale.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+          --nodes 600
+          --max-seconds 30
       - name: Verify CIM/RDF topology adapter
         run: >-
           python scripts/verify_cim_adapter.py

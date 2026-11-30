@@ -4,15 +4,15 @@
   "network": {
     "root": "T1",
     "nodes": [
-      {"id": "T1", "label": "配变 T1", "kind": "source"},
-      {"id": "J1", "label": "母线 J1", "kind": "junction"},
-      {"id": "J2", "label": "支路 J2", "kind": "junction"},
-      {"id": "J3", "label": "支路 J3", "kind": "junction"},
-      {"id": "M21", "label": "用户 M21", "kind": "meter"},
-      {"id": "M22", "label": "用户 M22", "kind": "meter"},
-      {"id": "M31", "label": "用户 M31", "kind": "meter"},
-      {"id": "M32", "label": "用户 M32", "kind": "meter"},
-      {"id": "M33", "label": "用户 M33", "kind": "meter"}
+      {"id": "T1", "label": "配变 T1", "kind": "source", "longitude": 121.4700, "latitude": 31.2300},
+      {"id": "J1", "label": "母线 J1", "kind": "junction", "longitude": 121.4710, "latitude": 31.2300},
+      {"id": "J2", "label": "支路 J2", "kind": "junction", "longitude": 121.4720, "latitude": 31.2305},
+      {"id": "J3", "label": "支路 J3", "kind": "junction", "longitude": 121.4720, "latitude": 31.2295},
+      {"id": "M21", "label": "用户 M21", "kind": "meter", "longitude": 121.4725, "latitude": 31.2310},
+      {"id": "M22", "label": "用户 M22", "kind": "meter", "longitude": 121.4725, "latitude": 31.2300},
+      {"id": "M31", "label": "用户 M31", "kind": "meter", "longitude": 121.4725, "latitude": 31.2290},
+      {"id": "M32", "label": "用户 M32", "kind": "meter", "longitude": 121.4730, "latitude": 31.2294},
+      {"id": "M33", "label": "用户 M33", "kind": "meter", "longitude": 121.4730, "latitude": 31.2288}
     ],
     "edges": [
       {"id": "E0", "from": "T1", "to": "J1", "section": "配变首段馈线"},

@@ -35,6 +35,8 @@ pub fn diagnostic_json_string_bounded(@analysis.DiagnosticReport, max_bytes? : I
 
 pub fn diagnostic_report_csv(@analysis.DiagnosticReport) -> String
 
+pub fn diagnostic_report_geojson(@analysis.DiagnosticReport, @model.Network) -> String
+
 pub fn diagnostic_report_html(@analysis.DiagnosticReport) -> String
 
 pub fn diagnostic_report_svg(@analysis.DiagnosticReport, @model.Network) -> String

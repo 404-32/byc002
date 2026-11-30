@@ -148,6 +148,28 @@ test "operator HTML and CSV exports contain findings and actions" {
   let svg = @griddiagnose.diagnostic_report_svg(report, invariant_network())
   assert_true(svg.contains("<svg"))
   assert_true(svg.contains("M1"))
+  let located = @griddiagnose.Network::new(
+    "T",
+    [
+      @griddiagnose.Node::new(
+        "T",
+        @griddiagnose.NodeKind::Source,
+        longitude=121.47,
+        latitude=31.23,
+      ),
+      @griddiagnose.Node::new(
+        "M1",
+        @griddiagnose.NodeKind::Meter,
+        longitude=121.471,
+        latitude=31.231,
+      ),
+    ],
+    [@griddiagnose.Edge::new("E0", "T", "M1")],
+  )
+  let geojson = @griddiagnose.diagnostic_report_geojson(report, located)
+  assert_true(geojson.contains("FeatureCollection"))
+  assert_true(geojson.contains("LineString"))
+  assert_true(geojson.contains("\"complete\": true"))
 }
 
 ///|

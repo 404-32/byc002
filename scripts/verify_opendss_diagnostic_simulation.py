@@ -24,6 +24,24 @@ def bus_voltage(bus: str) -> float:
     return max(magnitudes) if magnitudes else 0.0
 
 
+def bus_voltage_phases(bus: str) -> list[float]:
+    dss.Circuit.SetActiveBus(bus)
+    values = dss.Bus.VMagAngle()
+    phases = [float(value) for value in values[0::2]]
+    if len(phases) < 3:
+        phases.extend([0.0] * (3 - len(phases)))
+    return phases[:3]
+
+
+def load_current(name: str) -> list[float]:
+    dss.Circuit.SetActiveElement(f"Load.{name}")
+    values = dss.CktElement.CurrentsMagAng()
+    phases = [float(value) for value in values[0::2]]
+    if len(phases) < 3:
+        phases.extend([0.0] * (3 - len(phases)))
+    return phases[:3]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
@@ -38,18 +56,30 @@ def main() -> None:
     dss.Solution.Solve()
     nominal = 1.0
     normal = {bus: bus_voltage(bus) for bus in ("M1", "M2", "M3")}
+    normal_current = {
+        load: load_current(load) for load in ("m1", "m2", "m3")
+    }
     dss.Text.Command("Open Line.service_m2")
     dss.Solution.Solve()
     faulted = {bus: bus_voltage(bus) for bus in ("M1", "M2", "M3")}
+    faulted_current = {
+        load: load_current(load) for load in ("m1", "m2", "m3")
+    }
     if faulted["M2"] > nominal * 0.01:
         raise SystemExit(f"OpenDSS did not de-energize M2: {faulted}")
     if min(faulted["M1"], faulted["M3"]) < nominal * 0.5:
         raise SystemExit(f"OpenDSS unexpectedly de-energized healthy buses: {faulted}")
+    if max(faulted_current["m2"]) > 1.0e-6:
+        raise SystemExit(f"OpenDSS still reports load current at M2: {faulted_current}")
+    if min(max(faulted_current["m1"]), max(faulted_current["m3"])) <= 0.0:
+        raise SystemExit(f"OpenDSS healthy load current is missing: {faulted_current}")
 
     observations = []
     phase_readings = []
     for bus in ("M1", "M2", "M3"):
         observed = faulted[bus]
+        voltages = bus_voltage_phases(bus)
+        currents = faulted_current[bus.lower()]
         observations.append(
             {
                 "node_id": bus,
@@ -62,9 +92,12 @@ def main() -> None:
             {
                 "node_id": bus,
                 "timestamp": 100.0,
-                "a_voltage": observed if observed else 230.0 if bus != "M2" else 0.0,
-                "b_voltage": observed if observed else 230.0 if bus != "M2" else 0.0,
-                "c_voltage": observed if observed else 230.0 if bus != "M2" else 0.0,
+                "a_voltage": voltages[0],
+                "b_voltage": voltages[1],
+                "c_voltage": voltages[2],
+                "a_current": currents[0],
+                "b_current": currents[1],
+                "c_current": currents[2],
             }
         )
     document = {
@@ -105,6 +138,9 @@ def main() -> None:
                     "engine": "OpenDSSDirect",
                     "normal_voltage": normal,
                     "fault_voltage": faulted,
+                    "normal_current": normal_current,
+                    "fault_current": faulted_current,
+                    "measurement_mode": "voltage_and_current",
                     "localized_edge": faults[0]["candidate"]["edge_id"],
                     "primary_class": report["arbitration"]["primary_class"],
                 },

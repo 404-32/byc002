@@ -232,7 +232,10 @@
               "kind",
               "target_ids",
               "rationale",
-              "expected_information_gain"
+              "expected_information_gain",
+              "estimated_minutes",
+              "affected_customer_count",
+              "decision_value"
             ],
             "properties": {
               "rank": {"type": "integer", "minimum": 1, "maximum": 8},
@@ -240,6 +243,7 @@
               "kind": {
                 "enum": [
                   "verify_fault_section",
+                  "verify_restoration_sequence",
                   "restore_telemetry",
                   "inspect_unexplained_outage",
                   "collect_phase_currents",
@@ -256,6 +260,18 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "estimated_minutes": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "affected_customer_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "decision_value": {
+                "type": "number",
+                "minimum": 0
               }
             }
           }

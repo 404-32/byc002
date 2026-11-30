@@ -114,12 +114,16 @@ capability is domain-specific evidence orchestration:
 - An arbitration oracle classifies all committed contrast inputs from physical
   current, voltage, and topology evidence before comparing the CLI.
 - A normalized AMI CSV adapter is exercised end to end through the real CLI.
+- The browser imports AMI CSV locally, normalizes it, and executes the same
+  MoonBit engine without sending telemetry to a server.
 - A documented OpenDSS topology subset is checked against a low-voltage feeder
   sample and outage localization.
 - OpenDSSDirect independently compiles and solves the same feeder and agrees on
   normalized buses, line edges, load buses, and source selection.
 - An OpenDSS line-open fault simulation is converted back into GridDiagnose
   input and must localize to the opened service section.
+- Voltage and load-current evidence are both read from OpenDSS; a generated
+  600-bus feeder is faulted and localized end to end.
 - A bounded CIM/RDF terminal adapter imports an additional standard topology
   format.
 - Multi-fault decomposition includes compatible greedy and marginal set-cover
@@ -131,6 +135,8 @@ capability is domain-specific evidence orchestration:
 - CLI output uses staged no-overwrite JavaScript publication, stale-stage
   recovery, HTML/CSV exports, output-size enforcement, and stable structured
   errors and exit codes.
+- Candidate repair, automatic recomputation, action work cost, affected-customer
+  scope, restoration order, SVG/GeoJSON, and complete ZIP bundles are verified.
 - Batch replay isolates malformed jobs and binds its manifest digest.
 - Playwright tests cover the interactive scenes, diagnosis and restoration
   rendering, candidate switching, JSON download, a Worker-backed live MoonBit

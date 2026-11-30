@@ -98,10 +98,11 @@ pub using @io {
   diagnostic_report_html,
   diagnostic_report_csv,
   diagnostic_report_svg,
+  diagnostic_report_geojson,
 }
 
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.13.1"
+  "0.13.2"
 }

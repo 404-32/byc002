@@ -106,8 +106,10 @@ pub(all) struct Node {
   id : String
   label : String
   kind : NodeKind
+  longitude : Double?
+  latitude : Double?
 }
-pub fn Node::new(String, NodeKind, label? : String) -> Self
+pub fn Node::new(String, NodeKind, label? : String, longitude? : Double, latitude? : Double) -> Self
 
 pub(all) enum NodeKind {
   Source

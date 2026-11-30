@@ -148,6 +148,14 @@ button { font: inherit; }
   gap: 8px;
   margin-top: 8px;
 }
+.ami-import {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.ami-import input { max-width: 100%; }
 #engine-status {
   color: var(--muted);
   font-size: 10px;

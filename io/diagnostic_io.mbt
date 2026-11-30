@@ -487,6 +487,12 @@ fn inspection_action_json(action : InspectionAction) -> Json {
         "expected_information_gain",
         Json::number(action.expected_information_gain),
       ),
+      ("estimated_minutes", Json::number(action.estimated_minutes)),
+      (
+        "affected_customer_count",
+        Json::number(action.affected_customer_count.to_double()),
+      ),
+      ("decision_value", Json::number(action.decision_value)),
     ]),
   )
 }

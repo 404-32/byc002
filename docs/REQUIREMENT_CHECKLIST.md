@@ -154,6 +154,7 @@ python scripts/evaluate_arbitration_calibration.py --bin _build/js/release/build
 python scripts/verify_ami_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_diagnostic_simulation.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_opendss_large_scale.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --nodes 600
 python scripts/verify_cli_concurrency.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_cim_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_batch_run.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js

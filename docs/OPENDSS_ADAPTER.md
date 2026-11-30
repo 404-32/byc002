@@ -56,6 +56,12 @@ OpenDSS solver. It takes baseline bus voltages, opens `Line.service_m2`, solves
 again, converts the simulated meter voltages into the GridDiagnose contract,
 and verifies both the fault section and `supply_fault` classification.
 
+The simulation includes voltage and load current. At the opened service, M2
+voltage and all phase currents collapse while M1/M3 evidence remains live.
+`scripts/verify_opendss_large_scale.py` repeats the method on a generated
+600-bus feeder, opening line 400 and requiring downstream voltage collapse,
+upstream voltage retention, and localization to `E.L400`.
+
 ## Third-party engine interoperability
 
 CI installs `opendssdirect.py==0.9.4`, compiles and solves the sample with the

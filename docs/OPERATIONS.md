@@ -1,6 +1,6 @@
 # Operations workflow
 
-GridDiagnose `0.13.1` closes the loop from an immutable diagnostic snapshot to
+GridDiagnose `0.13.2` closes the loop from an immutable diagnostic snapshot to
 an operator action, batch replay, and auditable export.
 
 ## Trusted result path
@@ -33,6 +33,13 @@ evidence to acquire, for example:
 `expected_information_gain` is a deterministic triage score, not a statistical
 guarantee. It orders human work; it does not authorize switching.
 
+Each action also carries `estimated_minutes` and a
+`decision_value = expected_information_gain / estimated_minutes`. Candidate
+section actions remain separate so operators can compare affected-customer
+scope, travel/work cost, and evidence gain. A
+`verify_restoration_sequence` action places blind meters first, followed by the
+remaining affected meters in candidate order.
+
 ## Exports
 
 The `diagnose` command supports:
@@ -43,11 +50,14 @@ griddiagnose diagnose input.json --format text
 griddiagnose diagnose input.json --format html --out report.html
 griddiagnose diagnose input.json --format csv --out findings.csv
 griddiagnose diagnose input.json --format svg --out topology.svg
+griddiagnose diagnose input.json --format geojson --out topology.geojson
 ```
 
 HTML is a self-contained operator report. CSV contains normalized finding and
 action rows for spreadsheet or SIEM ingestion. SVG is a deterministic
-schematic topology, not a geographic layout.
+schematic topology, not a geographic layout. GeoJSON uses paired node
+`longitude`/`latitude` fields and reports omitted unlocated nodes in top-level
+metadata.
 
 ## Candidate apply and recompute
 
@@ -72,9 +82,10 @@ python scripts/export_bundle.py input.json \
   --out diagnosis.zip
 ```
 
-The ZIP contains the original input, JSON, HTML, CSV, SVG, schematic DXF and a
-manifest binding every file's byte count and SHA-256. The DXF uses deterministic
-schematic coordinates and is not a geographic or as-built CAD model.
+The ZIP contains the original input, JSON, HTML, CSV, SVG, GeoJSON, schematic
+DXF and a manifest binding every file's byte count and SHA-256. The DXF uses
+deterministic schematic coordinates and is not a geographic or as-built CAD
+model.
 
 ## Atomic delivery
 
@@ -130,3 +141,6 @@ confirms that GridDiagnose localizes the opened section.
 Worker accepts edited unified JSON and returns a full report. The static
 scenario bundle remains as a fast demonstration, but it is no longer the only
 browser calculation path.
+
+An AMI CSV can be parsed and normalized in the browser and submitted directly
+to the same Worker. Uploaded telemetry is not sent to a server.

@@ -72,3 +72,28 @@ test("browser worker executes the MoonBit engine on edited input", async ({ page
   });
   await expect(page.locator("#scenario-name")).toContainText("已应用候选");
 });
+
+test("AMI CSV upload is normalized and executed locally", async ({ page }) => {
+  await page.goto("/#combined");
+  await page.locator(".engine-panel summary").click();
+  await expect(page.locator("#engine-status")).toContainText("MoonBit", {
+    timeout: 15_000,
+  });
+  const csv = [
+    "node_id,timestamp,state,a_voltage,b_voltage,c_voltage,a_current,b_current,c_current",
+    "M21,520,energized,230,229,230,4,4,4",
+    "M31,520,outage,230,230,0,3,3,0",
+  ].join("\n");
+  await page.locator("#ami-file").setInputFiles({
+    name: "ami.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv, "utf8"),
+  });
+  await page.locator("#import-ami").click();
+  await expect(page.locator("#engine-status")).toContainText("计算完成", {
+    timeout: 15_000,
+  });
+  const input = JSON.parse(await page.locator("#engine-input").inputValue());
+  expect(input.observations).toHaveLength(2);
+  expect(input.phase_readings).toHaveLength(2);
+});

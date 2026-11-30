@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.13.1
+moon add 404-32/griddiagnose@0.13.2
 ```
 
 Consumer `moon.pkg`:
@@ -137,7 +137,12 @@ Current limits:
 | `diagnostic_report_html` | Produce a self-contained operator report |
 | `diagnostic_report_csv` | Produce normalized finding/action rows |
 | `diagnostic_report_svg` | Render a schematic topology and fault graph |
+| `diagnostic_report_geojson` | Export located nodes and sections as GeoJSON |
 | `apply_candidate_repair` | Build a counterfactual repaired input |
+
+Network nodes may provide paired `longitude` and `latitude` values in the
+documented WGS84 range. GeoJSON omission of unlocated nodes is reported in its
+top-level metadata.
 | `infer_faults` | Rank outage candidates for one snapshot with bounded Top-N output |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
 | `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
@@ -166,7 +171,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.13.1"
+  "version": "0.13.2"
 }
 ```
 

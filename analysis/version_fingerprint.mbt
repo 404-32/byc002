@@ -1,5 +1,5 @@
 ///|
-let engine_version : String = "0.13.1"
+let engine_version : String = "0.13.2"
 
 ///|
 pub let input_limit_bytes : Int32 = 2_097_152

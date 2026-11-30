@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.2 - 2026-11-30
+
+- Added browser-local AMI CSV import and automatic Worker execution.
+- Added action work-cost, affected-customer, information-gain and benefit/cost
+  fields plus restoration check ordering.
+- Added GIS-oriented GeoJSON export and included it in the reproducible ZIP
+  bundle.
+- Added OpenDSS voltage/current joint evidence and a 600-bus fault replay.
+
 ## 0.13.1 - 2026-11-30
 
 - Added candidate-repair application that creates a counterfactual repaired

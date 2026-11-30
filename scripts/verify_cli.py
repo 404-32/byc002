@@ -116,6 +116,23 @@ def main() -> None:
             "SVG report export is invalid",
         )
 
+        geojson_path = temp_root / "diagnosis.geojson"
+        geojson = run(
+            args.node,
+            cli,
+            "diagnose",
+            "examples/griddiagnose_multimodel.json",
+            "--format",
+            "geojson",
+            "--out",
+            str(geojson_path),
+        )
+        require(geojson.returncode == 0, geojson.stderr.strip())
+        require(
+            '"FeatureCollection"' in geojson_path.read_text(encoding="utf-8"),
+            "GeoJSON report export is invalid",
+        )
+
         conflict = run(
             args.node,
             cli,

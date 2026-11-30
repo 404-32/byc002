@@ -50,6 +50,7 @@ def main() -> None:
                 "report.html",
                 "findings.csv",
                 "topology.svg",
+                "topology.geojson",
                 "topology.dxf",
                 "manifest.json",
             }
@@ -64,7 +65,9 @@ def main() -> None:
                 raise SystemExit("DXF bundle entry is invalid")
             if b"<svg" not in archive.read("topology.svg"):
                 raise SystemExit("SVG bundle entry is invalid")
-        print(json.dumps({"entries": 7, "trace_id": manifest["trace_id"]}, indent=2))
+            if b"FeatureCollection" not in archive.read("topology.geojson"):
+                raise SystemExit("GeoJSON bundle entry is invalid")
+        print(json.dumps({"entries": 8, "trace_id": manifest["trace_id"]}, indent=2))
 
 
 if __name__ == "__main__":
