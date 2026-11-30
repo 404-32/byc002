@@ -74,6 +74,14 @@ pub struct DiagnosticProvenance {
   engine_version : String
   multi_fault_strategy : MultiFaultStrategy
   input_limit_bytes : Int32
+  input_sha256 : String
+  config_sha256 : String
+  trace_id : String
+}
+
+///|
+fn sha256_hex(value : String) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(@utf8.encode(value)))
 }
 
 ///|
@@ -148,12 +156,14 @@ pub fn run_diagnostic(
               network,
               input.outage_observations,
               input.analysis_time,
+              max_faults=10,
             )
           SetCover =>
             infer_multiple_faults_set_cover(
               network,
               input.outage_observations,
               input.analysis_time,
+              max_faults=10,
             )
         },
       ) catch {
@@ -214,6 +224,16 @@ pub fn run_diagnostic(
       warning_count + 1
     _ => warning_count
   }
+  let input_sha256 = sha256_hex(diagnostic_input_to_json(input).stringify())
+  let config_text = "contract=griddiagnose.diagnosis.v1;" +
+    "schema=griddiagnose.input.v1;" +
+    "engine=" +
+    version() +
+    ";strategy=" +
+    strategy.to_string() +
+    ";input_limit=" +
+    input_limit_bytes.to_string()
+  let config_sha256 = sha256_hex(config_text)
   {
     version: version(),
     analysis_time: input.analysis_time,
@@ -232,6 +252,9 @@ pub fn run_diagnostic(
       engine_version: version(),
       multi_fault_strategy: strategy,
       input_limit_bytes,
+      input_sha256,
+      config_sha256,
+      trace_id: "gd-" + input_sha256[:16].to_owned(),
     },
   }
 }

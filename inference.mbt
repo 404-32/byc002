@@ -15,8 +15,12 @@ fn latest_observations(
 ) -> (Array[Observation], Array[String]) {
   let latest : Map[String, Observation] = Map([])
   let warnings : Array[String] = []
+  let node_index : Map[String, Bool] = Map([])
+  for node in network.nodes {
+    node_index.set(node.id, true)
+  }
   for observation in observations {
-    match network.find_node(observation.node_id) {
+    match node_index.get(observation.node_id) {
       Some(_) => {
         let normalized = observation
         if normalized.confidence < 0.0 || normalized.confidence > 1.0 {
@@ -70,35 +74,24 @@ fn observation_weight(
 }
 
 ///|
-fn make_plans(network : Network, tree : Tree) -> Array[CandidatePlan] {
-  let plans : Array[CandidatePlan] = []
-  // A source-level outage explains loss of the complete feeder.
-  let source_mask : Array[Bool] = Array::make(network.nodes.length(), true)
-  plans.push({
-    edge_id: "SOURCE",
-    fault_node_id: network.root_id,
-    section: "Transformer / feeder",
-    mask: source_mask,
-    affected_meters: all_meter_ids(network),
-  })
-  for node in tree.order {
-    if node == tree.root {
-      continue
+fn plan_for_node(network : Network, tree : Tree, node : Int32) -> CandidatePlan {
+  if node == tree.root {
+    return {
+      edge_id: "SOURCE",
+      fault_node_id: network.root_id,
+      section: "Transformer / feeder",
+      mask: Array::make(network.nodes.length(), true),
+      affected_meters: all_meter_ids(network),
     }
-    let edge_index = tree.parent_edge[node]
-    if edge_index < 0 {
-      continue
-    }
-    let edge = network.edges[edge_index]
-    plans.push({
-      edge_id: edge.id,
-      fault_node_id: network.nodes[node].id,
-      section: edge.section,
-      mask: downstream_mask(tree, node),
-      affected_meters: downstream_meter_ids(network, tree, node),
-    })
   }
-  plans
+  let edge = network.edges[tree.parent_edge[node]]
+  {
+    edge_id: edge.id,
+    fault_node_id: network.nodes[node].id,
+    section: edge.section,
+    mask: downstream_mask(tree, node),
+    affected_meters: downstream_meter_ids(network, tree, node),
+  }
 }
 
 ///|
@@ -177,6 +170,7 @@ pub fn infer_faults(
   observations : Array[Observation],
   analysis_time : Double,
   policy? : InferencePolicy,
+  max_candidates? : Int32,
 ) -> InferenceResult raise AnalysisError {
   let tree = match build_tree(network) {
     Ok(tree) => tree
@@ -195,15 +189,67 @@ pub fn infer_faults(
     Some(value) => value
     None => InferencePolicy::default()
   }
-  let plans = make_plans(network, tree)
-  let candidates : Array[Candidate] = []
-  for plan in plans {
-    candidates.push(score_plan(plan, network, effective, analysis_time, policy))
+  let node_index : Map[String, Int32] = Map([])
+  for index in 0..<network.nodes.length() {
+    node_index.set(network.nodes[index].id, index)
   }
-  candidates.sort_by(fn(left, right) {
-    let score_order = if left.raw_score > right.raw_score {
+  let subtree_delta : Array[Double] = Array::make(tree.node_count(), 0.0)
+  let subtree_meters : Array[Int32] = Array::make(tree.node_count(), 0)
+  for index in 0..<network.nodes.length() {
+    if network.nodes[index].kind is Meter {
+      subtree_meters[index] = 1
+    }
+  }
+  let mut base_score = 0.0
+  for observation in effective {
+    let index = match node_index.get(observation.node_id) {
+      Some(value) => value
+      None => continue
+    }
+    let weight = observation_weight(
+      observation,
+      analysis_time,
+      policy.half_life_sec,
+    )
+    match observation.state {
+      Unknown => ()
+      Outage => {
+        base_score -= policy.outage_penalty * weight
+        subtree_delta[index] += (1.0 + policy.outage_penalty) * weight
+      }
+      Energized => {
+        base_score += weight
+        subtree_delta[index] -= (1.0 + policy.powered_penalty) * weight
+      }
+    }
+  }
+  let mut reverse = tree.node_count()
+  while reverse > 0 {
+    reverse -= 1
+    let node = tree.order[reverse]
+    let parent = tree.parent[node]
+    if parent >= 0 {
+      subtree_delta[parent] += subtree_delta[node]
+      subtree_meters[parent] += subtree_meters[node]
+    }
+  }
+  let ranked : Array[(Double, Int32, String)] = []
+  for node in tree.order {
+    let edge_id = if node == tree.root {
+      "SOURCE"
+    } else {
+      network.edges[tree.parent_edge[node]].id
+    }
+    let raw_score = base_score +
+      subtree_delta[node] -
+      policy.structural_prior * @math.ln(1.0 + subtree_meters[node].to_double()) -
+      (if node == tree.root { 0.35 } else { 0.0 })
+    ranked.push((raw_score, node, edge_id))
+  }
+  ranked.sort_by(fn(left, right) {
+    let score_order = if left.0 > right.0 {
       -1
-    } else if left.raw_score < right.raw_score {
+    } else if left.0 < right.0 {
       1
     } else {
       0
@@ -211,20 +257,46 @@ pub fn infer_faults(
     if score_order != 0 {
       score_order
     } else {
-      left.edge_id.compare(right.edge_id)
+      left.2.compare(right.2)
     }
   })
-  let mut max_score = candidates[0].raw_score
+  let candidate_limit = match max_candidates {
+    Some(value) if value > 0 => value
+    _ => 1_000
+  }
+  if ranked.length() > candidate_limit {
+    warnings.push(
+      "candidate output truncated from " +
+      ranked.length().to_string() +
+      " to " +
+      candidate_limit.to_string(),
+    )
+  }
+  let candidates : Array[Candidate] = []
+  let limited : Array[Candidate] = []
+  let kept_count = if ranked.length() < candidate_limit {
+    ranked.length()
+  } else {
+    candidate_limit
+  }
+  for index in 0..<kept_count {
+    let plan = plan_for_node(network, tree, ranked[index].1)
+    candidates.push(score_plan(plan, network, effective, analysis_time, policy))
+  }
   for candidate in candidates {
+    limited.push(candidate)
+  }
+  let mut max_score = limited[0].raw_score
+  for candidate in limited {
     if candidate.raw_score > max_score {
       max_score = candidate.raw_score
     }
   }
   let mut normalizer = 0.0
-  for candidate in candidates {
+  for candidate in limited {
     normalizer += @math.exp(candidate.raw_score - max_score)
   }
-  for candidate in candidates {
+  for candidate in limited {
     candidate.confidence = if normalizer > 0.0 {
       @math.exp(candidate.raw_score - max_score) / normalizer
     } else {
@@ -233,7 +305,7 @@ pub fn infer_faults(
   }
   {
     analysis_time,
-    candidates,
+    candidates: limited,
     used_observation_count: effective.length(),
     warnings,
   }

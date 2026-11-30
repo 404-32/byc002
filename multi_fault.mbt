@@ -62,7 +62,12 @@ pub fn infer_multiple_faults(
   let mut iterations = 0
   while iterations < limit {
     iterations += 1
-    let result = infer_faults(network, working, analysis_time)
+    let result = infer_faults(
+      network,
+      working,
+      analysis_time,
+      max_candidates=50,
+    )
     for warning in result.warnings {
       if !warnings.contains(warning) {
         warnings.push(warning)
@@ -221,7 +226,12 @@ pub fn infer_multiple_faults_set_cover(
     // independent faults can have low probability mass before masking.
     _ => 0.0
   }
-  let result = infer_faults(network, observations, analysis_time)
+  let result = infer_faults(
+    network,
+    observations,
+    analysis_time,
+    max_candidates=50,
+  )
   let target = latest_outage_meter_ids(observations)
   let candidates = result.candidates.copy()
   let selected : Array[String] = []

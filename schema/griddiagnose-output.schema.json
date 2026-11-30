@@ -220,14 +220,20 @@
         "input_schema",
         "engine_version",
         "multi_fault_strategy",
-        "input_limit_bytes"
+        "input_limit_bytes",
+        "input_sha256",
+        "config_sha256",
+        "trace_id"
       ],
       "properties": {
         "contract_version": {"const": "griddiagnose.diagnosis.v1"},
         "input_schema": {"const": "griddiagnose.input.v1"},
         "engine_version": {"type": "string"},
         "multi_fault_strategy": {"enum": ["greedy", "set-cover"]},
-        "input_limit_bytes": {"type": "integer", "minimum": 1}
+        "input_limit_bytes": {"type": "integer", "minimum": 1},
+        "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "trace_id": {"type": "string", "pattern": "^gd-[0-9a-f]{16}$"}
       }
     },
     "topology": {

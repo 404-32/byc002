@@ -58,19 +58,16 @@ pub fn build_tree(network : Network) -> Result[Tree, TopologyError] {
   if n == 0 {
     return fail_topology(EmptyNetwork)
   }
-  // Node identifiers must be unique.
-  let mut i = 0
-  while i < n {
-    let mut j = i + 1
-    while j < n {
-      if network.nodes[i].id == network.nodes[j].id {
-        return fail_topology(DuplicateNodeId(network.nodes[i].id))
-      }
-      j += 1
+  // Index node identifiers once so topology construction stays near-linear.
+  let node_index : Map[String, Int32] = Map([])
+  for index in 0..<n {
+    let id = network.nodes[index].id
+    if node_index.contains(id) {
+      return fail_topology(DuplicateNodeId(id))
     }
-    i += 1
+    node_index.set(id, index)
   }
-  let root = match network.find_node(network.root_id) {
+  let root = match node_index.get(network.root_id) {
     Some(index) => index
     None => return fail_topology(RootNotFound(network.root_id))
   }
@@ -90,11 +87,11 @@ pub fn build_tree(network : Network) -> Result[Tree, TopologyError] {
       return fail_topology(DuplicateEdgeId(edge.id))
     }
     seen_edge_ids.set(edge.id, true)
-    let from = match network.find_node(edge.from_id) {
+    let from = match node_index.get(edge.from_id) {
       Some(index) => index
       None => return fail_topology(UnknownEndpoint(edge.from_id))
     }
-    let to = match network.find_node(edge.to_id) {
+    let to = match node_index.get(edge.to_id) {
       Some(index) => index
       None => return fail_topology(UnknownEndpoint(edge.to_id))
     }

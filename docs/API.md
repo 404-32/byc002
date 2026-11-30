@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.9.0
+moon add 404-32/griddiagnose@0.10.0
 ```
 
 Consumer `moon.pkg`:
@@ -98,7 +98,7 @@ Current limits:
 | `run_diagnostic` | Run all models with optional greedy/set-cover strategy |
 | `diagnostic_to_json` | Convert a report to a JSON value |
 | `diagnostic_json_string` | Serialize a report with indentation |
-| `infer_faults` | Rank outage candidates for one snapshot |
+| `infer_faults` | Rank outage candidates for one snapshot with bounded Top-N output |
 | `infer_multiple_faults` | Decompose multiple outage hypotheses |
 | `infer_multiple_faults_set_cover` | Decompose via marginal-precision set cover |
 | `verify_restoration` | Compare expected and observed restoration |
@@ -122,7 +122,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.9.0"
+  "version": "0.10.0"
 }
 ```
 
@@ -136,7 +136,8 @@ contract, evidence contributions, independent evidence sources, conflicts,
 decision margin, and explicit undetermined reasons.
 
 `provenance` records the output contract, input schema, engine version,
-multi-fault strategy, and input-size limit used for that report.
+multi-fault strategy, input-size limit, canonical input SHA-256, configuration
+SHA-256, and a deterministic `gd-...` incident trace ID.
 
 ## Errors
 

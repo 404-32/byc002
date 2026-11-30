@@ -179,6 +179,13 @@ jobs:
         run: >-
           python scripts/verify_multifault_strategies.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Run near-limit input stress test
+        run: >-
+          python scripts/stress_large_input.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+          --nodes 3000
+          --samples 5000
+          --max-seconds 15
       - name: Upload benchmark report
         uses: actions/upload-artifact@v5
         with:

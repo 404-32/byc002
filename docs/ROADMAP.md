@@ -4,7 +4,7 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
-## Completed in 0.9.0
+## Completed in 0.10.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
 - Duplicate-key and unknown-field rejection.
@@ -28,6 +28,8 @@ existing labels are reliable.
 - OpenDSSDirect third-party engine interoperability.
 - 24-case multi-fault strategy comparison.
 - Arbitration accuracy and confidence calibration reporting.
+- Canonical input/configuration hashes and deterministic trace IDs.
+- Near-linear Top-N outage ranking and a 3,000-node stress gate.
 
 ## Next: contract and integration
 
@@ -54,8 +56,7 @@ existing labels are reliable.
 
 1. Add generated time-series property tests.
 2. Add malformed/truncated JSON and resource-boundary tests.
-3. Add a larger synthetic scale test for gateway deployment.
-4. Add input-content digests to report provenance.
+3. Add multi-host benchmark runs for gateway sizing.
 
 ## Explicit non-goals
 

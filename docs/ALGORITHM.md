@@ -120,9 +120,11 @@ The function does not equate missing telemetry with restoration.
 
 ## Complexity and limits
 
-For `N` nodes, `N - 1` edges, and `K` observations, the current implementation
-costs `O(N * (N + K))` plus `O(N log N)` sorting. It targets tens to hundreds of
-low-voltage nodes.
+For `N` nodes, `N - 1` edges, and `K` observations, ranking uses a postorder
+tree aggregation and costs `O(N + K)` plus `O(N log N)` sorting. Detailed
+supporting/contradicting evidence is materialized only for the bounded Top-N
+candidate output. The 3,000-node/5,000-sample stress fixture completes in under
+one second on the current JavaScript benchmark host.
 
 The current boundary is explicit: outage localization requires a rooted tree;
 multi-fault decomposition is greedy; phase and quality diagnostics use
@@ -132,9 +134,10 @@ models when outage localization is unavailable.
 
 ## Multi-fault decomposition
 
-The single-fault ranking is reused as one stage of a greedy decomposition.
-After selecting a hypothesis, observations in its affected subtree are masked
-as unknown. The next stage must explain evidence that remains unexplained.
+The single-fault ranking feeds two strategies. Greedy masks an accepted subtree
+and reruns ranking. Marginal set-cover keeps the complete incident ranking and
+selects the candidate with the highest newly covered fraction of its affected
+set, then masks the covered meters.
 
 Stage confidence is normalized within each stage. It is not treated as a joint
 probability across all faults.

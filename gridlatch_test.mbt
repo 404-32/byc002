@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.9.0")
+  assert_eq(@griddiagnose.version(), "0.10.0")
 }
 
 ///|
@@ -152,6 +152,25 @@ test "candidate probabilities form a normalized distribution" {
     sum += candidate.confidence
   }
   assert_true(sum > 0.999 && sum < 1.001)
+}
+
+///|
+test "candidate output is bounded with a truncation warning" {
+  let result = @griddiagnose.infer_faults(
+    sample_network(),
+    [
+      obs("M1", @griddiagnose.Outage, 100.0),
+      obs("M2", @griddiagnose.Energized, 100.0),
+      obs("M3", @griddiagnose.Energized, 100.0),
+      obs("M4", @griddiagnose.Outage, 100.0),
+    ],
+    100.0,
+    max_candidates=2,
+  )
+  assert_eq(result.candidates.length(), 2)
+  assert_true(
+    result.warnings.contains("candidate output truncated from 10 to 2"),
+  )
 }
 
 ///|
@@ -521,10 +540,13 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.9.0")
+  assert_eq(report.version, "0.10.0")
   assert_eq(report.provenance.input_schema, "griddiagnose.input.v1")
-  assert_eq(report.provenance.engine_version, "0.9.0")
+  assert_eq(report.provenance.engine_version, "0.10.0")
   assert_eq(report.provenance.multi_fault_strategy.to_string(), "greedy")
+  assert_eq(report.provenance.input_sha256.length(), 64)
+  assert_eq(report.provenance.config_sha256.length(), 64)
+  assert_true(report.provenance.trace_id.has_prefix("gd-"))
   assert_true(
     @griddiagnose.diagnostic_json_string(report).contains(
       "\"schema\": \"griddiagnose.diagnosis.v1\"",

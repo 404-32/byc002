@@ -128,9 +128,10 @@ python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The case contains two independent fault components and energized meters on both
-branches. Greedy and set-cover must cover both components with no residual
-outage evidence.
+The suite generates 24 deterministic two-component incidents across nine
+left/right fault combinations, with dropout, unknown states, low confidence,
+and occasional false reports. It reports mean component coverage, exact
+component recovery, and mean fault count for both strategies.
 
 ## Arbitration calibration
 
@@ -160,6 +161,18 @@ python scripts/check_coverage.py --minimum 75
 ```
 
 CI fails when core line coverage falls below 75%.
+
+## Near-limit input stress test
+
+```bash
+python scripts/stress_large_input.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --nodes 3000 --samples 5000 --max-seconds 15
+```
+
+The case builds a 3,000-node radial tree, 1,500 meter observations, and eight
+voltage series below the 2 MiB contract limit. Current local processing time is
+approximately 0.6 seconds.
 
 ## Browser acceptance
 
@@ -196,7 +209,8 @@ GitHub Actions checks `wasm-gc` and `js` on Ubuntu and Windows, validates the
 generated `.mbti`, runs the public SDK example, builds and smoke-tests Native on
 Ubuntu, verifies CLI output contracts, and executes the complete benchmark,
 graph oracle, phase oracle, arbitration oracle, AMI adapter, and Playwright
-browser suites.
+browser suites. A separate Linux job installs OpenDSSDirect and verifies the
+adapter against the actual OpenDSS engine.
 
 ## Limitations
 

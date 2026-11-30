@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 - 2026-11-30
+
+- Added canonical input and configuration SHA-256 fingerprints plus deterministic
+  incident trace IDs to report provenance.
+- Replaced quadratic all-candidate evidence expansion with postorder tree
+  aggregation and bounded Top-N materialization.
+- Added a 3,000-node/5,000-sample stress gate; local runtime dropped to about
+  0.6 seconds.
+
 ## 0.9.0 - 2026-11-30
 
 - Added OpenDSSDirect engine interoperability for normalized buses, lines,
@@ -20,8 +29,6 @@
   compatible greedy baseline, with deterministic strategy comparison.
 - Added deterministic generated-network property tests and a 75% core coverage
   gate.
-- Added report provenance for contract, input schema, engine version,
-  multi-fault strategy, and resource limit.
 - Added a manual GitHub Pages deployment workflow for the browser-tested demo.
 
 ## 0.7.0 - 2026-11-30

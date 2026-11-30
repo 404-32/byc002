@@ -20,6 +20,8 @@ pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Doub
 
 pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double) -> TelemetryReport
 
+pub fn diagnostic_input_to_json(DiagnosticInput) -> @json.Json
+
 pub fn diagnostic_json_string(DiagnosticReport) -> String
 
 pub fn diagnostic_to_json(DiagnosticReport) -> @json.Json
@@ -30,7 +32,7 @@ pub fn downstream_meter_ids(Network, Tree, Int32) -> Array[String]
 
 pub fn fault_node_for_edge(Network, Tree, String) -> Int32?
 
-pub fn infer_faults(Network, Array[Observation], Double, policy? : InferencePolicy) -> InferenceResult raise AnalysisError
+pub fn infer_faults(Network, Array[Observation], Double, policy? : InferencePolicy, max_candidates? : Int32) -> InferenceResult raise AnalysisError
 
 pub fn infer_multiple_faults(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
 
@@ -132,6 +134,9 @@ pub struct DiagnosticProvenance {
   engine_version : String
   multi_fault_strategy : MultiFaultStrategy
   input_limit_bytes : Int32
+  input_sha256 : String
+  config_sha256 : String
+  trace_id : String
 }
 
 pub struct DiagnosticReport {

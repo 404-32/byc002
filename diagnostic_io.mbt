@@ -229,6 +229,111 @@ pub fn parse_diagnostic_input(
 }
 
 ///|
+fn phase_reading_json(reading : PhaseReading) -> Json {
+  Json::object(
+    Map([
+      ("node_id", Json::string(reading.node_id)),
+      ("timestamp", Json::number(reading.timestamp)),
+      ("a_voltage", Json::number(reading.a_voltage)),
+      ("b_voltage", Json::number(reading.b_voltage)),
+      ("c_voltage", Json::number(reading.c_voltage)),
+      ("a_current", Json::number(reading.a_current)),
+      ("b_current", Json::number(reading.b_current)),
+      ("c_current", Json::number(reading.c_current)),
+    ]),
+  )
+}
+
+///|
+fn voltage_series_json(series : VoltageSeries) -> Json {
+  Json::object(
+    Map([
+      ("node_id", Json::string(series.node_id)),
+      ("source_id", Json::string(series.source_id)),
+      ("phase", Json::string(series.phase)),
+      ("nominal_voltage", Json::number(series.nominal_voltage)),
+      (
+        "samples",
+        Json::array(
+          series.samples.map(fn(point) {
+            Json::object(
+              Map([
+                ("timestamp", Json::number(point.timestamp)),
+                ("voltage", Json::number(point.voltage)),
+              ]),
+            )
+          }),
+        ),
+      ),
+    ]),
+  )
+}
+
+///|
+fn telemetry_series_json(series : TelemetrySeries) -> Json {
+  Json::object(
+    Map([
+      ("node_id", Json::string(series.node_id)),
+      (
+        "samples",
+        Json::array(
+          series.samples.map(fn(point) {
+            Json::object(
+              Map([
+                ("timestamp", Json::number(point.timestamp)),
+                ("value", Json::number(point.value)),
+              ]),
+            )
+          }),
+        ),
+      ),
+    ]),
+  )
+}
+
+///|
+fn topology_link_json(link : TopologyLinkObservation) -> Json {
+  Json::object(
+    Map([
+      ("node_id", Json::string(link.node_id)),
+      ("declared_parent", Json::string(link.declared_parent_id)),
+      ("observed_parent", Json::string(link.observed_parent_id)),
+    ]),
+  )
+}
+
+///|
+pub fn diagnostic_input_to_json(input : DiagnosticInput) -> Json {
+  let object : Map[String, Json] = Map([
+    ("schema", Json::string(input_schema)),
+    ("analysis_time", Json::number(input.analysis_time)),
+    ("observations", observations_to_json(input.outage_observations)),
+    (
+      "phase_readings",
+      Json::array(input.phase_readings.map(phase_reading_json)),
+    ),
+    (
+      "voltage_series",
+      Json::array(input.voltage_series.map(voltage_series_json)),
+    ),
+    (
+      "telemetry_series",
+      Json::array(input.telemetry_series.map(telemetry_series_json)),
+    ),
+    (
+      "topology_links",
+      Json::array(input.topology_links.map(topology_link_json)),
+    ),
+    ("unknown_topology_edge_ids", strings_json(input.unknown_topology_edge_ids)),
+  ])
+  match input.network {
+    Some(network) => object.set("network", network_to_json(network))
+    None => ()
+  }
+  Json::object(object)
+}
+
+///|
 fn phase_finding_json(finding : PhaseFinding) -> Json {
   Json::object(
     Map([
@@ -359,6 +464,9 @@ fn provenance_json(provenance : DiagnosticProvenance) -> Json {
         "input_limit_bytes",
         Json::number(provenance.input_limit_bytes.to_double()),
       ),
+      ("input_sha256", Json::string(provenance.input_sha256)),
+      ("config_sha256", Json::string(provenance.config_sha256)),
+      ("trace_id", Json::string(provenance.trace_id)),
     ]),
   )
 }
