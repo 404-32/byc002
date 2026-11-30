@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "404-32/griddiagnose/io"
+
+import {
+  "404-32/griddiagnose/analysis",
+  "404-32/griddiagnose/model",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn diagnostic_input_to_json(@analysis.DiagnosticInput) -> @json.Json
+
+pub fn diagnostic_json_string(@analysis.DiagnosticReport) -> String
+
+pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
+
+pub fn network_to_json(@model.Network) -> @json.Json
+
+pub fn observations_to_json(Array[@model.Observation]) -> @json.Json
+
+pub fn parse_diagnostic_input(String) -> @analysis.DiagnosticInput raise @model.AnalysisError
+
+pub fn parse_input(String) -> InputDocument raise @model.AnalysisError
+
+pub fn restore_json_string(@model.RestoreReport) -> String
+
+pub fn restore_to_json(@model.RestoreReport) -> @json.Json
+
+pub fn result_json_string(@model.InferenceResult) -> String
+
+pub fn result_to_json(@model.InferenceResult) -> @json.Json
+
+// Errors
+
+// Types and methods
+pub struct InputDocument {
+  network : @model.Network
+  observations : Array[@model.Observation]
+  analysis_time : Double
+  confirmed_fault_edge_id : String?
+}
+
+// Type aliases
+
+// Traits

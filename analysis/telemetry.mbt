@@ -1,5 +1,5 @@
 ///|
-pub struct TelemetryPoint {
+pub(all) struct TelemetryPoint {
   timestamp : Double
   value : Double
 }
@@ -13,7 +13,7 @@ pub fn TelemetryPoint::new(
 }
 
 ///|
-pub struct TelemetrySeries {
+pub(all) struct TelemetrySeries {
   node_id : String
   samples : Array[TelemetryPoint]
 }
@@ -27,7 +27,7 @@ pub fn TelemetrySeries::new(
 }
 
 ///|
-pub struct TopologyLinkObservation {
+pub(all) struct TopologyLinkObservation {
   node_id : String
   declared_parent_id : String
   observed_parent_id : String
@@ -43,7 +43,7 @@ pub fn TopologyLinkObservation::new(
 }
 
 ///|
-pub struct TelemetryFinding {
+pub(all) struct TelemetryFinding {
   node_id : String
   kind : FindingKind
   severity : Severity
@@ -52,7 +52,7 @@ pub struct TelemetryFinding {
 }
 
 ///|
-pub struct TelemetryReport {
+pub(all) struct TelemetryReport {
   findings : Array[TelemetryFinding]
   warnings : Array[String]
 }
@@ -108,8 +108,8 @@ pub fn diagnose_telemetry(
     if item.samples.length() == 0 {
       findings.push({
         node_id: item.node_id,
-        kind: MissingSeries,
-        severity: Warning,
+        kind: FindingKind::MissingSeries,
+        severity: Severity::Warning,
         summary: "no telemetry samples are available",
         metric: 0.0,
       })
@@ -124,8 +124,8 @@ pub fn diagnose_telemetry(
     if clock_issues > 0 {
       findings.push({
         node_id: item.node_id,
-        kind: ClockAnomaly,
-        severity: Warning,
+        kind: FindingKind::ClockAnomaly,
+        severity: Severity::Warning,
         summary: "timestamps are duplicated or not strictly increasing",
         metric: clock_issues.to_double(),
       })
@@ -136,11 +136,11 @@ pub fn diagnose_telemetry(
     if age > stale_after {
       findings.push({
         node_id: item.node_id,
-        kind: StaleSeries,
+        kind: FindingKind::StaleSeries,
         severity: if age > 2.0 * stale_after {
-          Critical
+          Severity::Critical
         } else {
-          Warning
+          Severity::Warning
         },
         summary: "latest telemetry sample is older than the stale threshold",
         metric: age,
@@ -166,8 +166,8 @@ pub fn diagnose_telemetry(
     if stuck_found {
       findings.push({
         node_id: item.node_id,
-        kind: ConstantSeries,
-        severity: Warning,
+        kind: FindingKind::ConstantSeries,
+        severity: Severity::Warning,
         summary: "telemetry value is constant; this alone does not prove sensor failure",
         metric: run_end - run_start,
       })
@@ -177,8 +177,8 @@ pub fn diagnose_telemetry(
     if link.declared_parent_id != link.observed_parent_id {
       findings.push({
         node_id: link.node_id,
-        kind: TopologyMismatch,
-        severity: Critical,
+        kind: FindingKind::TopologyMismatch,
+        severity: Severity::Critical,
         summary: "observed upstream relation differs from the registered topology",
         metric: 1.0,
       })

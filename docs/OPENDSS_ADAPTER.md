@@ -7,7 +7,9 @@ documented subset of OpenDSS topology commands into a GridDiagnose network.
 
 - `New Circuit.<name> ... bus1=<source-bus>`
 - `New Line.<name> ... bus1=<bus> bus2=<bus>`
+- `New Line.<name> ... switch=yes ...`; counted as a switch edge
 - `New Transformer.<name> ... buses=[<bus1> <bus2> ...]`
+- `New Reactor.<name> ... bus1=<bus> bus2=<bus>` as a two-terminal series edge
 - `New Load.<name> ... bus1=<bus>`; load buses become meter nodes
 - `New EnergyMeter.<name> ... bus1=<bus>`; optional meter-node annotation
 - `Set`, `Redirect`, `Compile`, `Solve`, and `Show` are counted but ignored
@@ -46,8 +48,8 @@ python scripts/verify_opendss_adapter.py \
 ```
 
 The committed sample checks source selection, phase-suffix normalization,
-load-to-meter mapping, object counts, topology assessment, and outage
-localization through the real CLI.
+line/reactor/switch edge mapping, load-to-meter mapping, object counts,
+topology assessment, and outage localization through the real CLI.
 
 ## Third-party engine interoperability
 

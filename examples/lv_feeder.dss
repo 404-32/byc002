@@ -6,6 +6,8 @@ New Line.east phases=3 bus1=J1 bus2=J3
 New Line.service_m1 phases=3 bus1=J2 bus2=M1
 New Line.service_m2 phases=3 bus1=J2 bus2=M2.1.2.3
 New Line.service_m3 phases=3 bus1=J3 bus2=M3
+New Reactor.riser phases=1 bus1=J3 bus2=R1
+New Line.tieopen phases=1 bus1=R1 bus2=S1 switch=yes
 New Load.m1 phases=3 bus1=M1 kw=12
 New Load.m2 phases=3 bus1=M2.1.2.3 kw=8
 New Load.m3 phases=3 bus1=M3 kw=15

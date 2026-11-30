@@ -17,6 +17,8 @@ struct CliOptions {
   policy : @core.InferencePolicy
   profile : @core.DiagnosticProfile
   arbitration_weights : @core.ArbitrationWeights
+  cancel_file : String?
+  recover_stale_lock : Bool
 }
 
 ///|
@@ -25,6 +27,7 @@ enum FailureKind {
   Input
   Topology
   Output
+  Cancelled
 }
 
 ///|
@@ -40,6 +43,7 @@ fn failure_category(kind : FailureKind) -> String {
     Input => "input"
     Topology => "topology"
     Output => "output"
+    Cancelled => "cancelled"
   }
 }
 
@@ -49,6 +53,7 @@ fn failure_exit_code(kind : FailureKind) -> Int32 {
     Usage | Input => 2
     Topology => 3
     Output => 4
+    Cancelled => 5
   }
 }
 
@@ -125,6 +130,8 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
   let mut json_output = false
   let mut error_json = false
   let mut output_path : String? = None
+  let mut cancel_file : String? = None
+  let mut recover_stale_lock = false
   let mut edge_id : String? = None
   let mut multi_fault_strategy = @core.MultiFaultStrategy::Greedy
   let mut profile_version = "default-2026.11"
@@ -155,6 +162,17 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
         }
         output_path = Some(args[index + 1])
         index += 2
+      }
+      "--cancel-file" => {
+        if index + 1 >= args.length() {
+          return Err(MissingValue("--cancel-file"))
+        }
+        cancel_file = Some(args[index + 1])
+        index += 2
+      }
+      "--recover-stale-lock" => {
+        recover_stale_lock = true
+        index += 1
       }
       "--multi-fault-strategy" => {
         if index + 1 >= args.length() {
@@ -263,12 +281,18 @@ fn parse_cli(args : Array[String]) -> Result[CliOptions, CliParseError] {
       option => return Err(UnknownOption(option))
     }
   }
+  match (command, cancel_file) {
+    (Diagnose, _) | (_, None) => ()
+    _ => return Err(InvalidValue("--cancel-file"))
+  }
   Ok({
     command,
     path: args[path_index],
     json_output,
     error_json,
     output_path,
+    cancel_file,
+    recover_stale_lock,
     edge_id,
     multi_fault_strategy,
     policy: @core.InferencePolicy::balanced(half_life, prior),
@@ -325,6 +349,8 @@ fn usage() -> String {
     #|Options:
     #|  --error-json  Write machine-readable errors to stderr
     #|  --out FILE    Write a new file; existing targets are rejected
+    #|  --cancel-file FILE  Stop cooperatively when the marker file appears
+    #|  --recover-stale-lock  Remove an explicitly abandoned output lock
     #|  --profile-version NAME  Label a custom diagnostic profile
     #|  --undervoltage-ratio R  Set snapshot undervoltage ratio
     #|  --overvoltage-ratio R   Set snapshot overvoltage ratio
@@ -576,12 +602,26 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
       let input = @core.parse_diagnostic_input(source) catch {
         error => return Err(analysis_failure(error))
       }
-      let report = @core.run_diagnostic(
+      let control = match options.cancel_file {
+        Some(path) =>
+          @host.cancel_file_control(@core.DiagnosticControl::new(), path)
+        None => @core.DiagnosticControl::new()
+      }
+      let outcome = @core.run_diagnostic_with_control(
         input,
         multi_fault_strategy=options.multi_fault_strategy,
         profile=options.profile,
         weights=options.arbitration_weights,
+        control~,
       )
+      let report = match outcome {
+        Ok(value) => value
+        Err(@core.DiagnosticCancelled::Cancelled(stage)) =>
+          return Err({
+            kind: Cancelled,
+            message: "diagnostic cancelled during stage '" + stage + "'",
+          })
+      }
       if options.json_output {
         Ok(@core.diagnostic_json_string(report))
       } else {
@@ -640,20 +680,47 @@ fn execute(options : CliOptions) -> Result[String, CliFailure] {
 }
 
 ///|
-fn write_output(path : String, output : String) -> Result[Unit, CliFailure] {
+fn write_output(
+  path : String,
+  output : String,
+  recover_stale_lock : Bool,
+) -> Result[Unit, CliFailure] {
   if @fs.path_exists(path) {
     return Err({
       kind: Output,
       message: "refusing to overwrite existing output '" + path + "'",
     })
   }
+  let lock_path = path + ".griddiagnose.lock"
+  if recover_stale_lock && !@host.recover_stale_output_lock(lock_path) {
+    return Err({
+      kind: Output,
+      message: "cannot recover stale output lock for '" + path + "'",
+    })
+  }
+  if !@host.try_acquire_output_lock(lock_path) {
+    return Err({
+      kind: Output,
+      message: "output target is locked or cannot be acquired: '" + path + "'",
+    })
+  }
+  if @fs.path_exists(path) {
+    @host.release_output_lock(lock_path)
+    return Err({
+      kind: Output,
+      message: "refusing to overwrite existing output '" + path + "'",
+    })
+  }
   @fs.write_string_to_file(path, output + "\n") catch {
-    @fs.IOError::IOError(message) =>
+    @fs.IOError::IOError(message) => {
+      @host.release_output_lock(lock_path)
       return Err({
         kind: Output,
         message: "cannot write '" + path + "': " + message,
       })
+    }
   }
+  @host.release_output_lock(lock_path)
   Ok(())
 }
 
@@ -699,7 +766,7 @@ fn main {
     Ok(output) =>
       match options.output_path {
         Some(path) =>
-          match write_output(path, output) {
+          match write_output(path, output, options.recover_stale_lock) {
             Ok(_) => ()
             Err(failure) => {
               print_failure(options.error_json, failure)

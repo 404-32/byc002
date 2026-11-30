@@ -38,11 +38,11 @@ fn random_network(
   for index in 0..<size {
     let id = "N" + index.to_string()
     let kind = if index == 0 {
-      @griddiagnose.Source
+      @griddiagnose.NodeKind::Source
     } else if index % 3 == 0 {
-      @griddiagnose.Meter
+      @griddiagnose.NodeKind::Meter
     } else {
-      @griddiagnose.Junction
+      @griddiagnose.NodeKind::Junction
     }
     nodes.push(@griddiagnose.Node::new(id, kind))
     if index > 0 {
@@ -58,13 +58,13 @@ fn random_network(
   }
   let observations : Array[@griddiagnose.Observation] = []
   for node in nodes {
-    if node.kind is @griddiagnose.Meter {
+    if node.kind is @griddiagnose.NodeKind::Meter {
       let state = if random.next_unit() < 0.45 {
-        @griddiagnose.Outage
+        @griddiagnose.PowerState::Outage
       } else if random.next_unit() < 0.9 {
-        @griddiagnose.Energized
+        @griddiagnose.PowerState::Energized
       } else {
-        @griddiagnose.Unknown
+        @griddiagnose.PowerState::Unknown
       }
       observations.push(
         @griddiagnose.Observation::new(

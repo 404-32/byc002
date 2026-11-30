@@ -8,6 +8,8 @@ import subprocess
 import argparse
 from pathlib import Path
 
+from ami_csv_to_griddiagnose import convert
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,6 +58,18 @@ def main() -> None:
         path: run_cli(args.node, args.bin, "diagnose", str(path))
         for path in contrast_paths
     }
+    ami_snapshot_path = ROOT / "examples/ami_snapshot.json"
+    ami_snapshot = convert(
+        ROOT / "examples/ami_timeseries.csv",
+        ROOT / "examples/ami_network.json",
+        None,
+        300.0,
+    )
+    ami_snapshot_path.write_text(
+        json.dumps(ami_snapshot, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    ami_output = run_cli(args.node, args.bin, "diagnose", str(ami_snapshot_path))
 
     scenarios = [
         {
@@ -119,6 +133,13 @@ def main() -> None:
     print(f"wrote {out} with {len(scenarios)} scenarios")
     print(f"wrote {example_out}")
     print(f"wrote {combined_out}")
+    ami_output_path = ROOT / "examples/ami_snapshot_output.json"
+    ami_output_path.write_text(
+        json.dumps(ami_output, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {ami_snapshot_path}")
+    print(f"wrote {ami_output_path}")
     for path, output in contrast_outputs.items():
         output_path = path.with_name(f"{path.stem}_output.json")
         output_path.write_text(

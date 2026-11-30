@@ -44,10 +44,11 @@ python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The committed check generates 24 deterministic two-component incidents across
-nine left/right fault combinations, with dropout, unknown states, low
-confidence, and occasional false outage reports. It reports mean component
-coverage, exact component recovery, mean fault count, and per-case failures.
+The committed check generates 30 deterministic incidents across nine
+left/right fault combinations. Sixteen cases contain two independent leaf
+faults, eight contain three, four contain four, and two contain five. All cases
+include dropout, unknown states, low confidence, and occasional false outage
+reports.
 
 The strategy is still bounded and deterministic. It is not an exhaustive global
 optimizer over every subset of candidates, and it remains decision support that

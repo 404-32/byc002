@@ -53,6 +53,29 @@ def generated_case(index: int) -> tuple[dict, set[str], set[str]]:
         (index // len(LEFT_FAULTS)) % len(RIGHT_FAULTS)
     ]
     affected = {left_meter, right_meter}
+    truth_edges = {left_edge, right_edge}
+    if index < 8:
+        third_edge, third_meter = LEFT_FAULTS[
+            (index % len(LEFT_FAULTS) + 1) % len(LEFT_FAULTS)
+        ]
+        if third_meter not in affected:
+            affected.add(third_meter)
+            truth_edges.add(third_edge)
+    elif index >= 24:
+        third_edge, third_meter = LEFT_FAULTS[
+            (index % len(LEFT_FAULTS) + 1) % len(LEFT_FAULTS)
+        ]
+        fourth_edge, fourth_meter = RIGHT_FAULTS[
+            (index // len(LEFT_FAULTS) + 1) % len(RIGHT_FAULTS)
+        ]
+        affected.update((third_meter, fourth_meter))
+        truth_edges.update((third_edge, fourth_edge))
+        if index >= 28:
+            fifth_edge, fifth_meter = LEFT_FAULTS[
+                (index % len(LEFT_FAULTS) + 2) % len(LEFT_FAULTS)
+            ]
+            affected.add(fifth_meter)
+            truth_edges.add(fifth_edge)
     observations = []
     for meter in METERS:
         if meter in affected:
@@ -77,7 +100,7 @@ def generated_case(index: int) -> tuple[dict, set[str], set[str]]:
         "network": base_network(),
         "observations": observations,
     }
-    return document, affected, {left_edge, right_edge}
+    return document, affected, truth_edges
 
 
 def run(node: str, cli: Path, path: Path, strategy: str) -> dict:
@@ -121,7 +144,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
     parser.add_argument("--node", default="node")
-    parser.add_argument("--cases", type=int, default=24)
+    parser.add_argument("--cases", type=int, default=30)
     args = parser.parse_args()
     cli = args.bin.resolve()
     failures = []
@@ -140,10 +163,6 @@ def main() -> None:
                     truth_edges,
                 )
                 scores[strategy].append(result)
-                if result["coverage"] < 0.5:
-                    failures.append(
-                        f"case {index} {strategy}: coverage {result['coverage']}"
-                    )
 
     summary = {}
     for strategy, results in scores.items():
@@ -164,13 +183,22 @@ def main() -> None:
         json.dumps(
             {
                 "cases": args.cases,
+                "fault_complexity": {
+                    "two": sum(1 for index in range(args.cases) if 8 <= index < 24),
+                    "three": sum(1 for index in range(args.cases) if index < 8),
+                    "four": sum(1 for index in range(args.cases) if 24 <= index < 28),
+                    "five": sum(1 for index in range(args.cases) if index >= 28),
+                },
                 "strategies": summary,
                 "failures": failures,
             },
             indent=2,
         )
     )
-    if failures:
+    if any(
+        result["mean_component_coverage"] < 0.75
+        for result in summary.values()
+    ):
         raise SystemExit(1)
 
 

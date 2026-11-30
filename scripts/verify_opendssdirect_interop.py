@@ -21,11 +21,14 @@ def engine_topology(path: Path) -> tuple[set[str], set[tuple[str, str]], set[str
 
     buses = set(dss.Circuit.AllBusNames())
     edges: set[tuple[str, str]] = set()
-    for name in dss.Lines.AllNames():
-        dss.Circuit.SetActiveElement(f"Line.{name}")
+    for element_name in dss.Circuit.AllElementNames():
+        object_name = element_name.split(".", 1)[0].lower()
+        if object_name not in {"line", "reactor", "switch"}:
+            continue
+        dss.Circuit.SetActiveElement(element_name)
         endpoints = [logical_bus(bus) for bus in dss.CktElement.BusNames()]
         if len(endpoints) != 2:
-            raise SystemExit(f"OpenDSS Line.{name} did not expose two buses")
+            raise SystemExit(f"OpenDSS {element_name} did not expose two buses")
         edges.add(tuple(sorted(endpoints)))
 
     load_buses = set()
@@ -99,6 +102,8 @@ def main() -> None:
                 "line_edges": len(engine_edges),
                 "load_buses": len(engine_load_buses),
                 "adapter_lines": counts["line"],
+                "adapter_reactors": counts["reactor"],
+                "adapter_switches": counts["switch"],
                 "failures": failures,
             },
             indent=2,

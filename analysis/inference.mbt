@@ -118,20 +118,20 @@ fn score_plan(
       policy.half_life_sec,
     )
     match observation.state {
-      Unknown => blind.push(observation.node_id)
-      Outage if predicted_outage => {
+      PowerState::Unknown => blind.push(observation.node_id)
+      PowerState::Outage if predicted_outage => {
         raw_score += weight
         supporting.push(observation.node_id)
       }
-      Outage => {
+      PowerState::Outage => {
         raw_score -= policy.outage_penalty * weight
         contradicting.push(observation.node_id)
       }
-      Energized if predicted_outage => {
+      PowerState::Energized if predicted_outage => {
         raw_score -= policy.powered_penalty * weight
         contradicting.push(observation.node_id)
       }
-      Energized => {
+      PowerState::Energized => {
         raw_score += weight
         supporting.push(observation.node_id)
       }
@@ -196,7 +196,7 @@ pub fn infer_faults(
   let subtree_delta : Array[Double] = Array::make(tree.node_count(), 0.0)
   let subtree_meters : Array[Int32] = Array::make(tree.node_count(), 0)
   for index in 0..<network.nodes.length() {
-    if network.nodes[index].kind is Meter {
+    if network.nodes[index].kind is NodeKind::Meter {
       subtree_meters[index] = 1
     }
   }
@@ -212,12 +212,12 @@ pub fn infer_faults(
       policy.half_life_sec,
     )
     match observation.state {
-      Unknown => ()
-      Outage => {
+      PowerState::Unknown => ()
+      PowerState::Outage => {
         base_score -= policy.outage_penalty * weight
         subtree_delta[index] += (1.0 + policy.outage_penalty) * weight
       }
-      Energized => {
+      PowerState::Energized => {
         base_score += weight
         subtree_delta[index] -= (1.0 + policy.powered_penalty) * weight
       }
@@ -352,8 +352,8 @@ pub fn verify_restoration(
   let unexpected : Array[String] = []
   for meter_id in expected {
     match state_by_node.get(meter_id) {
-      Some(Energized) => restored.push(meter_id)
-      Some(Outage) => still_out.push(meter_id)
+      Some(PowerState::Energized) => restored.push(meter_id)
+      Some(PowerState::Outage) => still_out.push(meter_id)
       _ => unknown.push(meter_id)
     }
   }
@@ -366,20 +366,20 @@ pub fn verify_restoration(
       continue
     }
     match state_by_node.get(node.id) {
-      Some(Outage) => unexpected.push(node.id)
+      Some(PowerState::Outage) => unexpected.push(node.id)
       _ => ()
     }
   }
   let status = if unexpected.length() > 0 {
-    UnexpectedOutage
+    RestoreState::UnexpectedOutage
   } else if still_out.length() > 0 {
-    Partial
+    RestoreState::Partial
   } else if unknown.length() == 0 {
-    Complete
+    RestoreState::Complete
   } else if unknown.length() > 0 && restored.length() == 0 {
-    Indeterminate
+    RestoreState::Indeterminate
   } else {
-    Partial
+    RestoreState::Partial
   }
   {
     fault_edge_id,

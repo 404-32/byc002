@@ -161,5 +161,63 @@
       "b_current": 3.1,
       "c_current": 3.0
     }
+  ],
+  "voltage_series": [
+    {
+      "node_id": "M1",
+      "source_id": "M1:ami",
+      "phase": "A",
+      "nominal_voltage": 230.0,
+      "samples": [
+        {
+          "timestamp": 500.0,
+          "voltage": 230.0
+        },
+        {
+          "timestamp": 505.0,
+          "voltage": 230.0
+        },
+        {
+          "timestamp": 510.0,
+          "voltage": 229.0
+        },
+        {
+          "timestamp": 515.0,
+          "voltage": 230.0
+        },
+        {
+          "timestamp": 520.0,
+          "voltage": 230.0
+        }
+      ]
+    },
+    {
+      "node_id": "M2",
+      "source_id": "M2:ami",
+      "phase": "A",
+      "nominal_voltage": 230.0,
+      "samples": [
+        {
+          "timestamp": 500.0,
+          "voltage": 231.0
+        },
+        {
+          "timestamp": 505.0,
+          "voltage": 230.0
+        },
+        {
+          "timestamp": 510.0,
+          "voltage": 230.0
+        },
+        {
+          "timestamp": 515.0,
+          "voltage": 231.0
+        },
+        {
+          "timestamp": 520.0,
+          "voltage": 230.0
+        }
+      ]
+    }
   ]
 }

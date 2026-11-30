@@ -1,12 +1,12 @@
 ///|
-pub struct FaultHypothesis {
+pub(all) struct FaultHypothesis {
   rank : Int32
   candidate : Candidate
   newly_explained_meter_ids : Array[String]
 }
 
 ///|
-pub struct MultiFaultReport {
+pub(all) struct MultiFaultReport {
   faults : Array[FaultHypothesis]
   residual_outage_meter_ids : Array[String]
   iterations : Int32
@@ -90,7 +90,8 @@ pub fn infer_multiple_faults(
     for meter_id in top.affected_meter_ids {
       let mut has_unexplained_outage = false
       for observation in working {
-        if observation.node_id == meter_id && observation.state is Outage {
+        if observation.node_id == meter_id &&
+          observation.state is PowerState::Outage {
           has_unexplained_outage = true
           break
         }
@@ -115,7 +116,7 @@ pub fn infer_multiple_faults(
       if contains_string(top.affected_meter_ids, observation.node_id) {
         working[index] = Observation::new(
           observation.node_id,
-          Unknown,
+          PowerState::Unknown,
           observation.confidence,
           observation.observed_at,
         )
@@ -123,7 +124,7 @@ pub fn infer_multiple_faults(
     }
     let mut remaining_outages = 0
     for observation in working {
-      if observation.state is Outage {
+      if observation.state is PowerState::Outage {
         remaining_outages += 1
       }
     }
@@ -133,7 +134,7 @@ pub fn infer_multiple_faults(
   }
   let residual : Array[String] = []
   for observation in working {
-    if observation.state is Outage &&
+    if observation.state is PowerState::Outage &&
       !contains_string(residual, observation.node_id) {
       residual.push(observation.node_id)
     }
@@ -171,7 +172,7 @@ fn latest_outage_meter_ids(observations : Array[Observation]) -> Array[String] {
   }
   let result : Array[String] = []
   for observation in latest.values() {
-    if observation.state is Outage {
+    if observation.state is PowerState::Outage {
       result.push(observation.node_id)
     }
   }

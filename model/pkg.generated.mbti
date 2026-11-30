@@ -1,0 +1,161 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "404-32/griddiagnose/model"
+
+// Values
+
+// Errors
+pub(all) suberror AnalysisError {
+  Parse(String)
+  InvalidInput(String)
+  Topology(String)
+}
+pub fn AnalysisError::describe(Self) -> String
+
+// Types and methods
+pub(all) struct Candidate {
+  edge_id : String
+  fault_node_id : String
+  section : String
+  raw_score : Double
+  mut confidence : Double
+  affected_meter_ids : Array[String]
+  supporting_node_ids : Array[String]
+  contradicting_node_ids : Array[String]
+  blind_node_ids : Array[String]
+}
+
+#derive(Eq)
+pub(all) enum CausalClass {
+  NoIncident
+  SupplyFault
+  MeasurementIssue
+  TopologyIssue
+  ModelInapplicable
+  Mixed
+  Undetermined
+}
+pub fn CausalClass::to_string(Self) -> String
+
+pub(all) struct DiagnosticProfile {
+  version : String
+  phase_present_ratio : Double
+  unbalance_warning_percent : Double
+  unbalance_critical_percent : Double
+  undervoltage_ratio : Double
+  overvoltage_ratio : Double
+  sag_ratio : Double
+  swell_ratio : Double
+  minimum_event_duration_sec : Double
+  stale_after_sec : Double
+  stuck_window_sec : Double
+}
+pub fn DiagnosticProfile::default() -> Self
+pub fn DiagnosticProfile::fingerprint_text(Self) -> String
+pub fn DiagnosticProfile::new(String, phase_present_ratio? : Double, unbalance_warning_percent? : Double, unbalance_critical_percent? : Double, undervoltage_ratio? : Double, overvoltage_ratio? : Double, sag_ratio? : Double, swell_ratio? : Double, minimum_event_duration_sec? : Double, stale_after_sec? : Double, stuck_window_sec? : Double) -> Self
+
+pub(all) struct Edge {
+  id : String
+  from_id : String
+  to_id : String
+  section : String
+}
+pub fn Edge::new(String, String, String, section? : String) -> Self
+
+#derive(Eq)
+pub(all) enum FindingKind {
+  PhaseLoss
+  VoltageUnbalance
+  Undervoltage
+  Overvoltage
+  VoltageSag
+  VoltageSwell
+  MissingSeries
+  ClockAnomaly
+  StaleSeries
+  ConstantSeries
+  TopologyMismatch
+}
+pub fn FindingKind::to_string(Self) -> String
+
+pub(all) struct InferencePolicy {
+  half_life_sec : Double
+  structural_prior : Double
+  outage_penalty : Double
+  powered_penalty : Double
+}
+pub fn InferencePolicy::balanced(Double, Double) -> Self
+pub fn InferencePolicy::default() -> Self
+
+pub(all) struct InferenceResult {
+  analysis_time : Double
+  candidates : Array[Candidate]
+  used_observation_count : Int32
+  warnings : Array[String]
+}
+pub fn InferenceResult::top(Self) -> Candidate?
+
+pub(all) struct Network {
+  root_id : String
+  nodes : Array[Node]
+  edges : Array[Edge]
+}
+pub fn Network::find_node(Self, String) -> Int32?
+pub fn Network::new(String, Array[Node], Array[Edge]) -> Self
+
+pub(all) struct Node {
+  id : String
+  label : String
+  kind : NodeKind
+}
+pub fn Node::new(String, NodeKind, label? : String) -> Self
+
+pub(all) enum NodeKind {
+  Source
+  Junction
+  Meter
+}
+pub fn NodeKind::to_string(Self) -> String
+
+pub(all) struct Observation {
+  node_id : String
+  state : PowerState
+  mut confidence : Double
+  mut observed_at : Double
+}
+pub fn Observation::new(String, PowerState, Double, Double) -> Self
+
+pub(all) enum PowerState {
+  Energized
+  Outage
+  Unknown
+}
+pub fn PowerState::to_string(Self) -> String
+
+pub(all) struct RestoreReport {
+  fault_edge_id : String
+  status : RestoreState
+  expected_affected_meter_ids : Array[String]
+  restored_meter_ids : Array[String]
+  still_out_meter_ids : Array[String]
+  unknown_meter_ids : Array[String]
+  unexpected_outage_node_ids : Array[String]
+}
+
+pub(all) enum RestoreState {
+  Complete
+  Partial
+  UnexpectedOutage
+  Indeterminate
+}
+pub fn RestoreState::to_string(Self) -> String
+
+#derive(Eq)
+pub(all) enum Severity {
+  Warning
+  Critical
+}
+pub fn Severity::to_string(Self) -> String
+
+// Type aliases
+
+// Traits

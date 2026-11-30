@@ -6,11 +6,15 @@ logic remains in the MoonBit engine.
 
 ## CSV schema
 
-The header must contain exactly:
+Required columns:
 
 ```text
-node_id,timestamp,state,a_voltage,b_voltage,c_voltage,a_current,b_current,c_current
+node_id,timestamp,state,a_voltage,b_voltage,c_voltage
 ```
+
+Optional columns are `a_current`, `b_current`, `c_current`, `source_id`,
+`phase`, and `nominal_voltage`. Missing current values become the engine's
+"unavailable" sentinel, so phase/current corroboration is not invented.
 
 Rules:
 
@@ -26,6 +30,11 @@ Rules:
   snapshot;
 - a node whose latest sample is older than `--stale-after` is downgraded to
   `unknown`.
+- `source_id` identifies the meter/feed point and defaults to `<node>:ami`;
+- `phase` is `A`, `B`, or `C` and defaults to `A`;
+- `nominal_voltage` overrides `--default-nominal-voltage` (default `230`);
+- rows are grouped by node, source, and phase into voltage series, preserving
+  all timestamped samples.
 
 The network file can be either a bare `{root,nodes,edges}` object or a
 GridDiagnose input document containing a `network` member.
@@ -38,6 +47,7 @@ python scripts/ami_csv_to_griddiagnose.py \
   --network examples/ami_network.json \
   --analysis-time 520 \
   --stale-after 300 \
+  --default-nominal-voltage 230 \
   --out ami-snapshot.json
 ```
 

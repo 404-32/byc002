@@ -7,7 +7,7 @@ pub struct InputDocument {
 }
 
 ///|
-pub let input_limit_bytes : Int32 = 2_097_152
+let input_limit_bytes : Int32 = @analysis.input_limit_bytes
 
 ///|
 let max_nodes : Int32 = 10_000

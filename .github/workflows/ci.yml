@@ -56,6 +56,11 @@ jobs:
         run: >-
           python scripts/verify_cli.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Verify concurrent output contract
+        if: matrix.target == 'js'
+        run: >-
+          python scripts/verify_cli_concurrency.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 
   native:
     name: Native smoke test
@@ -72,6 +77,8 @@ jobs:
         run: python scripts/check_toolchain.py --minimum 1.0.0-rc1
       - name: Build native
         run: moon build cmd/griddiagnose --target native --deny-warn
+      - name: Build native release CLI
+        run: moon build cmd/griddiagnose --target native --release --deny-warn
       - name: Check native
         run: moon check --target native --deny-warn
       - name: Test native
@@ -86,6 +93,10 @@ jobs:
           moon run cmd/griddiagnose --target native --
           diagnose examples/griddiagnose_multimodel.json --json
           --out "$RUNNER_TEMP/native-diagnosis.json"
+      - name: Verify Native concurrency, interruption, and cancellation
+        run: >-
+          python scripts/verify_cli_concurrency.py
+          --native-bin _build/native/release/build/cmd/griddiagnose/griddiagnose
 
   coverage:
     name: Coverage gate

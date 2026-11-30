@@ -1,5 +1,5 @@
 ///|
-pub struct DiagnosticInput {
+pub(all) struct DiagnosticInput {
   analysis_time : Double
   network : Network?
   outage_observations : Array[Observation]
@@ -52,7 +52,7 @@ pub fn DiagnosticInput::new(
 }
 
 ///|
-pub struct DiagnosticReport {
+pub(all) struct DiagnosticReport {
   version : String
   analysis_time : Double
   topology : TopologyAssessment?
@@ -68,7 +68,7 @@ pub struct DiagnosticReport {
 }
 
 ///|
-pub struct DiagnosticProvenance {
+pub(all) struct DiagnosticProvenance {
   contract_version : String
   input_schema : String
   engine_version : String
@@ -131,12 +131,21 @@ fn severity_count_power_quality(
 
 ///|
 /// Run every supplied diagnostic model through one report.
-pub fn run_diagnostic(
+pub fn run_diagnostic_with_control(
   input : DiagnosticInput,
   multi_fault_strategy? : MultiFaultStrategy,
   profile? : DiagnosticProfile,
   weights? : ArbitrationWeights,
-) -> DiagnosticReport {
+  control? : DiagnosticControl,
+) -> Result[DiagnosticReport, DiagnosticCancelled] {
+  let control = match control {
+    Some(value) => value
+    None => DiagnosticControl::new()
+  }
+  match cancellation_checkpoint(control, "input") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let strategy = match multi_fault_strategy {
     Some(value) => value
     None => Greedy
@@ -159,6 +168,10 @@ pub fn run_diagnostic(
         ),
       )
     None => None
+  }
+  match cancellation_checkpoint(control, "topology") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
   }
   let outage = match input.network {
     Some(network) if input.outage_observations.length() > 0 => {
@@ -192,14 +205,30 @@ pub fn run_diagnostic(
     }
     _ => None
   }
+  match cancellation_checkpoint(control, "outage") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let phase = diagnose_phase(input.phase_readings, profile~)
+  match cancellation_checkpoint(control, "phase") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let power_quality = diagnose_power_quality(input.voltage_series, profile~)
+  match cancellation_checkpoint(control, "power_quality") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let telemetry = diagnose_telemetry(
     input.telemetry_series,
     input.topology_links,
     input.analysis_time,
     profile~,
   )
+  match cancellation_checkpoint(control, "telemetry") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   let arbitration = arbitrate_causes(
     topology,
     outage,
@@ -210,6 +239,10 @@ pub fn run_diagnostic(
     voltage_series=input.voltage_series,
     weights~,
   )
+  match cancellation_checkpoint(control, "arbitration") {
+    Err(error) => return Err(error)
+    Ok(_) => ()
+  }
   for warning in phase.warnings {
     warnings.push(warning)
   }
@@ -219,12 +252,15 @@ pub fn run_diagnostic(
   for warning in telemetry.warnings {
     warnings.push(warning)
   }
-  let critical_count = severity_count_findings(phase.findings, Critical) +
-    severity_count_telemetry(telemetry.findings, Critical) +
-    severity_count_power_quality(power_quality.events, Critical)
-  let warning_count = severity_count_findings(phase.findings, Warning) +
-    severity_count_telemetry(telemetry.findings, Warning) +
-    severity_count_power_quality(power_quality.events, Warning)
+  let critical_count = severity_count_findings(
+      phase.findings,
+      Severity::Critical,
+    ) +
+    severity_count_telemetry(telemetry.findings, Severity::Critical) +
+    severity_count_power_quality(power_quality.events, Severity::Critical)
+  let warning_count = severity_count_findings(phase.findings, Severity::Warning) +
+    severity_count_telemetry(telemetry.findings, Severity::Warning) +
+    severity_count_power_quality(power_quality.events, Severity::Warning)
   let critical_count = match outage {
     Some(value) => critical_count + value.faults.length()
     None => critical_count
@@ -239,11 +275,11 @@ pub fn run_diagnostic(
       warning_count + 1
     _ => warning_count
   }
-  let input_sha256 = sha256_hex(diagnostic_input_to_json(input).stringify())
+  let input_sha256 = sha256_hex(diagnostic_input_fingerprint_text(input))
   let config_text = "contract=griddiagnose.diagnosis.v1;" +
     "schema=griddiagnose.input.v1;" +
     "engine=" +
-    version() +
+    engine_version +
     ";strategy=" +
     strategy.to_string() +
     ";input_limit=" +
@@ -269,8 +305,8 @@ pub fn run_diagnostic(
     "," +
     weights.model_scale.to_string(),
   )
-  {
-    version: version(),
+  Ok({
+    version: engine_version,
     analysis_time: input.analysis_time,
     topology,
     outage,
@@ -284,7 +320,7 @@ pub fn run_diagnostic(
     provenance: {
       contract_version: "griddiagnose.diagnosis.v1",
       input_schema: "griddiagnose.input.v1",
-      engine_version: version(),
+      engine_version,
       multi_fault_strategy: strategy,
       input_limit_bytes,
       input_sha256,
@@ -294,5 +330,36 @@ pub fn run_diagnostic(
       weights_sha256,
       trace_id: "gd-" + input_sha256[:16].to_owned(),
     },
+  })
+}
+
+///|
+pub fn run_diagnostic(
+  input : DiagnosticInput,
+  multi_fault_strategy? : MultiFaultStrategy,
+  profile? : DiagnosticProfile,
+  weights? : ArbitrationWeights,
+) -> DiagnosticReport {
+  let strategy = match multi_fault_strategy {
+    Some(value) => value
+    None => Greedy
+  }
+  let profile = match profile {
+    Some(value) => value
+    None => DiagnosticProfile::default()
+  }
+  let weights = match weights {
+    Some(value) => value
+    None => ArbitrationWeights::default()
+  }
+  match
+    run_diagnostic_with_control(
+      input,
+      multi_fault_strategy=strategy,
+      profile~,
+      weights~,
+    ) {
+    Ok(report) => report
+    Err(_) => abort("the default diagnostic control cannot cancel")
   }
 }

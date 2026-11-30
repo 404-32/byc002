@@ -1,0 +1,13 @@
+import {
+  "404-32/griddiagnose/analysis",
+  "moonbitlang/x/fs",
+}
+
+supported_targets = "js+native"
+
+options(
+  targets: {
+    "output_lock_js.mbt": [ "js" ],
+    "output_lock_native.mbt": [ "native" ],
+  },
+)

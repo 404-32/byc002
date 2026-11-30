@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     module = (ROOT / "moon.mod").read_text(encoding="utf-8")
     source = (ROOT / "gridlatch.mbt").read_text(encoding="utf-8")
+    engine = (ROOT / "analysis" / "version_fingerprint.mbt").read_text(
+        encoding="utf-8"
+    )
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     api_doc = (ROOT / "docs" / "API.md").read_text(encoding="utf-8")
@@ -22,6 +25,10 @@ def main() -> None:
     versions = {
         "moon.mod": re.search(r'^version\s*=\s*"([^"]+)"', module, re.MULTILINE),
         "gridlatch.mbt": re.search(r'pub fn version\(\) -> String \{\s*"([^"]+)"', source),
+        "analysis/version_fingerprint.mbt": re.search(
+            r'let engine_version : String = "([^"]+)"',
+            engine,
+        ),
         "README.md": re.search(r"Current release:\s*`([^`]+)`", readme),
         "CHANGELOG.md": re.search(r"^##\s+([0-9]+\.[0-9]+\.[0-9]+)\s+-\s+", changelog, re.MULTILINE),
         "docs/API.md": re.search(

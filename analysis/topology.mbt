@@ -1,5 +1,5 @@
 ///|
-pub enum TopologyError {
+pub(all) enum TopologyError {
   EmptyNetwork
   RootNotFound(String)
   DuplicateNodeId(String)
@@ -23,7 +23,7 @@ pub fn TopologyError::describe(self : TopologyError) -> String {
 }
 
 ///|
-pub struct Tree {
+pub(all) struct Tree {
   root : Int32
   order : Array[Int32]
   parent : Array[Int32]
@@ -168,7 +168,7 @@ pub fn downstream_meter_ids(
   let mask = downstream_mask(tree, node)
   let out : Array[String] = []
   for index in 0..<network.nodes.length() {
-    if mask[index] && network.nodes[index].kind is Meter {
+    if mask[index] && network.nodes[index].kind is NodeKind::Meter {
       out.push(network.nodes[index].id)
     }
   }
@@ -179,7 +179,7 @@ pub fn downstream_meter_ids(
 pub fn all_meter_ids(network : Network) -> Array[String] {
   let out : Array[String] = []
   for node in network.nodes {
-    if node.kind is Meter {
+    if node.kind is NodeKind::Meter {
       out.push(node.id)
     }
   }

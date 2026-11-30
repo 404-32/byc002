@@ -4,6 +4,16 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
+## Completed in 0.12.0
+
+- Physical `model`, `analysis`, `io`, and `host` package split.
+- Cooperative stage cancellation and CLI cancel-marker support.
+- Concurrent output locks, explicit interrupted-lock recovery, and write
+  interruption tests.
+- Two-to-five-fault regression corpus, threshold/weight mutation checks, and
+  resource-boundary stress checks.
+- Expanded AMI metadata and OpenDSS reactor/switch ingestion.
+
 ## Completed in 0.11.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
@@ -26,7 +36,7 @@ existing labels are reliable.
 - Manual GitHub Pages deployment workflow for the tested demo.
 - Fully typed `DiagnosticInput::new` SDK construction.
 - OpenDSSDirect third-party engine interoperability.
-- 24-case multi-fault strategy comparison.
+- 24-case multi-fault strategy comparison (expanded to 30 in 0.12).
 - Arbitration accuracy and confidence calibration reporting.
 - Canonical input/configuration hashes and deterministic trace IDs.
 - Near-linear Top-N outage ranking and a 3,000-node stress gate.

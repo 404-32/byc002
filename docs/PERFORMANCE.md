@@ -9,8 +9,8 @@ indicators, not CPU microbenchmarks.
 ## Outage benchmark
 
 - 36 deterministic cases
-- Median latency: approximately 81.5 ms
-- P95 latency: approximately 97 ms
+- Median latency: approximately 90.7 ms
+- P95 latency: approximately 102.4 ms
 - CI maximum median: 250 ms
 
 ## Near-limit stress
@@ -27,10 +27,23 @@ python scripts/stress_large_input.py \
 | Meter observations | 1,500 |
 | Voltage samples | approximately 5,000 |
 | Input bytes | approximately 0.59 MiB |
-| Runtime | approximately 0.6 s |
+| Runtime | approximately 0.59 s |
 
 The ranking path uses postorder subtree aggregation and materializes detailed
 evidence only for bounded Top-N candidates.
+
+The same gate also requires rejection of a 10,001-node document and a
+2,097,153-byte document at the declared resource limits.
+
+## 0.12 deterministic diagnostics
+
+| Metric | Current result |
+|---|---:|
+| Outage Top-1 accuracy, 36 cases | 91.67% |
+| Outage Top-3 recall, 36 cases | 94.44% |
+| Multi-model accuracy, 72 cases | 100% |
+| Three-to-five-fault set-cover coverage, 30 cases | 88.06% |
+| Core line coverage | 79.11% |
 
 ## Quality gates
 

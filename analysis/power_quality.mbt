@@ -1,5 +1,5 @@
 ///|
-pub struct VoltagePoint {
+pub(all) struct VoltagePoint {
   timestamp : Double
   voltage : Double
 }
@@ -10,7 +10,7 @@ pub fn VoltagePoint::new(timestamp : Double, voltage : Double) -> VoltagePoint {
 }
 
 ///|
-pub struct VoltageSeries {
+pub(all) struct VoltageSeries {
   node_id : String
   source_id : String
   phase : String
@@ -38,7 +38,7 @@ pub fn VoltageSeries::new(
 }
 
 ///|
-pub struct PowerQualityEvent {
+pub(all) struct PowerQualityEvent {
   node_id : String
   source_id : String
   phase : String
@@ -55,7 +55,7 @@ pub struct PowerQualityEvent {
 }
 
 ///|
-pub struct PowerQualityReport {
+pub(all) struct PowerQualityReport {
   events : Array[PowerQualityEvent]
   warnings : Array[String]
 }
@@ -115,9 +115,9 @@ pub fn diagnose_power_quality(
     while index < points.length() {
       let point = points[index]
       let kind = if point.voltage < profile.sag_ratio * nominal {
-        Some(VoltageSag)
+        Some(FindingKind::VoltageSag)
       } else if point.voltage > profile.swell_ratio * nominal {
-        Some(VoltageSwell)
+        Some(FindingKind::VoltageSwell)
       } else {
         None
       }
@@ -136,7 +136,7 @@ pub fn diagnose_power_quality(
       let mut next = index + 1
       while next < points.length() {
         let next_point = points[next]
-        let same_kind = if kind is VoltageSag {
+        let same_kind = if kind is FindingKind::VoltageSag {
           next_point.voltage < profile.sag_ratio * nominal
         } else {
           next_point.voltage > profile.swell_ratio * nominal
@@ -151,25 +151,25 @@ pub fn diagnose_power_quality(
         if next_point.voltage > event_max {
           event_max = next_point.voltage
         }
-        if kind is VoltageSag && next_point.voltage < extreme {
+        if kind is FindingKind::VoltageSag && next_point.voltage < extreme {
           extreme = next_point.voltage
         }
-        if kind is VoltageSwell && next_point.voltage > extreme {
+        if kind is FindingKind::VoltageSwell && next_point.voltage > extreme {
           extreme = next_point.voltage
         }
         next += 1
       }
       let duration = end - start + sample_period
       if duration + 1.0e-9 >= minimum_duration {
-        let deviation = if kind is VoltageSag {
+        let deviation = if kind is FindingKind::VoltageSag {
           100.0 * (1.0 - extreme / nominal)
         } else {
           100.0 * (extreme / nominal - 1.0)
         }
         let severity = if duration >= 1.0 || deviation >= 20.0 {
-          Critical
+          Severity::Critical
         } else {
-          Warning
+          Severity::Warning
         }
         events.push({
           node_id: item.node_id,

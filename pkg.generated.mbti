@@ -2,450 +2,168 @@
 package "404-32/griddiagnose"
 
 import {
+  "404-32/griddiagnose/analysis",
+  "404-32/griddiagnose/io",
+  "404-32/griddiagnose/model",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn all_meter_ids(Network) -> Array[String]
+pub fn all_meter_ids(@model.Network) -> Array[String]
 
-pub fn arbitrate_causes(TopologyAssessment?, MultiFaultReport?, PhaseReport, PowerQualityReport, TelemetryReport, Array[PhaseReading], voltage_series? : Array[VoltageSeries], weights? : ArbitrationWeights) -> CausalArbitration
+pub fn arbitrate_causes(@analysis.TopologyAssessment?, @analysis.MultiFaultReport?, @analysis.PhaseReport, @analysis.PowerQualityReport, @analysis.TelemetryReport, Array[@analysis.PhaseReading], voltage_series? : Array[@analysis.VoltageSeries], weights? : @analysis.ArbitrationWeights) -> @analysis.CausalArbitration
 
-pub fn assess_topology(Network, unknown_edge_ids? : Array[String]) -> TopologyAssessment
+pub fn assess_topology(@model.Network, unknown_edge_ids? : Array[String]) -> @analysis.TopologyAssessment
 
-pub fn build_tree(Network) -> Result[Tree, TopologyError]
+pub fn build_tree(@model.Network) -> Result[@analysis.Tree, @analysis.TopologyError]
 
-pub fn diagnose_phase(Array[PhaseReading], nominal_voltage? : Double, profile? : DiagnosticProfile) -> PhaseReport
+pub fn diagnose_phase(Array[@analysis.PhaseReading], nominal_voltage? : Double, profile? : @model.DiagnosticProfile) -> @analysis.PhaseReport
 
-pub fn diagnose_power_quality(Array[VoltageSeries], minimum_duration_sec? : Double, profile? : DiagnosticProfile) -> PowerQualityReport
+pub fn diagnose_power_quality(Array[@analysis.VoltageSeries], minimum_duration_sec? : Double, profile? : @model.DiagnosticProfile) -> @analysis.PowerQualityReport
 
-pub fn diagnose_telemetry(Array[TelemetrySeries], Array[TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : DiagnosticProfile) -> TelemetryReport
+pub fn diagnose_telemetry(Array[@analysis.TelemetrySeries], Array[@analysis.TopologyLinkObservation], Double, stale_after_sec? : Double, stuck_window_sec? : Double, constant_tolerance? : Double, profile? : @model.DiagnosticProfile) -> @analysis.TelemetryReport
 
-pub fn diagnostic_input_to_json(DiagnosticInput) -> @json.Json
+pub fn diagnostic_input_fingerprint_text(@analysis.DiagnosticInput) -> String
 
-pub fn diagnostic_json_string(DiagnosticReport) -> String
+pub fn diagnostic_input_to_json(@analysis.DiagnosticInput) -> @json.Json
 
-pub fn diagnostic_to_json(DiagnosticReport) -> @json.Json
+pub fn diagnostic_json_string(@analysis.DiagnosticReport) -> String
 
-pub fn downstream_mask(Tree, Int32) -> Array[Bool]
+pub fn diagnostic_to_json(@analysis.DiagnosticReport) -> @json.Json
 
-pub fn downstream_meter_ids(Network, Tree, Int32) -> Array[String]
+pub fn downstream_mask(@analysis.Tree, Int32) -> Array[Bool]
 
-pub fn fault_node_for_edge(Network, Tree, String) -> Int32?
+pub fn downstream_meter_ids(@model.Network, @analysis.Tree, Int32) -> Array[String]
 
-pub fn infer_faults(Network, Array[Observation], Double, policy? : InferencePolicy, max_candidates? : Int32) -> InferenceResult raise AnalysisError
+pub fn fault_node_for_edge(@model.Network, @analysis.Tree, String) -> Int32?
 
-pub fn infer_multiple_faults(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
+pub fn infer_faults(@model.Network, Array[@model.Observation], Double, policy? : @model.InferencePolicy, max_candidates? : Int32) -> @model.InferenceResult raise @model.AnalysisError
 
-pub fn infer_multiple_faults_set_cover(Network, Array[Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> MultiFaultReport raise AnalysisError
+pub fn infer_multiple_faults(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> @analysis.MultiFaultReport raise @model.AnalysisError
+
+pub fn infer_multiple_faults_set_cover(@model.Network, Array[@model.Observation], Double, max_faults? : Int32, minimum_confidence? : Double) -> @analysis.MultiFaultReport raise @model.AnalysisError
 
 pub let input_limit_bytes : Int32
 
-pub fn network_to_json(Network) -> @json.Json
+pub fn network_to_json(@model.Network) -> @json.Json
 
-pub fn observations_to_json(Array[Observation]) -> @json.Json
+pub fn notify_stage(@analysis.DiagnosticControl, String) -> Unit
 
-pub fn parse_diagnostic_input(String) -> DiagnosticInput raise AnalysisError
+pub fn observations_to_json(Array[@model.Observation]) -> @json.Json
 
-pub fn parse_input(String) -> InputDocument raise AnalysisError
+pub fn parse_diagnostic_input(String) -> @analysis.DiagnosticInput raise @model.AnalysisError
 
-pub fn restore_json_string(RestoreReport) -> String
+pub fn parse_input(String) -> @io.InputDocument raise @model.AnalysisError
 
-pub fn restore_to_json(RestoreReport) -> @json.Json
+pub fn restore_json_string(@model.RestoreReport) -> String
 
-pub fn result_json_string(InferenceResult) -> String
+pub fn restore_to_json(@model.RestoreReport) -> @json.Json
 
-pub fn result_to_json(InferenceResult) -> @json.Json
+pub fn result_json_string(@model.InferenceResult) -> String
 
-pub fn run_diagnostic(DiagnosticInput, multi_fault_strategy? : MultiFaultStrategy, profile? : DiagnosticProfile, weights? : ArbitrationWeights) -> DiagnosticReport
+pub fn result_to_json(@model.InferenceResult) -> @json.Json
 
-pub fn verify_restoration(Network, String, Array[Observation], Double) -> RestoreReport raise AnalysisError
+pub fn run_diagnostic(@analysis.DiagnosticInput, multi_fault_strategy? : @analysis.MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : @analysis.ArbitrationWeights) -> @analysis.DiagnosticReport
+
+pub fn run_diagnostic_with_control(@analysis.DiagnosticInput, multi_fault_strategy? : @analysis.MultiFaultStrategy, profile? : @model.DiagnosticProfile, weights? : @analysis.ArbitrationWeights, control? : @analysis.DiagnosticControl) -> Result[@analysis.DiagnosticReport, @analysis.DiagnosticCancelled]
+
+pub fn should_cancel(@analysis.DiagnosticControl) -> Bool
+
+pub fn verify_restoration(@model.Network, String, Array[@model.Observation], Double) -> @model.RestoreReport raise @model.AnalysisError
 
 pub fn version() -> String
 
 // Errors
-pub suberror AnalysisError {
-  Parse(String)
-  InvalidInput(String)
-  Topology(String)
-}
-pub fn AnalysisError::describe(Self) -> String
 
 // Types and methods
-pub struct ArbitrationWeights {
-  supply_scale : Double
-  measurement_scale : Double
-  topology_scale : Double
-  model_scale : Double
-}
-pub fn ArbitrationWeights::default() -> Self
-pub fn ArbitrationWeights::new(supply_scale? : Double, measurement_scale? : Double, topology_scale? : Double, model_scale? : Double) -> Self
-
-pub struct Candidate {
-  edge_id : String
-  fault_node_id : String
-  section : String
-  raw_score : Double
-  mut confidence : Double
-  affected_meter_ids : Array[String]
-  supporting_node_ids : Array[String]
-  contradicting_node_ids : Array[String]
-  blind_node_ids : Array[String]
-}
-
-pub struct CausalArbitration {
-  primary_class : CausalClass
-  overall_confidence : Double
-  decision_margin : Double
-  causes : Array[CauseHypothesis]
-  contributions : Array[EvidenceContribution]
-  conflicts : Array[String]
-  independent_evidence_sources : Array[String]
-  undetermined_reasons : Array[String]
-}
-
-#derive(Eq)
-pub(all) enum CausalClass {
-  NoIncident
-  SupplyFault
-  MeasurementIssue
-  TopologyIssue
-  ModelInapplicable
-  Mixed
-  Undetermined
-}
-pub fn CausalClass::to_string(Self) -> String
-
-pub struct CauseHypothesis {
-  class : CausalClass
-  raw_score : Double
-  mut confidence : Double
-  subject_ids : Array[String]
-  supporting_models : Array[String]
-  evidence : Array[String]
-  recommended_action : String
-}
-
-pub struct DiagnosticInput {
-  analysis_time : Double
-  network : Network?
-  outage_observations : Array[Observation]
-  phase_readings : Array[PhaseReading]
-  voltage_series : Array[VoltageSeries]
-  telemetry_series : Array[TelemetrySeries]
-  topology_links : Array[TopologyLinkObservation]
-  unknown_topology_edge_ids : Array[String]
-}
-pub fn DiagnosticInput::new(Double, network? : Network, outage_observations? : Array[Observation], phase_readings? : Array[PhaseReading], voltage_series? : Array[VoltageSeries], telemetry_series? : Array[TelemetrySeries], topology_links? : Array[TopologyLinkObservation], unknown_topology_edge_ids? : Array[String]) -> Self
-
-pub struct DiagnosticProfile {
-  version : String
-  phase_present_ratio : Double
-  unbalance_warning_percent : Double
-  unbalance_critical_percent : Double
-  undervoltage_ratio : Double
-  overvoltage_ratio : Double
-  sag_ratio : Double
-  swell_ratio : Double
-  minimum_event_duration_sec : Double
-  stale_after_sec : Double
-  stuck_window_sec : Double
-}
-pub fn DiagnosticProfile::default() -> Self
-pub fn DiagnosticProfile::fingerprint_text(Self) -> String
-pub fn DiagnosticProfile::new(String, phase_present_ratio? : Double, unbalance_warning_percent? : Double, unbalance_critical_percent? : Double, undervoltage_ratio? : Double, overvoltage_ratio? : Double, sag_ratio? : Double, swell_ratio? : Double, minimum_event_duration_sec? : Double, stale_after_sec? : Double, stuck_window_sec? : Double) -> Self
-
-pub struct DiagnosticProvenance {
-  contract_version : String
-  input_schema : String
-  engine_version : String
-  multi_fault_strategy : MultiFaultStrategy
-  input_limit_bytes : Int32
-  input_sha256 : String
-  config_sha256 : String
-  profile_version : String
-  profile_sha256 : String
-  weights_sha256 : String
-  trace_id : String
-}
-
-pub struct DiagnosticReport {
-  version : String
-  analysis_time : Double
-  topology : TopologyAssessment?
-  outage : MultiFaultReport?
-  phase : PhaseReport
-  power_quality : PowerQualityReport
-  telemetry : TelemetryReport
-  arbitration : CausalArbitration
-  warnings : Array[String]
-  critical_count : Int32
-  warning_count : Int32
-  provenance : DiagnosticProvenance
-}
-
-pub struct Edge {
-  id : String
-  from_id : String
-  to_id : String
-  section : String
-}
-pub fn Edge::new(String, String, String, section? : String) -> Self
-
-pub struct EvidenceContribution {
-  cause_class : CausalClass
-  feature : String
-  weight : Double
-  detail : String
-}
-
-pub struct FaultHypothesis {
-  rank : Int32
-  candidate : Candidate
-  newly_explained_meter_ids : Array[String]
-}
-
-#derive(Eq)
-pub(all) enum FindingKind {
-  PhaseLoss
-  VoltageUnbalance
-  Undervoltage
-  Overvoltage
-  VoltageSag
-  VoltageSwell
-  MissingSeries
-  ClockAnomaly
-  StaleSeries
-  ConstantSeries
-  TopologyMismatch
-}
-pub fn FindingKind::to_string(Self) -> String
-
-pub struct InferencePolicy {
-  half_life_sec : Double
-  structural_prior : Double
-  outage_penalty : Double
-  powered_penalty : Double
-}
-pub fn InferencePolicy::balanced(Double, Double) -> Self
-pub fn InferencePolicy::default() -> Self
-
-pub struct InferenceResult {
-  analysis_time : Double
-  candidates : Array[Candidate]
-  used_observation_count : Int32
-  warnings : Array[String]
-}
-pub fn InferenceResult::top(Self) -> Candidate?
-
-pub struct InputDocument {
-  network : Network
-  observations : Array[Observation]
-  analysis_time : Double
-  confirmed_fault_edge_id : String?
-}
-
-pub struct MultiFaultReport {
-  faults : Array[FaultHypothesis]
-  residual_outage_meter_ids : Array[String]
-  iterations : Int32
-  warnings : Array[String]
-}
-
-pub(all) enum MultiFaultStrategy {
-  Greedy
-  SetCover
-}
-pub fn MultiFaultStrategy::to_string(Self) -> String
-
-pub struct Network {
-  root_id : String
-  nodes : Array[Node]
-  edges : Array[Edge]
-}
-pub fn Network::find_node(Self, String) -> Int32?
-pub fn Network::new(String, Array[Node], Array[Edge]) -> Self
-
-pub struct Node {
-  id : String
-  label : String
-  kind : NodeKind
-}
-pub fn Node::new(String, NodeKind, label? : String) -> Self
-
-pub(all) enum NodeKind {
-  Source
-  Junction
-  Meter
-}
-pub fn NodeKind::to_string(Self) -> String
-
-pub struct Observation {
-  node_id : String
-  state : PowerState
-  mut confidence : Double
-  mut observed_at : Double
-}
-pub fn Observation::new(String, PowerState, Double, Double) -> Self
-
-pub struct PhaseFinding {
-  node_id : String
-  kind : FindingKind
-  severity : Severity
-  metric : Double
-  affected_phases : Array[String]
-  summary : String
-}
-
-pub struct PhaseReading {
-  node_id : String
-  timestamp : Double
-  a_voltage : Double
-  b_voltage : Double
-  c_voltage : Double
-  a_current : Double
-  b_current : Double
-  c_current : Double
-}
-pub fn PhaseReading::new(String, Double, Double, Double, Double, a_current? : Double, b_current? : Double, c_current? : Double) -> Self
-
-pub struct PhaseReport {
-  findings : Array[PhaseFinding]
-  warnings : Array[String]
-}
-
-pub struct PowerQualityEvent {
-  node_id : String
-  source_id : String
-  phase : String
-  kind : FindingKind
-  severity : Severity
-  start_time : Double
-  end_time : Double
-  duration_sec : Double
-  extreme_voltage : Double
-  deviation_percent : Double
-  minimum_voltage : Double
-  maximum_voltage : Double
-  variation_percent : Double
-}
-
-pub struct PowerQualityReport {
-  events : Array[PowerQualityEvent]
-  warnings : Array[String]
-}
-
-pub(all) enum PowerState {
-  Energized
-  Outage
-  Unknown
-}
-pub fn PowerState::to_string(Self) -> String
-
-pub struct RestoreReport {
-  fault_edge_id : String
-  status : RestoreState
-  expected_affected_meter_ids : Array[String]
-  restored_meter_ids : Array[String]
-  still_out_meter_ids : Array[String]
-  unknown_meter_ids : Array[String]
-  unexpected_outage_node_ids : Array[String]
-}
-
-pub(all) enum RestoreState {
-  Complete
-  Partial
-  UnexpectedOutage
-  Indeterminate
-}
-pub fn RestoreState::to_string(Self) -> String
-
-#derive(Eq)
-pub(all) enum Severity {
-  Warning
-  Critical
-}
-pub fn Severity::to_string(Self) -> String
-
-pub struct TelemetryFinding {
-  node_id : String
-  kind : FindingKind
-  severity : Severity
-  summary : String
-  metric : Double
-}
-
-pub struct TelemetryPoint {
-  timestamp : Double
-  value : Double
-}
-pub fn TelemetryPoint::new(Double, Double) -> Self
-
-pub struct TelemetryReport {
-  findings : Array[TelemetryFinding]
-  warnings : Array[String]
-}
-
-pub struct TelemetrySeries {
-  node_id : String
-  samples : Array[TelemetryPoint]
-}
-pub fn TelemetrySeries::new(String, Array[TelemetryPoint]) -> Self
-
-pub struct TopologyAssessment {
-  status : String
-  node_count : Int32
-  edge_count : Int32
-  connected_components : Int32
-  cycle_rank : Int32
-  unknown_edge_ids : Array[String]
-  isolated_node_ids : Array[String]
-  warnings : Array[String]
-}
-
-pub enum TopologyError {
-  EmptyNetwork
-  RootNotFound(String)
-  DuplicateNodeId(String)
-  DuplicateEdgeId(String)
-  UnknownEndpoint(String)
-  NotRadial
-  Disconnected(String)
-}
-pub fn TopologyError::describe(Self) -> String
-
-pub struct TopologyLinkObservation {
-  node_id : String
-  declared_parent_id : String
-  observed_parent_id : String
-}
-pub fn TopologyLinkObservation::new(String, String, String) -> Self
-
-pub struct Tree {
-  root : Int32
-  order : Array[Int32]
-  parent : Array[Int32]
-  parent_edge : Array[Int32]
-  children : Array[Array[Int32]]
-}
-pub fn Tree::node_count(Self) -> Int32
-pub fn Tree::parent(Self, Int32) -> Int32
-pub fn Tree::root(Self) -> Int32
-
-pub struct VoltagePoint {
-  timestamp : Double
-  voltage : Double
-}
-pub fn VoltagePoint::new(Double, Double) -> Self
-
-pub struct VoltageSeries {
-  node_id : String
-  source_id : String
-  phase : String
-  nominal_voltage : Double
-  samples : Array[VoltagePoint]
-}
-pub fn VoltageSeries::new(String, Double, Array[VoltagePoint], source_id? : String, phase? : String) -> Self
 
 // Type aliases
+pub using @model {type AnalysisError}
+
+pub using @analysis {type ArbitrationWeights}
+
+pub using @model {type Candidate}
+
+pub using @analysis {type CausalArbitration}
+
+pub using @model {type CausalClass}
+
+pub using @analysis {type CauseHypothesis}
+
+pub using @analysis {type DiagnosticCancelled}
+
+pub using @analysis {type DiagnosticControl}
+
+pub using @analysis {type DiagnosticInput}
+
+pub using @model {type DiagnosticProfile}
+
+pub using @analysis {type DiagnosticProvenance}
+
+pub using @analysis {type DiagnosticReport}
+
+pub using @model {type Edge}
+
+pub using @analysis {type EvidenceContribution}
+
+pub using @analysis {type FaultHypothesis}
+
+pub using @model {type FindingKind}
+
+pub using @model {type InferencePolicy}
+
+pub using @model {type InferenceResult}
+
+pub using @io {type InputDocument}
+
+pub using @analysis {type MultiFaultReport}
+
+pub using @analysis {type MultiFaultStrategy}
+
+pub using @model {type Network}
+
+pub using @model {type Node}
+
+pub using @model {type NodeKind}
+
+pub using @model {type Observation}
+
+pub using @analysis {type PhaseFinding}
+
+pub using @analysis {type PhaseReading}
+
+pub using @analysis {type PhaseReport}
+
+pub using @analysis {type PowerQualityEvent}
+
+pub using @analysis {type PowerQualityReport}
+
+pub using @model {type PowerState}
+
+pub using @model {type RestoreReport}
+
+pub using @model {type RestoreState}
+
+pub using @model {type Severity}
+
+pub using @analysis {type TelemetryFinding}
+
+pub using @analysis {type TelemetryPoint}
+
+pub using @analysis {type TelemetryReport}
+
+pub using @analysis {type TelemetrySeries}
+
+pub using @analysis {type TopologyAssessment}
+
+pub using @analysis {type TopologyError}
+
+pub using @analysis {type TopologyLinkObservation}
+
+pub using @analysis {type Tree}
+
+pub using @analysis {type VoltagePoint}
+
+pub using @analysis {type VoltageSeries}
 
 // Traits

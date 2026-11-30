@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.11.0
+moon add 404-32/griddiagnose@0.12.0
 ```
 
 Consumer `moon.pkg`:
@@ -33,6 +33,23 @@ let json = @griddiagnose.diagnostic_json_string(report)
 `parse_diagnostic_input` enforces the `griddiagnose.input.v1` wire contract.
 `run_diagnostic` always returns one combined report and records model-specific
 failures as warnings when another diagnostic model can still run.
+
+Hosts that need cooperative cancellation can run the checkpointed form:
+
+```moonbit
+let control = @griddiagnose.DiagnosticControl::new(
+  should_cancel=fn() { @fs.path_exists("STOP.flag") },
+  on_stage=fn(stage) { println(stage) },
+)
+let outcome = @griddiagnose.run_diagnostic_with_control(
+  input,
+  control~,
+)
+```
+
+The checkpoints are `input`, `topology`, `outage`, `phase`,
+`power_quality`, `telemetry`, and `arbitration`. Cancellation is cooperative:
+it occurs between model stages, not by preempting an algorithm in progress.
 
 The complete executable example is `examples/sdk/main.mbt`.
 
@@ -126,7 +143,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.11.0"
+  "version": "0.12.0"
 }
 ```
 

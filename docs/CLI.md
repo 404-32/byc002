@@ -27,6 +27,18 @@ griddiagnose diagnose INPUT.json \
   --model-scale 1.0
 ```
 
+Cooperative cancellation and interrupted-lock recovery:
+
+```bash
+griddiagnose diagnose INPUT.json --cancel-file STOP.flag
+griddiagnose diagnose INPUT.json --out diagnosis.json --recover-stale-lock
+```
+
+`--cancel-file` is checked at named model-stage checkpoints. A pre-existing
+marker cancels before analysis; a host may create it later to stop after the
+next checkpoint. `--recover-stale-lock` removes an explicitly abandoned
+`.griddiagnose.lock` directory; default runs never steal a live lock.
+
 Without `--out`, successful results are written to stdout. `--out` writes one
 new file and rejects an existing target. The current implementation checks the
 target before writing but does not promise cross-device atomic publication.
@@ -52,6 +64,7 @@ target before writing but does not promise cross-device atomic publication.
 | 2 | Command usage, input read, JSON, or schema error |
 | 3 | Topology error |
 | 4 | Output conflict or output I/O error |
+| 5 | Cooperative diagnostic cancellation |
 
 ## Delivery behavior
 
@@ -60,6 +73,10 @@ target before writing but does not promise cross-device atomic publication.
 - Existing output files are never overwritten.
 - A successful `--out` command leaves stdout empty.
 - Output conflicts with the input path because the input already exists.
+- A per-target lock directory serializes same-target producers; exactly one
+  concurrent writer may succeed.
+- An interrupted lock remains protected until `--recover-stale-lock` is
+  explicitly supplied.
 - Text and JSON output use the same delivery and exit-code rules.
 
 `scripts/verify_cli.py` checks successful file creation, output conflict,

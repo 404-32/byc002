@@ -89,7 +89,7 @@ pub fn NodeKind::to_string(self : NodeKind) -> String {
 }
 
 ///|
-pub struct Node {
+pub(all) struct Node {
   id : String
   label : String
   kind : NodeKind
@@ -105,7 +105,7 @@ pub fn Node::new(id : String, kind : NodeKind, label? : String) -> Node {
 }
 
 ///|
-pub struct Edge {
+pub(all) struct Edge {
   id : String
   from_id : String
   to_id : String
@@ -127,7 +127,7 @@ pub fn Edge::new(
 }
 
 ///|
-pub struct Network {
+pub(all) struct Network {
   root_id : String
   nodes : Array[Node]
   edges : Array[Edge]
@@ -171,7 +171,7 @@ pub fn PowerState::to_string(self : PowerState) -> String {
 }
 
 ///|
-pub struct Observation {
+pub(all) struct Observation {
   node_id : String
   state : PowerState
   mut confidence : Double
@@ -189,7 +189,7 @@ pub fn Observation::new(
 }
 
 ///|
-pub struct InferencePolicy {
+pub(all) struct InferencePolicy {
   half_life_sec : Double
   structural_prior : Double
   outage_penalty : Double
@@ -220,7 +220,7 @@ pub fn InferencePolicy::balanced(
 }
 
 ///|
-pub struct Candidate {
+pub(all) struct Candidate {
   edge_id : String
   fault_node_id : String
   section : String
@@ -233,7 +233,7 @@ pub struct Candidate {
 }
 
 ///|
-pub struct InferenceResult {
+pub(all) struct InferenceResult {
   analysis_time : Double
   candidates : Array[Candidate]
   used_observation_count : Int32
@@ -264,7 +264,7 @@ pub fn RestoreState::to_string(self : RestoreState) -> String {
 }
 
 ///|
-pub struct RestoreReport {
+pub(all) struct RestoreReport {
   fault_edge_id : String
   status : RestoreState
   expected_affected_meter_ids : Array[String]
@@ -275,7 +275,8 @@ pub struct RestoreReport {
 }
 
 ///|
-pub suberror AnalysisError {
+#warnings("-unused_constructor")
+pub(all) suberror AnalysisError {
   Parse(String)
   InvalidInput(String)
   Topology(String)

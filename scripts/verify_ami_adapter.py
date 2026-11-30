@@ -33,6 +33,8 @@ def main() -> None:
         raise SystemExit("AMI adapter did not keep one latest observation per node")
     if len(document["phase_readings"]) != 10:
         raise SystemExit("AMI adapter lost phase samples")
+    if len(document["voltage_series"]) != 2:
+        raise SystemExit("AMI adapter did not create node source/phase series")
 
     with tempfile.TemporaryDirectory(prefix="griddiagnose-ami-") as temp:
         temp_root = Path(temp)
@@ -86,11 +88,33 @@ def main() -> None:
             pass
         else:
             raise SystemExit("AMI adapter accepted an unknown node")
+        extended = temp_root / "extended.csv"
+        extended.write_text(
+            "node_id,timestamp,state,a_voltage,b_voltage,c_voltage,"
+            "source_id,phase,nominal_voltage\n"
+            "M1,520,energized,230,231,0,feeder-meter,B,120\n",
+            encoding="utf-8",
+        )
+        optional = convert(
+            extended,
+            ROOT / "examples" / "ami_network.json",
+            None,
+            300.0,
+        )
+        if optional["voltage_series"][0]["source_id"] != "feeder-meter":
+            raise SystemExit("AMI adapter ignored source_id")
+        if optional["voltage_series"][0]["phase"] != "B":
+            raise SystemExit("AMI adapter ignored phase")
+        if optional["voltage_series"][0]["nominal_voltage"] != 120.0:
+            raise SystemExit("AMI adapter ignored nominal_voltage")
+        if optional["phase_readings"][0]["a_current"] != -1.0:
+            raise SystemExit("missing AMI current did not use unavailable sentinel")
         print(
             json.dumps(
                 {
                     "rows": len(document["phase_readings"]),
                     "nodes": len(document["observations"]),
+                    "voltage_series": len(document["voltage_series"]),
                     "primary_class": report["arbitration"]["primary_class"],
                 },
                 indent=2,

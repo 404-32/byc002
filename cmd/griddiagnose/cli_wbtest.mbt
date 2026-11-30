@@ -2,11 +2,13 @@
 test "CLI parses safe output and structured error flags" {
   let options = parse_cli([
     "griddiagnose", "diagnose", "input.json", "--json", "--error-json", "--out",
-    "report.json",
+    "report.json", "--cancel-file", "stop.flag", "--recover-stale-lock",
   ]).unwrap()
   assert_true(options.json_output)
   assert_true(options.error_json)
   assert_eq(options.output_path, Some("report.json"))
+  assert_eq(options.cancel_file, Some("stop.flag"))
+  assert_true(options.recover_stale_lock)
 }
 
 ///|
@@ -16,11 +18,20 @@ test "CLI rejects an output flag without a path" {
 }
 
 ///|
+test "CLI limits cancellation to combined diagnosis" {
+  let outcome = parse_cli([
+    "griddiagnose", "analyze", "input.json", "--cancel-file", "stop.flag",
+  ])
+  assert_true(outcome is Err(CliParseError::InvalidValue("--cancel-file")))
+}
+
+///|
 test "CLI failure categories have stable exit codes" {
   assert_eq(failure_exit_code(Usage), 2)
   assert_eq(failure_exit_code(Input), 2)
   assert_eq(failure_exit_code(Topology), 3)
   assert_eq(failure_exit_code(Output), 4)
+  assert_eq(failure_exit_code(Cancelled), 5)
 }
 
 ///|

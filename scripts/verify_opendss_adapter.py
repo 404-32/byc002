@@ -24,13 +24,15 @@ def main() -> None:
     network, counts = parse_network(source)
     if network["root"] != "T1":
         raise SystemExit("OpenDSS adapter selected the wrong source bus")
-    if len(network["nodes"]) != 7 or len(network["edges"]) != 6:
+    if len(network["nodes"]) != 9 or len(network["edges"]) != 8:
         raise SystemExit("OpenDSS adapter topology counts are incorrect")
     kinds = {node["id"]: node["kind"] for node in network["nodes"]}
     if any(kinds[bus] != "meter" for bus in ("M1", "M2", "M3")):
         raise SystemExit("OpenDSS load buses were not mapped to meter nodes")
     if counts["line"] != 6 or counts["load"] != 3:
         raise SystemExit("OpenDSS adapter did not count supported objects")
+    if counts["reactor"] != 1 or counts["switch"] != 1:
+        raise SystemExit("OpenDSS adapter did not count reactor/switch edges")
 
     document = {
         "schema": "griddiagnose.input.v1",

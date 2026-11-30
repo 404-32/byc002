@@ -1,6 +1,6 @@
 ///|
 /// General topology classification used by the broader diagnostic pipeline.
-pub struct TopologyAssessment {
+pub(all) struct TopologyAssessment {
   status : String
   node_count : Int32
   edge_count : Int32
@@ -81,7 +81,7 @@ pub fn assess_topology(
   let cycle_rank = if raw_rank > 0 { raw_rank } else { 0 }
   let isolated : Array[String] = []
   for index in 0..<n {
-    if degrees[index] == 0 && network.nodes[index].kind is Meter {
+    if degrees[index] == 0 && network.nodes[index].kind is NodeKind::Meter {
       isolated.push(network.nodes[index].id)
     }
   }

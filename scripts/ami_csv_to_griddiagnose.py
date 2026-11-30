@@ -16,9 +16,14 @@ REQUIRED_COLUMNS = {
     "a_voltage",
     "b_voltage",
     "c_voltage",
+}
+OPTIONAL_COLUMNS = {
     "a_current",
     "b_current",
     "c_current",
+    "source_id",
+    "phase",
+    "nominal_voltage",
 }
 VALID_STATES = {
     "energized",
@@ -71,6 +76,7 @@ def convert(
     network_path: Path,
     analysis_time: float | None,
     stale_after_sec: float,
+    default_nominal_voltage: float = 230.0,
 ) -> dict:
     network = read_network(network_path)
     network_nodes = {node["id"] for node in network["nodes"]}
@@ -79,10 +85,15 @@ def convert(
 
     with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames is None or set(reader.fieldnames) != REQUIRED_COLUMNS:
+        headers = set(reader.fieldnames or [])
+        missing = REQUIRED_COLUMNS - headers
+        unknown = headers - REQUIRED_COLUMNS - OPTIONAL_COLUMNS
+        if missing or unknown:
             raise AdapterError(
-                "CSV columns must exactly match: "
-                + ",".join(sorted(REQUIRED_COLUMNS))
+                "CSV columns missing="
+                + ",".join(sorted(missing))
+                + " unknown="
+                + ",".join(sorted(unknown))
             )
         for line, source in enumerate(reader, start=2):
             node_id = source["node_id"].strip()
@@ -96,6 +107,24 @@ def convert(
             if state not in VALID_STATES:
                 raise AdapterError(f"line {line}: unsupported state {state!r}")
             timestamp = parse_number(source, "timestamp", line)
+            phase = source.get("phase", "").strip().upper() or "A"
+            if phase not in {"A", "B", "C"}:
+                raise AdapterError(f"line {line}: phase must be A, B, or C")
+            source_id = source.get("source_id", "").strip() or f"{node_id}:ami"
+            nominal_raw = source.get("nominal_voltage", "").strip()
+            nominal_voltage = (
+                parse_non_negative(source, "nominal_voltage", line)
+                if nominal_raw
+                else default_nominal_voltage
+            )
+            if nominal_voltage <= 0.0:
+                raise AdapterError(
+                    f"line {line}: nominal_voltage must be positive"
+                )
+            def optional_current(column: str) -> float:
+                raw = source.get(column, "").strip()
+                return parse_non_negative(source, column, line) if raw else -1.0
+
             row = {
                 "node_id": node_id,
                 "timestamp": timestamp,
@@ -103,9 +132,12 @@ def convert(
                 "a_voltage": parse_non_negative(source, "a_voltage", line),
                 "b_voltage": parse_non_negative(source, "b_voltage", line),
                 "c_voltage": parse_non_negative(source, "c_voltage", line),
-                "a_current": parse_non_negative(source, "a_current", line),
-                "b_current": parse_non_negative(source, "b_current", line),
-                "c_current": parse_non_negative(source, "c_current", line),
+                "a_current": optional_current("a_current"),
+                "b_current": optional_current("b_current"),
+                "c_current": optional_current("c_current"),
+                "source_id": source_id,
+                "phase": phase,
+                "nominal_voltage": nominal_voltage,
             }
             rows.append(row)
             previous = latest_by_node.get(node_id)
@@ -155,12 +187,46 @@ def convert(
             if observation["node_id"] in stale_nodes:
                 observation["state"] = state
 
+    voltage_rows: dict[tuple[str, str, str], list[tuple[float, float]]] = {}
+    for row in rows:
+        phase_key = row["phase"].lower()
+        phase_voltage = row[f"{phase_key}_voltage"]
+        key = (row["node_id"], row["source_id"], row["phase"])
+        voltage_rows.setdefault(key, []).append(
+            (row["timestamp"], phase_voltage)
+        )
+    voltage_series = [
+        {
+            "node_id": node_id,
+            "source_id": source_id,
+            "phase": phase,
+            "nominal_voltage": next(
+                row["nominal_voltage"]
+                for row in rows
+                if (
+                    row["node_id"],
+                    row["source_id"],
+                    row["phase"],
+                )
+                == (node_id, source_id, phase)
+            ),
+            "samples": [
+                {"timestamp": timestamp, "voltage": voltage}
+                for timestamp, voltage in sorted(samples)
+            ],
+        }
+        for (node_id, source_id, phase), samples in sorted(
+            voltage_rows.items()
+        )
+    ]
+
     return {
         "schema": "griddiagnose.input.v1",
         "analysis_time": resolved_analysis_time,
         "network": network,
         "observations": observations,
         "phase_readings": phase_readings,
+        "voltage_series": voltage_series,
     }
 
 
@@ -170,10 +236,13 @@ def main() -> None:
     parser.add_argument("--network", type=Path, required=True)
     parser.add_argument("--analysis-time", type=float)
     parser.add_argument("--stale-after", type=float, default=300.0)
+    parser.add_argument("--default-nominal-voltage", type=float, default=230.0)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     if args.stale_after <= 0.0:
         raise SystemExit("AMI adapter: --stale-after must be positive")
+    if args.default_nominal_voltage <= 0.0:
+        raise SystemExit("AMI adapter: --default-nominal-voltage must be positive")
 
     try:
         document = convert(
@@ -181,6 +250,7 @@ def main() -> None:
             args.network,
             args.analysis_time,
             args.stale_after,
+            args.default_nominal_voltage,
         )
     except (OSError, json.JSONDecodeError, AdapterError) as error:
         raise SystemExit(f"AMI adapter: {error}") from error

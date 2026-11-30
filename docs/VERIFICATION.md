@@ -128,10 +128,11 @@ python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 ```
 
-The suite generates 24 deterministic two-component incidents across nine
-left/right fault combinations, with dropout, unknown states, low confidence,
-and occasional false reports. It reports mean component coverage, exact
-component recovery, and mean fault count for both strategies.
+The suite generates 30 deterministic incidents across nine left/right fault
+combinations: 16 two-fault, 8 three-fault, 4 four-fault, and 2 five-fault
+cases. All cases include dropout, unknown states, low confidence, and
+occasional false reports. It reports mean component coverage, exact component
+recovery, and mean fault count for both strategies.
 
 ## Arbitration calibration
 
@@ -172,7 +173,9 @@ python scripts/stress_large_input.py \
 
 The case builds a 3,000-node radial tree, 1,500 meter observations, and eight
 voltage series below the 2 MiB contract limit. Current local processing time is
-approximately 0.6 seconds.
+approximately 0.6 seconds. The same check creates a 10,001-node document and a
+2,097,153-byte document and requires both to fail at their declared resource
+boundary with exit code 2.
 
 ## Browser acceptance
 
@@ -185,6 +188,19 @@ pnpm test:browser
 The browser suite verifies the combined diagnosis, scenario and candidate
 switching, partial-restoration rendering, JSON download, and absence of browser
 console errors.
+
+## Concurrent output and write failure
+
+```bash
+python scripts/verify_cli_concurrency.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+```
+
+Three concurrent producers target the same output. Exactly one may succeed;
+the others must return structured output conflicts. The check also covers
+missing parents, directory targets, an interrupted lock containing an owner
+file, explicit stale-lock recovery, and a cancellation marker. Cancellation
+must return exit code 5 and must not create a partial report.
 
 ## Multi-model regression
 

@@ -1,5 +1,5 @@
 ///|
-pub struct PhaseReading {
+pub(all) struct PhaseReading {
   node_id : String
   timestamp : Double
   a_voltage : Double
@@ -46,7 +46,7 @@ pub fn PhaseReading::new(
 }
 
 ///|
-pub struct PhaseFinding {
+pub(all) struct PhaseFinding {
   node_id : String
   kind : FindingKind
   severity : Severity
@@ -56,7 +56,7 @@ pub struct PhaseFinding {
 }
 
 ///|
-pub struct PhaseReport {
+pub(all) struct PhaseReport {
   findings : Array[PhaseFinding]
   warnings : Array[String]
 }
@@ -157,8 +157,8 @@ pub fn diagnose_phase(
       }
       findings.push({
         node_id: reading.node_id,
-        kind: PhaseLoss,
-        severity: Critical,
+        kind: FindingKind::PhaseLoss,
+        severity: Severity::Critical,
         metric: active.length().to_double(),
         affected_phases: missing,
         summary: "one or more phase voltages are missing",
@@ -168,8 +168,8 @@ pub fn diagnose_phase(
       if unbalance > profile.unbalance_critical_percent {
         findings.push({
           node_id: reading.node_id,
-          kind: VoltageUnbalance,
-          severity: Critical,
+          kind: FindingKind::VoltageUnbalance,
+          severity: Severity::Critical,
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 10%",
@@ -177,8 +177,8 @@ pub fn diagnose_phase(
       } else if unbalance > profile.unbalance_warning_percent {
         findings.push({
           node_id: reading.node_id,
-          kind: VoltageUnbalance,
-          severity: Warning,
+          kind: FindingKind::VoltageUnbalance,
+          severity: Severity::Warning,
           metric: unbalance,
           affected_phases: ["A", "B", "C"],
           summary: "three-phase voltage unbalance exceeds 5%",
@@ -205,8 +205,8 @@ pub fn diagnose_phase(
       if min_value < profile.undervoltage_ratio * nominal {
         findings.push({
           node_id: reading.node_id,
-          kind: Undervoltage,
-          severity: Warning,
+          kind: FindingKind::Undervoltage,
+          severity: Severity::Warning,
           metric: 100.0 * (1.0 - min_value / nominal),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is below 90% nominal voltage",
@@ -215,8 +215,8 @@ pub fn diagnose_phase(
       if max_value > profile.overvoltage_ratio * nominal {
         findings.push({
           node_id: reading.node_id,
-          kind: Overvoltage,
-          severity: Warning,
+          kind: FindingKind::Overvoltage,
+          severity: Severity::Warning,
           metric: 100.0 * (max_value / nominal - 1.0),
           affected_phases: ["A", "B", "C"],
           summary: "latest phase snapshot is above 110% nominal voltage",

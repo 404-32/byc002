@@ -4,8 +4,8 @@ fn main {
   let network = @griddiagnose.Network::new(
     "T1",
     [
-      @griddiagnose.Node::new("T1", @griddiagnose.Source),
-      @griddiagnose.Node::new("M1", @griddiagnose.Meter),
+      @griddiagnose.Node::new("T1", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("M1", @griddiagnose.NodeKind::Meter),
     ],
     [@griddiagnose.Edge::new("E1", "T1", "M1", section="service")],
   )

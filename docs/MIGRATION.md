@@ -32,6 +32,23 @@
 - Custom threshold profiles and arbitration class scales are available through
   the SDK and CLI.
 
+## 0.11 to 0.12
+
+- The implementation is split into `model`, `analysis`, `io`, and `host`
+  packages. The root import remains the stable facade.
+- Enum constructors in client code are package-qualified, for example
+  `NodeKind::Source`, `PowerState::Outage`, and `FindingKind::PhaseLoss`.
+- `run_diagnostic_with_control` adds cooperative cancellation at input,
+  topology, outage, phase, power-quality, telemetry, and arbitration stages.
+- The CLI adds `--cancel-file` (exit code 5) and explicit
+  `--recover-stale-lock` handling for an interrupted output lock directory.
+- AMI CSV current columns are optional. `source_id`, `phase`, and
+  `nominal_voltage` are optional metadata used to build voltage series.
+- OpenDSS topology ingestion adds two-terminal `Reactor` and `Switch` edges.
+- Input provenance hashing now uses the 0.12 length-delimited canonical text
+  contract. Regenerate and archive reports rather than comparing their hashes
+  byte-for-byte with 0.11 reports.
+
 ## JSON compatibility
 
 JSON field names and enum strings remain stable unless a new schema version is

@@ -1,5 +1,5 @@
 ///|
-pub struct CauseHypothesis {
+pub(all) struct CauseHypothesis {
   class : CausalClass
   raw_score : Double
   mut confidence : Double
@@ -10,7 +10,7 @@ pub struct CauseHypothesis {
 }
 
 ///|
-pub struct EvidenceContribution {
+pub(all) struct EvidenceContribution {
   cause_class : CausalClass
   feature : String
   weight : Double
@@ -24,7 +24,7 @@ type PhaseReadingList = Array[PhaseReading]
 type VoltageSeriesList = Array[VoltageSeries]
 
 ///|
-pub struct CausalArbitration {
+pub(all) struct CausalArbitration {
   primary_class : CausalClass
   overall_confidence : Double
   decision_margin : Double
@@ -36,7 +36,7 @@ pub struct CausalArbitration {
 }
 
 ///|
-pub struct ArbitrationWeights {
+pub(all) struct ArbitrationWeights {
   supply_scale : Double
   measurement_scale : Double
   topology_scale : Double
@@ -145,13 +145,13 @@ fn sum_contributions(
 ///|
 fn causal_class_from_string(value : String) -> CausalClass {
   match value {
-    "supply_fault" => SupplyFault
-    "measurement_issue" => MeasurementIssue
-    "topology_issue" => TopologyIssue
-    "model_inapplicable" => ModelInapplicable
-    "mixed" => Mixed
-    "undetermined" => Undetermined
-    _ => NoIncident
+    "supply_fault" => CausalClass::SupplyFault
+    "measurement_issue" => CausalClass::MeasurementIssue
+    "topology_issue" => CausalClass::TopologyIssue
+    "model_inapplicable" => CausalClass::ModelInapplicable
+    "mixed" => CausalClass::Mixed
+    "undetermined" => CausalClass::Undetermined
+    _ => CausalClass::NoIncident
   }
 }
 
@@ -315,7 +315,7 @@ pub fn arbitrate_causes(
       " at " +
       finding.node_id,
     )
-    if finding.kind is PhaseLoss {
+    if finding.kind is FindingKind::PhaseLoss {
       phase_loss_count += 1
       add_unique(phase_loss_subjects, finding.node_id)
     }
@@ -331,16 +331,16 @@ pub fn arbitrate_causes(
   let mut telemetry_severe_count = 0
   let mut constant_series_count = 0
   for finding in telemetry.findings {
-    if finding.kind is TopologyMismatch {
+    if finding.kind is FindingKind::TopologyMismatch {
       topology_mismatch_count += 1
       add_unique(topology_subjects, finding.node_id)
       topology_evidence.push("declared parent differs at " + finding.node_id)
     } else {
       telemetry_quality_count += 1
-      if finding.kind is ConstantSeries {
+      if finding.kind is FindingKind::ConstantSeries {
         constant_series_count += 1
       }
-      if finding.severity is Critical {
+      if finding.severity is Severity::Critical {
         telemetry_severe_count += 1
       }
       add_unique(measurement_subjects, finding.node_id)
@@ -392,7 +392,7 @@ pub fn arbitrate_causes(
   let mut current_support_count = 0
   let mut current_conflict_count = 0
   for finding in phase.findings {
-    if finding.kind is PhaseLoss {
+    if finding.kind is FindingKind::PhaseLoss {
       match latest_phase_reading(readings, finding.node_id) {
         Some(reading) => {
           let verdict = phase_current_verdict(reading, finding.affected_phases)
@@ -660,7 +660,7 @@ pub fn arbitrate_causes(
   let causes : Array[CauseHypothesis] = []
   if supply_subjects.length() > 0 && supply_has_independent_evidence {
     causes.push({
-      class: SupplyFault,
+      class: CausalClass::SupplyFault,
       raw_score: weights.supply_scale *
       sum_contributions(contributions, "supply_fault"),
       confidence: 0.0,
@@ -675,7 +675,7 @@ pub fn arbitrate_causes(
     telemetry_quality_count > constant_series_count
   if measurement_subjects.length() > 0 && measurement_has_independent_evidence {
     causes.push({
-      class: MeasurementIssue,
+      class: CausalClass::MeasurementIssue,
       raw_score: weights.measurement_scale *
       sum_contributions(contributions, "measurement_issue"),
       confidence: 0.0,
@@ -687,7 +687,7 @@ pub fn arbitrate_causes(
   }
   if topology_subjects.length() > 0 {
     causes.push({
-      class: TopologyIssue,
+      class: CausalClass::TopologyIssue,
       raw_score: weights.topology_scale *
       sum_contributions(contributions, "topology_issue"),
       confidence: 0.0,
@@ -699,7 +699,7 @@ pub fn arbitrate_causes(
   }
   if model_subjects.length() > 0 {
     causes.push({
-      class: ModelInapplicable,
+      class: CausalClass::ModelInapplicable,
       raw_score: weights.model_scale *
       sum_contributions(contributions, "model_inapplicable"),
       confidence: 0.0,
@@ -733,7 +733,7 @@ pub fn arbitrate_causes(
       0.0
     }
   }
-  let mut primary_class = NoIncident
+  let mut primary_class = CausalClass::NoIncident
   let mut overall_confidence = 1.0
   let mut decision_margin = 1.0
   if causes.length() > 0 {
@@ -748,14 +748,14 @@ pub fn arbitrate_causes(
       .filter(fn(cause) { cause.confidence >= 0.15 })
       .length()
     if high_support >= 2 && causes[0].confidence < 0.68 {
-      primary_class = Mixed
+      primary_class = CausalClass::Mixed
     }
-    if primary_class is Mixed {
+    if primary_class is CausalClass::Mixed {
       overall_confidence = 1.0 - decision_margin
     }
   }
   if ambiguous_phase || ambiguous_voltage {
-    primary_class = Undetermined
+    primary_class = CausalClass::Undetermined
     overall_confidence = 0.5
     decision_margin = 0.0
   }

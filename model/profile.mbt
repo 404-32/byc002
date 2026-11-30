@@ -1,5 +1,5 @@
 ///|
-pub struct DiagnosticProfile {
+pub(all) struct DiagnosticProfile {
   version : String
   phase_present_ratio : Double
   unbalance_warning_percent : Double

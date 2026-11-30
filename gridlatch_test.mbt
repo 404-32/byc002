@@ -3,16 +3,16 @@ fn sample_network() -> @griddiagnose.Network {
   @griddiagnose.Network::new(
     "T",
     [
-      @griddiagnose.Node::new("T", @griddiagnose.Source),
-      @griddiagnose.Node::new("J1", @griddiagnose.Junction),
-      @griddiagnose.Node::new("M1", @griddiagnose.Meter),
-      @griddiagnose.Node::new("J2", @griddiagnose.Junction),
-      @griddiagnose.Node::new("M2", @griddiagnose.Meter),
-      @griddiagnose.Node::new("M3", @griddiagnose.Meter),
-      @griddiagnose.Node::new("J3", @griddiagnose.Junction),
-      @griddiagnose.Node::new("M4", @griddiagnose.Meter),
-      @griddiagnose.Node::new("M5", @griddiagnose.Meter),
-      @griddiagnose.Node::new("M6", @griddiagnose.Meter),
+      @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("J1", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("M1", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("J2", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("M2", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("M3", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("J3", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("M4", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("M5", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("M6", @griddiagnose.NodeKind::Meter),
     ],
     [
       @griddiagnose.Edge::new("E0", "T", "J1", section="feeder"),
@@ -39,7 +39,7 @@ fn obs(
 
 ///|
 test "public version is exposed" {
-  assert_eq(@griddiagnose.version(), "0.11.0")
+  assert_eq(@griddiagnose.version(), "0.12.0")
 }
 
 ///|
@@ -47,12 +47,12 @@ test "localizes a branch fault from meter evidence" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Energized, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -70,12 +70,12 @@ test "communication dropouts are represented as unknown evidence" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Energized, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Unknown, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Unknown, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -92,13 +92,13 @@ test "the latest observation for a node wins" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Energized, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Energized, 111.0),
+      obs("M1", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Energized, 111.0),
     ],
     120.0,
   )
@@ -116,13 +116,13 @@ test "source outage explains a complete feeder loss" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("T", @griddiagnose.Outage, 100.0),
-      obs("M1", @griddiagnose.Outage, 100.0),
-      obs("M2", @griddiagnose.Outage, 100.0),
-      obs("M3", @griddiagnose.Outage, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("T", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M2", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M3", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -138,12 +138,12 @@ test "candidate probabilities form a normalized distribution" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Energized, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -159,10 +159,10 @@ test "candidate output is bounded with a truncation warning" {
   let result = @griddiagnose.infer_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Outage, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
     max_candidates=2,
@@ -180,9 +180,9 @@ test "restoration verification distinguishes partial and unexpected outages" {
     network,
     "E5",
     [
-      obs("M4", @griddiagnose.Energized, 200.0),
-      obs("M5", @griddiagnose.Energized, 200.0),
-      obs("M6", @griddiagnose.Unknown, 200.0),
+      obs("M4", @griddiagnose.PowerState::Energized, 200.0),
+      obs("M5", @griddiagnose.PowerState::Energized, 200.0),
+      obs("M6", @griddiagnose.PowerState::Unknown, 200.0),
     ],
     200.0,
   )
@@ -194,10 +194,10 @@ test "restoration verification distinguishes partial and unexpected outages" {
     network,
     "E5",
     [
-      obs("M1", @griddiagnose.Outage, 200.0),
-      obs("M4", @griddiagnose.Energized, 200.0),
-      obs("M5", @griddiagnose.Energized, 200.0),
-      obs("M6", @griddiagnose.Energized, 200.0),
+      obs("M1", @griddiagnose.PowerState::Outage, 200.0),
+      obs("M4", @griddiagnose.PowerState::Energized, 200.0),
+      obs("M5", @griddiagnose.PowerState::Energized, 200.0),
+      obs("M6", @griddiagnose.PowerState::Energized, 200.0),
     ],
     200.0,
   )
@@ -240,9 +240,9 @@ test "invalid non-radial topology is rejected" {
   let network = @griddiagnose.Network::new(
     "T",
     [
-      @griddiagnose.Node::new("T", @griddiagnose.Source),
-      @griddiagnose.Node::new("A", @griddiagnose.Meter),
-      @griddiagnose.Node::new("B", @griddiagnose.Meter),
+      @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("A", @griddiagnose.NodeKind::Meter),
+      @griddiagnose.Node::new("B", @griddiagnose.NodeKind::Meter),
     ],
     [
       @griddiagnose.Edge::new("E1", "T", "A"),
@@ -309,18 +309,23 @@ test "invalid confidence, future timestamps, and unknown nodes are reported" {
   let network = @griddiagnose.Network::new(
     "T",
     [
-      @griddiagnose.Node::new("T", @griddiagnose.Source),
-      @griddiagnose.Node::new("M1", @griddiagnose.Meter),
+      @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("M1", @griddiagnose.NodeKind::Meter),
     ],
     [@griddiagnose.Edge::new("E1", "T", "M1")],
   )
   let result = @griddiagnose.infer_faults(
     network,
     [
-      @griddiagnose.Observation::new("M1", @griddiagnose.Outage, 2.0, 120.0),
+      @griddiagnose.Observation::new(
+        "M1",
+        @griddiagnose.PowerState::Outage,
+        2.0,
+        120.0,
+      ),
       @griddiagnose.Observation::new(
         "UNKNOWN",
-        @griddiagnose.Unknown,
+        @griddiagnose.PowerState::Unknown,
         1.0,
         90.0,
       ),
@@ -338,9 +343,9 @@ test "restoration verification reports complete and still-out states" {
     network,
     "E5",
     [
-      obs("M4", @griddiagnose.Energized, 210.0),
-      obs("M5", @griddiagnose.Energized, 210.0),
-      obs("M6", @griddiagnose.Energized, 210.0),
+      obs("M4", @griddiagnose.PowerState::Energized, 210.0),
+      obs("M5", @griddiagnose.PowerState::Energized, 210.0),
+      obs("M6", @griddiagnose.PowerState::Energized, 210.0),
     ],
     210.0,
   )
@@ -350,9 +355,9 @@ test "restoration verification reports complete and still-out states" {
     network,
     "E5",
     [
-      obs("M4", @griddiagnose.Energized, 210.0),
-      obs("M5", @griddiagnose.Outage, 210.0),
-      obs("M6", @griddiagnose.Energized, 210.0),
+      obs("M4", @griddiagnose.PowerState::Energized, 210.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 210.0),
+      obs("M6", @griddiagnose.PowerState::Energized, 210.0),
     ],
     210.0,
   )
@@ -369,9 +374,9 @@ test "topology assessment distinguishes radial and weakly meshed graphs" {
   let meshed = @griddiagnose.Network::new(
     "T",
     [
-      @griddiagnose.Node::new("T", @griddiagnose.Source),
-      @griddiagnose.Node::new("A", @griddiagnose.Junction),
-      @griddiagnose.Node::new("B", @griddiagnose.Junction),
+      @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("A", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("B", @griddiagnose.NodeKind::Junction),
     ],
     [
       @griddiagnose.Edge::new("E1", "T", "A"),
@@ -448,6 +453,29 @@ test "custom diagnostic profile changes thresholds and provenance" {
   )
   assert_eq(report.provenance.profile_version, "site-test")
   assert_eq(report.provenance.profile_sha256.length(), 64)
+  let baseline = @griddiagnose.run_diagnostic(
+    @griddiagnose.DiagnosticInput::new(1.0, phase_readings=[
+      @griddiagnose.PhaseReading::new("M1", 1.0, 180.0, 180.0, 180.0),
+    ]),
+  )
+  assert_true(
+    report.provenance.profile_sha256 != baseline.provenance.profile_sha256,
+  )
+  assert_true(
+    report.provenance.config_sha256 != baseline.provenance.config_sha256,
+  )
+  let perturbed = @griddiagnose.run_diagnostic(
+    @griddiagnose.DiagnosticInput::new(1.0, phase_readings=[
+      @griddiagnose.PhaseReading::new("M1", 1.0, 180.0, 180.0, 180.0),
+    ]),
+    weights=@griddiagnose.ArbitrationWeights::new(supply_scale=0.5),
+  )
+  assert_true(
+    perturbed.provenance.weights_sha256 != baseline.provenance.weights_sha256,
+  )
+  assert_true(
+    perturbed.provenance.config_sha256 != baseline.provenance.config_sha256,
+  )
 }
 
 ///|
@@ -527,16 +555,16 @@ test "telemetry diagnosis detects stale, frozen, clock, and topology issues" {
   let mut clock = false
   let mut mismatch = false
   for finding in report.findings {
-    if finding.kind is @griddiagnose.StaleSeries {
+    if finding.kind is @griddiagnose.FindingKind::StaleSeries {
       stale = true
     }
-    if finding.kind is @griddiagnose.ConstantSeries {
+    if finding.kind is @griddiagnose.FindingKind::ConstantSeries {
       stuck = true
     }
-    if finding.kind is @griddiagnose.ClockAnomaly {
+    if finding.kind is @griddiagnose.FindingKind::ClockAnomaly {
       clock = true
     }
-    if finding.kind is @griddiagnose.TopologyMismatch {
+    if finding.kind is @griddiagnose.FindingKind::TopologyMismatch {
       mismatch = true
     }
   }
@@ -548,12 +576,12 @@ test "multiple independent faults are decomposed into hypotheses" {
   let report = @griddiagnose.infer_multiple_faults(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Outage, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -569,12 +597,12 @@ test "set-cover strategy covers independent outage components" {
   let report = @griddiagnose.infer_multiple_faults_set_cover(
     sample_network(),
     [
-      obs("M1", @griddiagnose.Outage, 100.0),
-      obs("M2", @griddiagnose.Energized, 100.0),
-      obs("M3", @griddiagnose.Energized, 100.0),
-      obs("M4", @griddiagnose.Outage, 100.0),
-      obs("M5", @griddiagnose.Outage, 100.0),
-      obs("M6", @griddiagnose.Outage, 100.0),
+      obs("M1", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M2", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M3", @griddiagnose.PowerState::Energized, 100.0),
+      obs("M4", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M5", @griddiagnose.PowerState::Outage, 100.0),
+      obs("M6", @griddiagnose.PowerState::Outage, 100.0),
     ],
     100.0,
   )
@@ -609,9 +637,9 @@ test "unified diagnostic input produces one combined report" {
     #|}
   let input = @griddiagnose.parse_diagnostic_input(source)
   let report = @griddiagnose.run_diagnostic(input)
-  assert_eq(report.version, "0.11.0")
+  assert_eq(report.version, "0.12.0")
   assert_eq(report.provenance.input_schema, "griddiagnose.input.v1")
-  assert_eq(report.provenance.engine_version, "0.11.0")
+  assert_eq(report.provenance.engine_version, "0.12.0")
   assert_eq(report.provenance.multi_fault_strategy.to_string(), "greedy")
   assert_eq(report.provenance.input_sha256.length(), 64)
   assert_eq(report.provenance.config_sha256.length(), 64)
@@ -1009,10 +1037,10 @@ test "model inapplicability is distinct from topology registration error" {
   let meshed = @griddiagnose.Network::new(
     "T",
     [
-      @griddiagnose.Node::new("T", @griddiagnose.Source),
-      @griddiagnose.Node::new("A", @griddiagnose.Junction),
-      @griddiagnose.Node::new("B", @griddiagnose.Junction),
-      @griddiagnose.Node::new("M1", @griddiagnose.Meter),
+      @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+      @griddiagnose.Node::new("A", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("B", @griddiagnose.NodeKind::Junction),
+      @griddiagnose.Node::new("M1", @griddiagnose.NodeKind::Meter),
     ],
     [
       @griddiagnose.Edge::new("E0", "T", "A"),
@@ -1036,9 +1064,9 @@ test "model inapplicability is distinct from topology registration error" {
     @griddiagnose.Network::new(
       "T",
       [
-        @griddiagnose.Node::new("T", @griddiagnose.Source),
-        @griddiagnose.Node::new("J1", @griddiagnose.Junction),
-        @griddiagnose.Node::new("M1", @griddiagnose.Meter),
+        @griddiagnose.Node::new("T", @griddiagnose.NodeKind::Source),
+        @griddiagnose.Node::new("J1", @griddiagnose.NodeKind::Junction),
+        @griddiagnose.Node::new("M1", @griddiagnose.NodeKind::Meter),
       ],
       [
         @griddiagnose.Edge::new("E0", "T", "J1"),

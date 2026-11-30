@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.11.0`
+Current release: `0.12.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -141,7 +141,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.11.0
+moon add 404-32/griddiagnose@0.12.0
 ```
 
 Import the package in `moon.pkg`:
@@ -511,13 +511,13 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 
 ## Repository map
 
-- `inference.mbt`, `multi_fault.mbt`: outage and multi-fault diagnosis.
-- `topology.mbt`, `topology_assessment.mbt`: radial localization and general
-  topology classification.
-- `phase.mbt`: phase-loss and three-phase supply diagnosis.
-- `power_quality.mbt`: sag and swell event detection.
-- `telemetry.mbt`: telemetry integrity and topology consistency.
-- `diagnostic.mbt`, `diagnostic_io.mbt`: unified report and JSON contract.
+- `model/`: domain types, errors, and versioned diagnostic profiles.
+- `analysis/`: topology, outage, phase, power-quality, telemetry, arbitration,
+  unified orchestration, provenance, and cooperative cancellation.
+- `io/`: strict JSON parsing and report serialization.
+- `host/`: marker-file cancellation and cross-process output-lock adapters for
+  JavaScript and Native hosts.
+- `gridlatch.mbt`: stable facade retaining the root package import path.
 - `schema/`: versioned input and output JSON Schemas.
 - `cmd/griddiagnose`: CLI.
 - `examples/`: hand-checkable legacy and combined scenarios.
@@ -527,6 +527,7 @@ See [`docs/DESIGN.md`](docs/DESIGN.md),
 - `demo/`: interactive multi-model dashboard.
 - `tests/browser/`: Playwright acceptance tests for the dashboard.
 - `gridlatch_property_test.mbt`: generated radial-network invariants.
+- `robustness_test.mbt`: cancellation and resource-boundary tests.
 - `scripts/`: adapters, generators, benchmarks, independent oracles, release
   checks, coverage gates, and the demo builder.
 

@@ -65,7 +65,15 @@ def parse_network(source: str) -> tuple[dict, dict]:
     nodes: dict[str, dict] = {}
     meter_buses: set[str] = set()
     edges: list[dict] = []
-    counts = {"line": 0, "transformer": 0, "load": 0, "meter": 0, "ignored": 0}
+    counts = {
+        "line": 0,
+        "transformer": 0,
+        "reactor": 0,
+        "switch": 0,
+        "load": 0,
+        "meter": 0,
+        "ignored": 0,
+    }
 
     def require_bus(value: str | None, context: str) -> str:
         if not value:
@@ -99,7 +107,28 @@ def parse_network(source: str) -> tuple[dict, dict]:
                     "section": name,
                 }
             )
-            counts["line"] += 1
+            if values.get("switch", "").strip().lower() in {
+                "yes",
+                "true",
+                "1",
+            }:
+                counts["switch"] += 1
+            else:
+                counts["line"] += 1
+        elif kind == "reactor":
+            first = require_bus(values.get("bus1"), f"{kind.title()}.{name}")
+            second = require_bus(values.get("bus2"), f"{kind.title()}.{name}")
+            nodes.setdefault(first, {"id": first})
+            nodes.setdefault(second, {"id": second})
+            edges.append(
+                {
+                    "id": f"E.{name}",
+                    "from": first,
+                    "to": second,
+                    "section": name,
+                }
+            )
+            counts["reactor"] += 1
         elif kind == "transformer":
             raw_buses = values.get("buses") or values.get("bus")
             buses = [logical_bus(item) for item in re.split(r"[\s,]+", raw_buses or "") if item]
@@ -181,6 +210,7 @@ def main() -> None:
         "OpenDSS adapter: "
         f"{len(network['nodes'])} nodes, {len(network['edges'])} edges; "
         f"lines={counts['line']}, transformers={counts['transformer']}, "
+        f"reactors={counts['reactor']}, switches={counts['switch']}, "
         f"loads={counts['load']}, meters={counts['meter']}",
         file=__import__("sys").stderr,
     )

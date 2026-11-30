@@ -108,12 +108,60 @@ def main() -> None:
             raise SystemExit(completed.stderr)
         report = json.loads(completed.stdout)
 
+        boundary_case = build_case(10_001, 2)
+        boundary_payload = json.dumps(boundary_case, separators=(",", ":"))
+        if len(boundary_payload.encode("utf-8")) > 2_097_152:
+            raise SystemExit("node-limit boundary case unexpectedly hit byte limit")
+        boundary_path = Path(temp) / "too-many-nodes.json"
+        boundary_path.write_text(boundary_payload, encoding="utf-8")
+        boundary = subprocess.run(
+            [
+                args.node,
+                str(args.bin.resolve()),
+                "diagnose",
+                str(boundary_path),
+                "--error-json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if boundary.returncode != 2:
+            raise SystemExit("node-limit boundary did not return exit 2")
+        if "nodes" not in json.loads(boundary.stderr)["message"]:
+            raise SystemExit("node-limit boundary used the wrong diagnostic")
+
+        oversized_path = Path(temp) / "oversized.json"
+        oversized_path.write_text(" " * 2_097_153, encoding="utf-8")
+        oversized = subprocess.run(
+            [
+                args.node,
+                str(args.bin.resolve()),
+                "diagnose",
+                str(oversized_path),
+                "--error-json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if oversized.returncode != 2:
+            raise SystemExit("byte-limit boundary did not return exit 2")
+        if "byte limit" not in json.loads(oversized.stderr)["message"]:
+            raise SystemExit("byte-limit boundary used the wrong diagnostic")
+
     summary = {
         "nodes": args.nodes,
         "requested_samples": args.samples,
         "input_bytes": byte_count,
         "elapsed_sec": elapsed,
         "topology_status": report["topology"]["status"],
+        "node_limit_rejected": True,
+        "byte_limit_rejected": True,
     }
     print(json.dumps(summary, indent=2))
     if report["topology"]["node_count"] != args.nodes:

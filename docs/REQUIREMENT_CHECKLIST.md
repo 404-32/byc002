@@ -33,12 +33,13 @@ python scripts/check_toolchain.py --minimum 1.0.0-rc1
 
 **Status: met.**
 
-- `model.mbt`, `topology.mbt`, `inference.mbt`: outage domain and radial graph.
-- `phase.mbt`, `power_quality.mbt`, `telemetry.mbt`: physical and data-quality
-  diagnostics.
-- `arbitration.mbt`: cross-model causal arbitration.
-- `diagnostic.mbt`, `diagnostic_io.mbt`, `json_io.mbt`: orchestration and stable
-  report contract.
+- `model/`: domain types, errors, and threshold profiles.
+- `analysis/`: graph reconstruction, outage and multi-fault inference, phase,
+  power-quality, telemetry, arbitration, orchestration, provenance, and
+  cooperative cancellation.
+- `io/`: strict parsing and stable JSON report serialization.
+- `host/`: cancel-marker and atomic output-lock host adapters.
+- `gridlatch.mbt`: stable facade for the root package import path.
 - `cmd/griddiagnose/`: command-line entry point.
 - `schema/`: machine-readable input contract.
 
@@ -86,8 +87,9 @@ The committed expected result is
 
 **Status: met.**
 
-The core package contains 35 tests, including `gridlatch_test.mbt` and generated
-network property tests. `cmd/griddiagnose/cli_wbtest.mbt` contains 5 CLI
+The core package contains 37 tests, including `gridlatch_test.mbt`, generated
+network property tests, cancellation, and resource-boundary tests.
+`cmd/griddiagnose/cli_wbtest.mbt` contains 6 CLI
 contract tests. Core tests run on `wasm-gc` and `js`; CLI tests run on `js`, and
 the Native module is built and tested in CI. The core tests cover:
 
@@ -99,8 +101,10 @@ the Native module is built and tested in CI. The core tests cover:
 - strict schema rejection and latest-per-node phase snapshot selection;
 - supply, measurement, topology, mixed, undetermined, and model-inapplicable
   arbitration outcomes.
+- cooperative cancellation at stage boundaries and oversized-input rejection.
 
-The 35 core tests pass on both `wasm-gc` and `js`.
+The 37 core tests pass on both `wasm-gc` and `js`; all 6 CLI tests pass on
+JavaScript.
 
 ## 8. Published to mooncakes.io
 
@@ -148,6 +152,7 @@ python scripts/verify_arbitration_oracle.py --bin _build/js/release/build/cmd/gr
 python scripts/evaluate_arbitration_calibration.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --min-accuracy 0.90
 python scripts/verify_ami_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/verify_cli_concurrency.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python -m pip install -r requirements-interop.txt
 python scripts/verify_opendssdirect_interop.py
 python scripts/verify_multifault_strategies.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js

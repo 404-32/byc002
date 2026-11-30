@@ -11,6 +11,16 @@
 | Browser demo | Chromium via Playwright |
 | CI OS | Ubuntu and Windows for portable backends; Ubuntu for Native |
 
+## Package layout
+
+| Package | Role | Targets |
+|---|---|---|
+| `404-32/griddiagnose` | Stable facade and version | all library targets |
+| `404-32/griddiagnose/model` | Domain and profile types | all library targets |
+| `404-32/griddiagnose/analysis` | Diagnostic algorithms and cancellation | all library targets |
+| `404-32/griddiagnose/io` | JSON parsing and serialization | all library targets |
+| `404-32/griddiagnose/host` | Marker-file cancellation and output locks | `js`, `native` |
+
 ## Data contracts
 
 | Contract | Version | Compatibility |
@@ -18,8 +28,8 @@
 | Unified input | `griddiagnose.input.v1` | Required since 0.6.0 |
 | Combined output | `griddiagnose.diagnosis.v1` | Current |
 | Legacy outage input | `schema/gridlatch-input.schema.json` | Retained |
-| AMI adapter | normalized CSV | Host-side converter |
-| OpenDSS adapter | documented topology subset | Host-side converter |
+| AMI adapter | normalized CSV plus optional meter metadata | Host-side converter |
+| OpenDSS adapter | lines, transformers, reactors, switches, loads, meters | Host-side converter |
 
 ## Strategy and profile identifiers
 

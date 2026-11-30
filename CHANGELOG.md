@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.12.0 - 2026-11-30
+
+- Split the implementation into `model`, `analysis`, `io`, and `host`
+  packages while retaining the root facade import.
+- Added cooperative cancellation with stage checkpoints, CLI
+  `--cancel-file`, and distinct exit code 5.
+- Added concurrent output locking, interrupted-lock recovery, directory-target,
+  write-failure, and stale-lock regression tests.
+- Expanded the deterministic multi-fault corpus to 30 cases covering two to
+  five independent faults.
+- Added threshold/profile and arbitration-weight provenance mutation checks.
+- Added byte-limit and 10,001-node resource-boundary rejection to the stress
+  gate.
+- Expanded AMI CSV ingestion with optional current columns, source, phase, and
+  nominal-voltage metadata.
+- Added OpenDSS `Reactor` and `Switch` topology edges.
+- Regenerated examples and documentation for the 0.12 package layout.
+
 ## 0.11.0 - 2026-11-30
 
 - Added the versioned `DiagnosticProfile` threshold configuration and CLI
@@ -7,6 +25,7 @@
 - Added configurable arbitration class weights with provenance hashes and a
   perturbation regression test.
 - Added compatibility, migration, and performance-baseline documentation.
+- Added concurrent output conflict and write-failure verification.
 
 ## 0.10.0 - 2026-11-30
 
@@ -23,7 +42,8 @@
   loads, and source-bus selection.
 - Added a first-class `DiagnosticInput::new` constructor for fully typed SDK
   requests without JSON.
-- Expanded multi-fault strategy comparison to 24 deterministic mixed incidents.
+- Expanded multi-fault strategy comparison to 24 deterministic mixed incidents,
+  including eight three-fault cases.
 - Added arbitration accuracy, Brier score, and confidence-bin calibration
   reporting.
 
