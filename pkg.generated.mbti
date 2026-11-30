@@ -124,6 +124,7 @@ pub struct DiagnosticInput {
   topology_links : Array[TopologyLinkObservation]
   unknown_topology_edge_ids : Array[String]
 }
+pub fn DiagnosticInput::new(Double, network? : Network, outage_observations? : Array[Observation], phase_readings? : Array[PhaseReading], voltage_series? : Array[VoltageSeries], telemetry_series? : Array[TelemetrySeries], topology_links? : Array[TopologyLinkObservation], unknown_topology_edge_ids? : Array[String]) -> Self
 
 pub struct DiagnosticProvenance {
   contract_version : String

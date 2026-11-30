@@ -11,6 +11,47 @@ pub struct DiagnosticInput {
 }
 
 ///|
+pub fn DiagnosticInput::new(
+  analysis_time : Double,
+  network? : Network,
+  outage_observations? : Array[Observation],
+  phase_readings? : Array[PhaseReading],
+  voltage_series? : Array[VoltageSeries],
+  telemetry_series? : Array[TelemetrySeries],
+  topology_links? : Array[TopologyLinkObservation],
+  unknown_topology_edge_ids? : Array[String],
+) -> DiagnosticInput {
+  {
+    analysis_time,
+    network,
+    outage_observations: match outage_observations {
+      Some(value) => value
+      None => []
+    },
+    phase_readings: match phase_readings {
+      Some(value) => value
+      None => []
+    },
+    voltage_series: match voltage_series {
+      Some(value) => value
+      None => []
+    },
+    telemetry_series: match telemetry_series {
+      Some(value) => value
+      None => []
+    },
+    topology_links: match topology_links {
+      Some(value) => value
+      None => []
+    },
+    unknown_topology_edge_ids: match unknown_topology_edge_ids {
+      Some(value) => value
+      None => []
+    },
+  }
+}
+
+///|
 pub struct DiagnosticReport {
   version : String
   analysis_time : Double

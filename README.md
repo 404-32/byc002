@@ -1,6 +1,6 @@
 # GridDiagnose
 
-Current release: `0.8.0`
+Current release: `0.9.0`
 
 Minimum toolchain: `moonc 1.0.0-rc1`
 
@@ -141,7 +141,7 @@ moon run cmd/griddiagnose --target native -- diagnose examples/griddiagnose_mult
 Install the released package from Mooncakes:
 
 ```bash
-moon add 404-32/griddiagnose@0.8.0
+moon add 404-32/griddiagnose@0.9.0
 ```
 
 Import the package in `moon.pkg`:
@@ -448,6 +448,10 @@ python scripts/verify_opendss_adapter.py \
 
 python scripts/verify_multifault_strategies.py \
   --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+
+python scripts/evaluate_arbitration_calibration.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --min-accuracy 0.90
 ```
 
 ## Interactive demo

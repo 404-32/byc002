@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 - 2026-11-30
+
+- Added OpenDSSDirect engine interoperability for normalized buses, lines,
+  loads, and source-bus selection.
+- Added a first-class `DiagnosticInput::new` constructor for fully typed SDK
+  requests without JSON.
+- Expanded multi-fault strategy comparison to 24 deterministic mixed incidents.
+- Added arbitration accuracy, Brier score, and confidence-bin calibration
+  reporting.
+
 ## 0.8.0 - 2026-11-30
 
 - Added a bounded OpenDSS topology adapter with a checked low-voltage feeder

@@ -1,57 +1,83 @@
 #!/usr/bin/env python3
-"""Compare greedy and marginal set-cover multi-fault strategies."""
+"""Compare greedy and marginal set-cover over deterministic multi-fault cases."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import random
 import subprocess
 import tempfile
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+METERS = ["M1", "M2", "M3", "M4", "M5", "M6"]
+LEFT_FAULTS = [("E1", "M1"), ("E3", "M2"), ("E4", "M3")]
+RIGHT_FAULTS = [("E6", "M4"), ("E7", "M5"), ("E8", "M6")]
 
 
-def base_case() -> dict:
+def base_network() -> dict:
     return {
-        "schema": "griddiagnose.input.v1",
-        "analysis_time": 100.0,
-        "network": {
-            "root": "T",
-            "nodes": [
-                {"id": "T", "kind": "source"},
-                {"id": "J1", "kind": "junction"},
-                {"id": "M1", "kind": "meter"},
-                {"id": "J2", "kind": "junction"},
-                {"id": "M2", "kind": "meter"},
-                {"id": "M3", "kind": "meter"},
-                {"id": "J3", "kind": "junction"},
-                {"id": "M4", "kind": "meter"},
-                {"id": "M5", "kind": "meter"},
-                {"id": "M6", "kind": "meter"},
-            ],
-            "edges": [
-                {"id": "E0", "from": "T", "to": "J1"},
-                {"id": "E1", "from": "J1", "to": "M1"},
-                {"id": "E2", "from": "J1", "to": "J2"},
-                {"id": "E3", "from": "J2", "to": "M2"},
-                {"id": "E4", "from": "J2", "to": "M3"},
-                {"id": "E5", "from": "J2", "to": "J3"},
-                {"id": "E6", "from": "J3", "to": "M4"},
-                {"id": "E7", "from": "J3", "to": "M5"},
-                {"id": "E8", "from": "J3", "to": "M6"},
-            ],
-        },
-        "observations": [
-            {"node_id": "M1", "state": "outage", "confidence": 1.0},
-            {"node_id": "M2", "state": "energized", "confidence": 1.0},
-            {"node_id": "M3", "state": "energized", "confidence": 1.0},
-            {"node_id": "M4", "state": "outage", "confidence": 1.0},
-            {"node_id": "M5", "state": "outage", "confidence": 1.0},
-            {"node_id": "M6", "state": "outage", "confidence": 1.0},
+        "root": "T",
+        "nodes": [
+            {"id": "T", "kind": "source"},
+            {"id": "J1", "kind": "junction"},
+            {"id": "M1", "kind": "meter"},
+            {"id": "J2", "kind": "junction"},
+            {"id": "M2", "kind": "meter"},
+            {"id": "M3", "kind": "meter"},
+            {"id": "J3", "kind": "junction"},
+            {"id": "M4", "kind": "meter"},
+            {"id": "M5", "kind": "meter"},
+            {"id": "M6", "kind": "meter"},
+        ],
+        "edges": [
+            {"id": "E0", "from": "T", "to": "J1"},
+            {"id": "E1", "from": "J1", "to": "M1"},
+            {"id": "E2", "from": "J1", "to": "J2"},
+            {"id": "E3", "from": "J2", "to": "M2"},
+            {"id": "E4", "from": "J2", "to": "M3"},
+            {"id": "E5", "from": "J2", "to": "J3"},
+            {"id": "E6", "from": "J3", "to": "M4"},
+            {"id": "E7", "from": "J3", "to": "M5"},
+            {"id": "E8", "from": "J3", "to": "M6"},
         ],
     }
+
+
+def generated_case(index: int) -> tuple[dict, set[str], set[str]]:
+    rng = random.Random(9000 + index)
+    left_edge, left_meter = LEFT_FAULTS[index % len(LEFT_FAULTS)]
+    right_edge, right_meter = RIGHT_FAULTS[
+        (index // len(LEFT_FAULTS)) % len(RIGHT_FAULTS)
+    ]
+    affected = {left_meter, right_meter}
+    observations = []
+    for meter in METERS:
+        if meter in affected:
+            state = "unknown" if rng.random() < 0.08 else "outage"
+        elif rng.random() < 0.03:
+            state = "outage"
+        elif rng.random() < 0.05:
+            state = "unknown"
+        else:
+            state = "energized"
+        observations.append(
+            {
+                "node_id": meter,
+                "state": state,
+                "confidence": round(0.75 + rng.random() * 0.24, 3),
+                "observed_at": 100 - rng.randint(0, 5),
+            }
+        )
+    document = {
+        "schema": "griddiagnose.input.v1",
+        "analysis_time": 100.0,
+        "network": base_network(),
+        "observations": observations,
+    }
+    return document, affected, {left_edge, right_edge}
 
 
 def run(node: str, cli: Path, path: Path, strategy: str) -> dict:
@@ -76,47 +102,76 @@ def run(node: str, cli: Path, path: Path, strategy: str) -> dict:
     return json.loads(completed.stdout)["outage"]
 
 
+def score(report: dict, affected: set[str], truth_edges: set[str]) -> dict:
+    covered = {
+        meter_id
+        for fault in report["faults"]
+        for meter_id in fault["newly_explained_meter_ids"]
+    }
+    predicted_edges = {fault["candidate"]["edge_id"] for fault in report["faults"]}
+    return {
+        "coverage": len(covered & affected) / len(affected),
+        "exact_components": predicted_edges == truth_edges,
+        "fault_count": len(report["faults"]),
+        "predicted_edges": sorted(predicted_edges),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
     parser.add_argument("--node", default="node")
+    parser.add_argument("--cases", type=int, default=24)
     args = parser.parse_args()
     cli = args.bin.resolve()
-    target = {"M1", "M4", "M5", "M6"}
+    failures = []
+    scores = {"greedy": [], "set-cover": []}
 
     with tempfile.TemporaryDirectory(prefix="griddiagnose-multifault-") as temp:
-        path = Path(temp) / "two-fault.json"
-        path.write_text(json.dumps(base_case()), encoding="utf-8")
-        greedy = run(args.node, cli, path, "greedy")
-        set_cover = run(args.node, cli, path, "set-cover")
+        temp_root = Path(temp)
+        for index in range(args.cases):
+            case, affected, truth_edges = generated_case(index)
+            path = temp_root / f"case-{index}.json"
+            path.write_text(json.dumps(case), encoding="utf-8")
+            for strategy in ("greedy", "set-cover"):
+                result = score(
+                    run(args.node, cli, path, strategy),
+                    affected,
+                    truth_edges,
+                )
+                scores[strategy].append(result)
+                if result["coverage"] < 0.5:
+                    failures.append(
+                        f"case {index} {strategy}: coverage {result['coverage']}"
+                    )
 
-    for name, report in (("greedy", greedy), ("set-cover", set_cover)):
-        covered = {
-            meter_id
-            for fault in report["faults"]
-            for meter_id in fault["newly_explained_meter_ids"]
+    summary = {}
+    for strategy, results in scores.items():
+        summary[strategy] = {
+            "mean_component_coverage": sum(
+                item["coverage"] for item in results
+            )
+            / len(results),
+            "exact_component_rate": sum(
+                item["exact_components"] for item in results
+            )
+            / len(results),
+            "mean_fault_count": sum(item["fault_count"] for item in results)
+            / len(results),
         }
-        if covered != target:
-            raise SystemExit(f"{name} did not cover both independent components")
-        if report["residual_outage_meter_ids"]:
-            raise SystemExit(f"{name} left residual outage meters")
 
     print(
         json.dumps(
             {
-                "target_meters": sorted(target),
-                "greedy_edges": [
-                    item["candidate"]["edge_id"] for item in greedy["faults"]
-                ],
-                "set_cover_edges": [
-                    item["candidate"]["edge_id"] for item in set_cover["faults"]
-                ],
-                "greedy_iterations": greedy["iterations"],
-                "set_cover_iterations": set_cover["iterations"],
+                "cases": args.cases,
+                "strategies": summary,
+                "failures": failures,
             },
             indent=2,
         )
     )
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

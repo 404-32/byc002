@@ -1,41 +1,47 @@
 ///|
 /// Self-contained public-API example. It uses no filesystem or host bridge.
 fn main {
-  let source =
-    #|{
-    #|  "schema": "griddiagnose.input.v1",
-    #|  "analysis_time": 520,
-    #|  "phase_readings": [
-    #|    {
-    #|      "node_id": "M1",
-    #|      "timestamp": 520,
-    #|      "a_voltage": 230,
-    #|      "b_voltage": 230,
-    #|      "c_voltage": 0,
-    #|      "a_current": 8.2,
-    #|      "b_current": 8.1,
-    #|      "c_current": 0
-    #|    }
-    #|  ],
-    #|  "voltage_series": [
-    #|    {
-    #|      "node_id": "M1",
-    #|      "source_id": "feeder-meter",
-    #|      "phase": "C",
-    #|      "nominal_voltage": 230,
-    #|      "samples": [
-    #|        {"timestamp": 500, "voltage": 230},
-    #|        {"timestamp": 505, "voltage": 0},
-    #|        {"timestamp": 510, "voltage": 0},
-    #|        {"timestamp": 515, "voltage": 0},
-    #|        {"timestamp": 520, "voltage": 0}
-    #|      ]
-    #|    }
-    #|  ]
-    #|}
-  let input = @griddiagnose.parse_diagnostic_input(source) catch {
-    error => abort(error.describe())
-  }
+  let network = @griddiagnose.Network::new(
+    "T1",
+    [
+      @griddiagnose.Node::new("T1", @griddiagnose.Source),
+      @griddiagnose.Node::new("M1", @griddiagnose.Meter),
+    ],
+    [@griddiagnose.Edge::new("E1", "T1", "M1", section="service")],
+  )
+  let readings = [
+    @griddiagnose.PhaseReading::new(
+      "M1",
+      520.0,
+      230.0,
+      230.0,
+      0.0,
+      a_current=8.2,
+      b_current=8.1,
+      c_current=0.0,
+    ),
+  ]
+  let voltage_series = [
+    @griddiagnose.VoltageSeries::new(
+      "M1",
+      230.0,
+      [
+        @griddiagnose.VoltagePoint::new(500.0, 230.0),
+        @griddiagnose.VoltagePoint::new(505.0, 0.0),
+        @griddiagnose.VoltagePoint::new(510.0, 0.0),
+        @griddiagnose.VoltagePoint::new(515.0, 0.0),
+        @griddiagnose.VoltagePoint::new(520.0, 0.0),
+      ],
+      source_id="feeder-meter",
+      phase="C",
+    ),
+  ]
+  let input = @griddiagnose.DiagnosticInput::new(
+    520.0,
+    network~,
+    phase_readings=readings,
+    voltage_series~,
+  )
   let report = @griddiagnose.run_diagnostic(input)
   if report.phase.findings.length() == 0 {
     abort("SDK example did not detect the missing phase")
@@ -47,5 +53,5 @@ fn main {
     )
   }
   println(@griddiagnose.diagnostic_json_string(report))
-  println("PASS: public SDK parsed input and produced a supply-fault diagnosis")
+  println("PASS: typed SDK built input and produced a supply-fault diagnosis")
 }

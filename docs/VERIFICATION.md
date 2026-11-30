@@ -132,6 +132,20 @@ The case contains two independent fault components and energized meters on both
 branches. Greedy and set-cover must cover both components with no residual
 outage evidence.
 
+## Arbitration calibration
+
+```bash
+python scripts/evaluate_arbitration_calibration.py \
+  --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js \
+  --min-accuracy 0.90
+```
+
+The report covers committed arbitration and contrast cases and records accuracy,
+Brier score, and confidence-bin calibration gaps. The current 15-case committed
+set has 100% class accuracy and a Brier score of 0.0510; the low-confidence
+`undetermined` outputs intentionally expose a calibration gap rather than being
+presented as high-confidence decisions.
+
 ## Generated-network property tests
 
 `gridlatch_property_test.mbt` uses a fixed pseudo-random generator to build 32

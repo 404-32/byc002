@@ -4,7 +4,7 @@ The current focus is correctness, contract stability, and reusable integration.
 New diagnostic labels are lower priority than strengthening the evidence that
 existing labels are reliable.
 
-## Completed in 0.8.0
+## Completed in 0.9.0
 
 - Explicit `griddiagnose.input.v1` schema validation.
 - Duplicate-key and unknown-field rejection.
@@ -24,6 +24,10 @@ existing labels are reliable.
 - Generated-network property tests and a 75% coverage floor.
 - Report provenance for contract, schema, engine, strategy, and input limit.
 - Manual GitHub Pages deployment workflow for the tested demo.
+- Fully typed `DiagnosticInput::new` SDK construction.
+- OpenDSSDirect third-party engine interoperability.
+- 24-case multi-fault strategy comparison.
+- Arbitration accuracy and confidence calibration reporting.
 
 ## Next: contract and integration
 

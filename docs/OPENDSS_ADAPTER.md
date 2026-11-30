@@ -48,3 +48,17 @@ python scripts/verify_opendss_adapter.py \
 The committed sample checks source selection, phase-suffix normalization,
 load-to-meter mapping, object counts, topology assessment, and outage
 localization through the real CLI.
+
+## Third-party engine interoperability
+
+CI installs `opendssdirect.py==0.9.4`, compiles and solves the sample with the
+actual OpenDSS engine, then compares normalized buses, line edges, load buses,
+and the source bus with the adapter output:
+
+```bash
+python -m pip install -r requirements-interop.txt
+python scripts/verify_opendssdirect_interop.py
+```
+
+This is a topology interoperability check. It does not claim that GridDiagnose
+performs OpenDSS load flow or supports every OpenDSS object.

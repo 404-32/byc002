@@ -145,8 +145,11 @@ python scripts/evaluate_multimodel.py --bin _build/js/release/build/cmd/griddiag
 python scripts/verify_outage_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --cases 36
 python scripts/verify_phase_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_arbitration_oracle.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python scripts/evaluate_arbitration_calibration.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js --min-accuracy 0.90
 python scripts/verify_ami_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/verify_opendss_adapter.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+python -m pip install -r requirements-interop.txt
+python scripts/verify_opendssdirect_interop.py
 python scripts/verify_multifault_strategies.py --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
 python scripts/check_coverage.py --minimum 75
 ```

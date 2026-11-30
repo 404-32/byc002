@@ -115,10 +115,14 @@ capability is domain-specific evidence orchestration:
 - A normalized AMI CSV adapter is exercised end to end through the real CLI.
 - A documented OpenDSS topology subset is checked against a low-voltage feeder
   sample and outage localization.
+- OpenDSSDirect independently compiles and solves the same feeder and agrees on
+  normalized buses, line edges, load buses, and source selection.
 - Multi-fault decomposition includes compatible greedy and marginal set-cover
   strategies with a deterministic two-component comparison.
 - Generated-network property tests cover varying radial topologies and CI
   enforces a 75% core coverage floor.
+- Arbitration calibration reports class accuracy, Brier score, and confidence
+  bins across 15 committed arbitration cases.
 - CLI output uses a new-file delivery contract with stable structured errors
   and exit codes; dedicated MoonBit tests cover parsing and failure mapping.
 - Playwright tests cover the interactive scenes, diagnosis and restoration

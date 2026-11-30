@@ -103,6 +103,19 @@ jobs:
       - name: Enforce core coverage
         run: python scripts/check_coverage.py --minimum 75
 
+  interop:
+    name: OpenDSS engine interoperability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install interoperability dependency
+        run: python -m pip install -r requirements-interop.txt
+      - name: Compare adapter with OpenDSSDirect
+        run: python scripts/verify_opendssdirect_interop.py
+
   benchmark:
     name: Deterministic benchmark
     runs-on: ubuntu-latest
@@ -149,6 +162,11 @@ jobs:
         run: >-
           python scripts/verify_arbitration_oracle.py
           --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+      - name: Measure arbitration calibration
+        run: >-
+          python scripts/evaluate_arbitration_calibration.py
+          --bin _build/js/release/build/cmd/griddiagnose/griddiagnose.js
+          --min-accuracy 0.90
       - name: Verify AMI CSV adapter end to end
         run: >-
           python scripts/verify_ami_adapter.py

@@ -7,7 +7,7 @@ without requiring a filesystem or host adapter.
 ## Install
 
 ```bash
-moon add 404-32/griddiagnose@0.8.0
+moon add 404-32/griddiagnose@0.9.0
 ```
 
 Consumer `moon.pkg`:
@@ -35,6 +35,19 @@ let json = @griddiagnose.diagnostic_json_string(report)
 failures as warnings when another diagnostic model can still run.
 
 The complete executable example is `examples/sdk/main.mbt`.
+
+Calls that do not start from JSON can construct a request directly:
+
+```moonbit
+let input = @griddiagnose.DiagnosticInput::new(
+  500.0,
+  network=network,
+  outage_observations=observations,
+  phase_readings=readings,
+  voltage_series=voltage_series,
+)
+let report = @griddiagnose.run_diagnostic(input)
+```
 
 ## Input contract
 
@@ -109,7 +122,7 @@ Combined reports use:
 ```json
 {
   "schema": "griddiagnose.diagnosis.v1",
-  "version": "0.8.0"
+  "version": "0.9.0"
 }
 ```
 

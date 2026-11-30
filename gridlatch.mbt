@@ -6,5 +6,5 @@
 ///|
 /// Public package version. Keep this synchronized with `moon.mod`.
 pub fn version() -> String {
-  "0.8.0"
+  "0.9.0"
 }
